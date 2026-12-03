@@ -2,13 +2,13 @@
 <div x-data="{
         step: 1, tried: false,
         f: { student_number: '2024-10352', last_name: 'Santos', first_name: 'Juan Miguel', middle_name: 'Dela Cruz', birthdate: '2004-03-14', contact: '', email: 'juanmiguel.santos@cvsu.edu.ph', college: 'College of Engineering and Information Technology', course: 'BS Information Technology', year: '3rd year', address: '' },
-        cor: null, photo: null, signatureDone: false, claimingDate: '', claimingBatch: '',
+        cor: null, photo: null, signature: null, claimingDate: '', claimingBatch: '',
         minClaimingDate: window.claimingSchedule.getMinimumClaimingDate(), availableBatches: [], agree: false,
         canNext() {
             if (this.step === 1) { return !!(this.f.last_name && this.f.first_name && this.f.contact) }
             if (this.step === 2) { return !!this.cor }
             if (this.step === 3) { return !!(this.photo && this.photo.ok) }
-            if (this.step === 4) { return !!this.signatureDone }
+            if (this.step === 4) { return !!(this.signature && this.signature.ok) }
             if (this.step === 5) {
                 return !!(
                     this.claimingDate >= this.minClaimingDate &&
@@ -78,15 +78,8 @@
 
         {{-- Step 4 --}}
         <x-ui.card title="Step 4 · E-signature" x-show="step === 4" x-cloak>
-            <p class="mb-4 text-sm text-gray-500">Sign as shown on your official documents. The signature pad below is an interactive prototype placeholder.</p>
-            <div class="grid h-44 place-items-center rounded-xl border border-dashed border-gray-300 bg-white text-lg italic text-gray-400">Draw your signature here</div>
-            <div class="mt-4 flex items-center justify-between gap-3">
-                <label class="flex items-start gap-2 text-sm font-medium text-gray-700">
-                    <input type="checkbox" x-model="signatureDone" class="mt-0.5 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green">
-                    This is my complete signature
-                </label>
-                <x-ui.button variant="outline" size="sm" x-on:click="$dispatch('toast', { message: 'Signature pad cleared.', type: 'info' })">Clear</x-ui.button>
-            </div>
+            <div x-on:signature-change="signature = $event.detail"><x-ui.signature-upload name="signature" /></div>
+            <p x-show="tried && !(signature && signature.ok)" x-cloak class="mt-3 text-xs text-red-600">Upload a valid signature image before continuing.</p>
         </x-ui.card>
 
         {{-- Step 5 --}}
@@ -143,11 +136,17 @@
                 <div><dt class="text-xs text-gray-500">Contact</dt><dd class="font-medium" x-text="f.contact || '—'"></dd></div>
                 <div><dt class="text-xs text-gray-500">Email</dt><dd class="font-medium" x-text="f.email"></dd></div>
                 <div><dt class="text-xs text-gray-500">Certificate of Registration</dt><dd class="font-medium" x-text="cor || 'Not uploaded'"></dd></div>
-                <div><dt class="text-xs text-gray-500">1x1 photo</dt><dd class="flex items-center gap-2 font-medium"><template x-if="photo"><img :src="photo.src" alt="" class="h-10 w-10 rounded object-cover"></template><span x-text="photo ? photo.name : 'Not uploaded'"></span></dd></div>
-                <div><dt class="text-xs text-gray-500">E-signature</dt><dd class="font-medium" x-text="signatureDone ? 'Confirmed' : 'Not confirmed'"></dd></div>
+                <div><dt class="text-xs text-gray-500">1x1 photo</dt><dd class="flex items-center gap-2 font-medium"><template x-if="photo"><img :src="photo.croppedSrc || photo.src" alt="Square photo preview" class="h-10 w-10 rounded object-cover"></template><span x-text="photo ? photo.name + ' · 300 x 300 px' : 'Not uploaded'"></span></dd></div>
+                <div>
+                    <dt class="text-xs text-gray-500">E-signature</dt>
+                    <dd class="mt-1 flex items-center gap-2 font-medium">
+                        <template x-if="signature && signature.ok"><img :src="signature.src" alt="Uploaded handwritten signature" class="h-10 max-w-32 rounded border border-gray-200 bg-white object-contain p-1"></template>
+                        <span x-text="signature && signature.ok ? signature.name : 'Not uploaded'"></span>
+                    </dd>
+                </div>
                 <div><dt class="text-xs text-gray-500">Claiming date and batch</dt><dd class="font-medium" x-text="claimingDate + ' · ' + selectedBatchLabel()"></dd></div>
             </dl>
-            <div class="mt-4 flex gap-4 text-sm"><button type="button" class="font-medium text-cvsu-green hover:underline" x-on:click="step = 1">Edit details</button><button type="button" class="font-medium text-cvsu-green hover:underline" x-on:click="step = 3">Replace photo</button></div>
+            <div class="mt-4 flex flex-wrap gap-4 text-sm"><button type="button" class="font-medium text-cvsu-green hover:underline" x-on:click="step = 1">Edit details</button><button type="button" class="font-medium text-cvsu-green hover:underline" x-on:click="step = 3">Replace photo</button><button type="button" class="font-medium text-cvsu-green hover:underline" x-on:click="step = 4">Replace signature</button></div>
             <label class="mt-5 flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
                 <input type="checkbox" x-model="agree" class="mt-0.5 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green">
                 I confirm that the information and documents I submitted are true and correct.
