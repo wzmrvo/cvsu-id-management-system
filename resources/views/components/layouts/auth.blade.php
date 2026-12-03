@@ -7,8 +7,6 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }} | CvSU Student ID Portal</title>
     <link rel="icon" href="{{ asset('images/cvsu-logo.svg') }}">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @keyframes cvsu-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
