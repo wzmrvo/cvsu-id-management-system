@@ -70,7 +70,7 @@
         </div>
     </div>
 
-    <x-ui.confirm name="approve" title="Approve this application?" message="The student will be notified, and you can then assign a claiming schedule. This action is recorded with your name." confirm-label="Approve" :href="url('/registrar/verification/approved')" />
+    <x-ui.confirm name="approve" title="Approve this application?" message="The student will be notified. Their already-selected claiming date and batch remain unchanged. This action is recorded with your name." confirm-label="Approve" :href="url('/registrar/verification/approved')" />
     <x-ui.modal name="photo-zoom" title="Submitted photo" max-width="max-w-lg"><x-ui.photo class="mx-auto h-96 w-80 max-w-full" /></x-ui.modal>
 </div>
 </x-layouts.portal>

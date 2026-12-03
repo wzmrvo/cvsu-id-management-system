@@ -12,8 +12,8 @@
             <x-ui.button class="mt-5" href="{{ url('/student/status') }}">View application status <x-ui.icon name="arrow-right" /></x-ui.button>
         </x-ui.card>
         <x-ui.card title="What happens next">
-            <x-ui.stepper :steps="['Submitted', 'First verification', 'Approved', 'Scheduled', 'Claimed']" :current="2" vertical />
-            <p class="mt-4 text-sm text-gray-500">You will receive an SMS or email when your application is approved, needs a correction, or when your claiming schedule is ready.</p>
+            <x-ui.stepper :steps="['Submitted', 'First verification', 'Approved', 'Claiming scheduled', 'Claimed']" :current="3" vertical />
+            <p class="mt-4 text-sm text-gray-500">Your selected claiming date and batch are confirmed. The registrar will review the application before that date and notify you of approval or corrections.</p>
         </x-ui.card>
     </div>
     <x-ui.toast-on-load message="Prototype view · this application is not saved yet." type="info" />

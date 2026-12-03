@@ -4,9 +4,8 @@
         <x-ui.table :headers="['Permission', 'Student', 'Registrar / ID Personnel', 'System Administrator']">
             @foreach([
                 ['Submit and track own ID application', true, false, false],
-                ['View own claiming schedule and slip', true, false, false],
+                ['Choose and view own claiming date, batch and slip', true, false, false],
                 ['First verification (approve, correct, reject)', false, true, false],
-                ['Assign claiming date and batch', false, true, false],
                 ['Second verification and mark as claimed', false, true, false],
                 ['Manage no-shows and reschedules', false, true, false],
                 ['Manage user accounts and roles', false, false, true],

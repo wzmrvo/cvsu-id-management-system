@@ -5,8 +5,8 @@
 
     <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <x-ui.stat label="Pending verification" value="216" hint="Waiting for review" icon="file" />
-        <x-ui.stat label="Approved · unscheduled" value="84" hint="Ready to be scheduled" icon="check" />
-        <x-ui.stat label="Scheduled" value="146" hint="Upcoming claiming days" icon="calendar" />
+        <x-ui.stat label="Approved · scheduled" value="84" hint="Student-selected claiming appointments" icon="check" />
+        <x-ui.stat label="Upcoming claims" value="146" hint="Selected by students" icon="calendar" />
         <x-ui.stat label="Claimed" value="104" hint="IDs released" icon="shield" />
     </div>
 

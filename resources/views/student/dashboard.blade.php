@@ -1,12 +1,12 @@
 @php
     $state = request('state', 'review');
-    $steps = ['Submitted', 'First verification', 'Approved', 'Scheduled', 'Claimed'];
+    $steps = ['Submitted', 'First verification', 'Approved', 'Claiming scheduled', 'Claimed'];
     $states = [
         'new' => ['current' => 0, 'badge' => 'draft', 'title' => 'Start your ID application', 'text' => 'Complete your details, upload your requirements and a 1x1 photo. It takes about 10 minutes.', 'cta' => ['Start application', '/student/application']],
         'review' => ['current' => 2, 'badge' => 'review', 'title' => 'Your application is being reviewed', 'text' => 'The registrar is checking your details and photo. Nothing to do right now. We will notify you of the result.', 'cta' => ['View application status', '/student/status']],
         'correction' => ['current' => 2, 'badge' => 'correction', 'title' => 'A correction is needed', 'text' => 'The registrar asked you to replace your photo. Update it and resubmit to continue.', 'cta' => ['Fix and resubmit', '/student/status?state=correction']],
-        'approved' => ['current' => 3, 'badge' => 'approved', 'title' => 'Approved. Waiting for your schedule', 'text' => 'The registrar will assign your claiming date and batch. You will get an SMS or email.', 'cta' => ['View application status', '/student/status']],
-        'scheduled' => ['current' => 4, 'badge' => 'scheduled', 'title' => 'Your claiming schedule is ready', 'text' => 'Download your claiming slip and bring it on November 24, 2026 (Batch AM-02).', 'cta' => ['Open claiming slip', '/student/schedule']],
+        'approved' => ['current' => 4, 'badge' => 'approved', 'title' => 'Approved for your selected claiming slot', 'text' => 'Keep November 24, 2026 · Batch AM-02. Download the slip before claiming day.', 'cta' => ['Open claiming slip', '/student/schedule']],
+        'scheduled' => ['current' => 4, 'badge' => 'scheduled', 'title' => 'Your claiming schedule is confirmed', 'text' => 'Download your claiming slip and bring it on November 24, 2026 (Batch AM-02).', 'cta' => ['Open claiming slip', '/student/schedule']],
         'claimed' => ['current' => 6, 'badge' => 'claimed', 'title' => 'You have claimed your ID', 'text' => 'Your student ID was released on November 24, 2026. Keep it safe.', 'cta' => ['View application history', '/student/status']],
     ];
     $s = $states[$state] ?? $states['review'];

@@ -13,7 +13,6 @@
         'registrar' => [
             'overview' => ['Overview', 'Overview', '/registrar', 'dashboard', false],
             'verification' => ['First verification', 'Verify', '/registrar/verification', 'file', false],
-            'schedule' => ['Claiming schedule', 'Schedule', '/registrar/schedule', 'calendar', false],
             'claiming' => ['Claiming day', 'Claiming', '/registrar/claiming', 'shield', false],
             'noshows' => ['No-shows & reschedules', 'No-shows', '/registrar/no-shows', 'user-x', false],
             'records' => ['Records', 'Records', '/registrar/records', 'folder', false],
@@ -58,7 +57,7 @@
     <aside class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-cvsu-green text-white transition-all duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0"
            :class="[open ? 'translate-x-0' : '-translate-x-full', collapsed ? 'md:w-[72px]' : 'md:w-64']">
         <div class="flex items-center gap-3 border-b border-white/10 px-4 py-4" :class="collapsed && 'md:justify-center'">
-            <x-ui.logo class="h-10 w-10 rounded-full bg-white p-0.5" />
+            <x-ui.logo class="h-10 w-10 rounded-full p-0.5" />
             <div class="min-w-0 leading-tight" :class="collapsed && 'md:hidden'">
                 <p class="truncate text-sm font-semibold">Cavite State University</p>
                 <p class="text-[11px] text-cvsu-gold">Student ID Portal</p>

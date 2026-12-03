@@ -6,7 +6,7 @@
         ['Correction requested', 'Photo does not meet the requirements.', 'Nov 19, 2026 · 10:20 AM', 'alert', ['correction']],
         ['First verification started', null, 'Nov 19, 2026 · 9:50 AM', 'done', ['correction', 'approved', 'scheduled']],
         ['Application approved', 'Information and photo passed first verification.', 'Nov 19, 2026 · 10:35 AM', 'done', ['approved', 'scheduled']],
-        ['Claiming schedule assigned', 'November 24, 2026 · Batch AM-02', 'Nov 19, 2026 · 10:36 AM', 'done', ['scheduled']],
+        ['Claiming schedule selected', 'November 24, 2026 · Batch AM-02 · selected by student', 'Nov 19, 2026 · 9:42 AM', 'done', ['scheduled']],
     ];
     $items = array_values(array_map(fn ($e) => [$e[0], $e[1], $e[2], $e[3]], array_filter($events, fn ($e) => in_array($state, $e[4]))));
     $badge = ['review' => 'review', 'correction' => 'correction', 'approved' => 'approved', 'scheduled' => 'scheduled'][$state] ?? 'review';
@@ -48,7 +48,7 @@
         <div class="space-y-6">
             <x-ui.card title="Current status">
                 <x-ui.badge :status="$badge" />
-                <p class="mt-3 text-sm text-gray-500">{{ ['review' => 'The registrar is reviewing your details. No action needed.', 'correction' => 'Fix the items above and resubmit.', 'approved' => 'Waiting for your claiming schedule.', 'scheduled' => 'Your claiming schedule is ready.'][$state] ?? 'The registrar is reviewing your details.' }}</p>
+                <p class="mt-3 text-sm text-gray-500">{{ ['review' => 'The registrar is reviewing your details and selected claiming appointment.', 'correction' => 'Fix the items above and resubmit. Keep the same schedule unless you choose to reschedule.', 'approved' => 'Approved for your selected November 24, 2026 · Batch AM-02 appointment.', 'scheduled' => 'Your selected claiming schedule is confirmed.'][$state] ?? 'The registrar is reviewing your details.' }}</p>
                 @if($state === 'scheduled')<x-ui.button class="mt-4" size="sm" href="{{ url('/student/schedule') }}">Open claiming slip</x-ui.button>@endif
             </x-ui.card>
             <x-ui.card title="Application history">

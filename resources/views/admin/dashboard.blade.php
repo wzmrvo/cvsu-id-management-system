@@ -10,7 +10,7 @@
         <x-ui.card title="Recent activity" flush class="lg:col-span-2">
             <x-slot:actions><a href="{{ url('/admin/activity') }}" class="text-xs font-semibold text-cvsu-green hover:underline">View all</a></x-slot:actions>
             <x-ui.table :headers="['Time', 'Actor', 'Action']">
-                @foreach([['10:35 AM', 'Andrea B. Cruz', 'Updated account'], ['10:20 AM', 'Mario L. Reyes', 'Assigned claiming schedule'], ['10:14 AM', 'Mario L. Reyes', 'Approved application'], ['9:58 AM', 'Mario L. Reyes', 'Requested correction']] as [$t, $a, $act])
+                @foreach([                ['10:35 AM', 'Andrea B. Cruz', 'Updated account'], ['10:20 AM', 'Juan Miguel Santos', 'Selected claiming schedule'], ['10:14 AM', 'Mario L. Reyes', 'Approved application'], ['9:58 AM', 'Mario L. Reyes', 'Requested correction']] as [$t, $a, $act])
                     <tr class="hover:bg-gray-50"><td class="whitespace-nowrap px-4 py-3 text-gray-600">{{ $t }}</td><td class="px-4 py-3 font-medium">{{ $a }}</td><td class="px-4 py-3">{{ $act }}</td></tr>
                 @endforeach
             </x-ui.table>
