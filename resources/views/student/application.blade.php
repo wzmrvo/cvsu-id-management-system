@@ -1,11 +1,35 @@
 <x-layouts.portal role="student" active="application" title="ID application">
 <div x-data="{
         step: 1, tried: false,
-        f: { student_number: '2024-10352', last_name: 'Santos', first_name: 'Juan Miguel', middle_name: 'Dela Cruz', birthdate: '2004-03-14', contact: '', email: 'juanmiguel.santos@cvsu.edu.ph', college: 'College of Engineering and Information Technology', course: 'BS Information Technology', year: '3rd year', address: '' },
+        recordMatched: false, lookupMessage: '', lookupError: '',
+        records: [{
+            student_number: '2024-10352', last_name: 'Santos', first_name: 'Juan Miguel',
+            middle_name: 'Dela Cruz', birthdate: '2004-03-14', email: 'juanmiguel.santos@cvsu.edu.ph',
+            college: 'College of Engineering and Information Technology', course: 'BS Information Technology', year: '3rd year'
+        }],
+        f: { student_number: '', last_name: '', first_name: '', middle_name: '', birthdate: '', contact: '', email: '', college: '', course: '', year: '', address: '' },
         cor: null, photo: null, signature: null, claimingDate: '', claimingBatch: '',
         minClaimingDate: window.claimingSchedule.getMinimumClaimingDate(), availableBatches: [], agree: false,
+        findRecord() {
+            this.lookupMessage = '';
+            this.lookupError = '';
+            const match = this.records.find((record) => record.student_number === this.f.student_number.trim());
+            if (!match) {
+                this.recordMatched = false;
+                this.lookupError = 'Student number not found in the CvSU student record.';
+                return;
+            }
+            Object.assign(this.f, match);
+            this.recordMatched = true;
+            this.lookupMessage = 'CvSU student record found. Your identity details have been filled automatically.';
+        },
+        resetLookup() {
+            this.recordMatched = false;
+            this.lookupMessage = '';
+            this.lookupError = '';
+        },
         canNext() {
-            if (this.step === 1) { return !!(this.f.last_name && this.f.first_name && this.f.contact) }
+            if (this.step === 1) { return this.recordMatched && !!(this.f.last_name && this.f.first_name && this.f.contact) }
             if (this.step === 2) { return !!this.cor }
             if (this.step === 3) { return !!(this.photo && this.photo.ok) }
             if (this.step === 4) { return !!(this.signature && this.signature.ok) }
@@ -47,15 +71,21 @@
     <form onsubmit="return false" class="max-w-3xl">
         {{-- Step 1 --}}
         <x-ui.card title="Step 1 · Personal information" x-show="step === 1">
-            <div class="mb-5 flex items-start gap-3 rounded-lg border border-cvsu-green/15 bg-cvsu-green-50 p-4">
-                <x-ui.icon name="check" class="mt-0.5 h-5 w-5 shrink-0 text-cvsu-green" />
-                <div>
-                    <p class="text-sm font-semibold text-cvsu-green-dark">Prefilled from your CvSU student record</p>
-                    <p class="mt-1 text-xs text-cvsu-muted">Identity details are matched automatically. To correct them, contact the Registrar's Office.</p>
+            <div class="mb-5">
+                <h3 class="mb-3 text-sm font-semibold text-cvsu-ink">Enter your student number</h3>
+                <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                    <x-ui.field label="Student number *" name="student_number" x-model="f.student_number"
+                        x-on:input="resetLookup()" placeholder="2024-10352"
+                        hint="Enter your student number to find and match your CvSU record."
+                        error-when="tried && !recordMatched" error-text="Find your CvSU record before continuing." />
+                    <x-ui.button type="button" x-on:click="findRecord()" x-bind:disabled="!f.student_number.trim()">Find my CvSU record</x-ui.button>
                 </div>
+                <p x-show="lookupMessage" x-cloak class="mt-3 flex items-start gap-2 rounded-lg border border-cvsu-green/15 bg-cvsu-green-50 p-3 text-xs font-medium text-cvsu-green-dark">
+                    <x-ui.icon name="check" class="h-4 w-4 shrink-0" /><span x-text="lookupMessage"></span>
+                </p>
+                <p x-show="lookupError" x-cloak role="alert" class="mt-3 text-xs font-medium text-red-700" x-text="lookupError"></p>
             </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <x-ui.field label="Student number *" name="student_number" x-model="f.student_number" readonly hint="From your account. Cannot be changed." />
+            <div x-show="recordMatched" x-cloak class="grid gap-4 sm:grid-cols-2">
                 <x-ui.field label="Date of birth *" name="birthdate" type="date" x-model="f.birthdate" readonly />
                 <x-ui.field label="Last name *" name="last_name" x-model="f.last_name" readonly />
                 <x-ui.field label="First name *" name="first_name" x-model="f.first_name" readonly />

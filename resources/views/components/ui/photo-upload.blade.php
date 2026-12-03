@@ -86,7 +86,7 @@
         <ul class="mt-2 grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
             <li>Use a recent, front-facing photo with one person and a centered face.</li>
             <li>Make sure your face is clear, evenly lit, and free from heavy shadows or filters.</li>
-            <li>Use a plain white background and wear a white polo.</li>
+            <li>Use a plain white background and wear a CvSU Uniform.</li>
             <li>Review the square crop to ensure your face and shoulders are visible.</li>
         </ul>
     </div>
