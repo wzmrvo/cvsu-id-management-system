@@ -47,17 +47,24 @@
     <form onsubmit="return false" class="max-w-3xl">
         {{-- Step 1 --}}
         <x-ui.card title="Step 1 · Personal information" x-show="step === 1">
+            <div class="mb-5 flex items-start gap-3 rounded-lg border border-cvsu-green/15 bg-cvsu-green-50 p-4">
+                <x-ui.icon name="check" class="mt-0.5 h-5 w-5 shrink-0 text-cvsu-green" />
+                <div>
+                    <p class="text-sm font-semibold text-cvsu-green-dark">Prefilled from your CvSU student record</p>
+                    <p class="mt-1 text-xs text-cvsu-muted">Identity details are matched automatically. To correct them, contact the Registrar's Office.</p>
+                </div>
+            </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-ui.field label="Student number *" name="student_number" x-model="f.student_number" readonly hint="From your account. Cannot be changed." />
-                <x-ui.field label="Date of birth *" name="birthdate" type="date" x-model="f.birthdate" />
-                <x-ui.field label="Last name *" name="last_name" x-model="f.last_name" error-when="tried && !f.last_name" />
-                <x-ui.field label="First name *" name="first_name" x-model="f.first_name" error-when="tried && !f.first_name" />
-                <x-ui.field label="Middle name" name="middle_name" x-model="f.middle_name" />
+                <x-ui.field label="Date of birth *" name="birthdate" type="date" x-model="f.birthdate" readonly />
+                <x-ui.field label="Last name *" name="last_name" x-model="f.last_name" readonly />
+                <x-ui.field label="First name *" name="first_name" x-model="f.first_name" readonly />
+                <x-ui.field label="Middle name" name="middle_name" x-model="f.middle_name" readonly />
                 <x-ui.field label="Contact number *" name="contact" x-model="f.contact" placeholder="09XX XXX XXXX" hint="Used for SMS notices about your schedule." error-when="tried && !f.contact" />
-                <div class="sm:col-span-2"><x-ui.field label="CvSU email address *" name="email" type="email" x-model="f.email" /></div>
-                <x-ui.select label="College *" name="college" x-model="f.college" :options="['College of Engineering and Information Technology', 'College of Arts and Sciences', 'College of Nursing']" />
-                <x-ui.select label="Course *" name="course" x-model="f.course" :options="['BS Information Technology', 'BS Computer Science', 'BS Nursing']" />
-                <x-ui.select label="Year level *" name="year" x-model="f.year" :options="['1st year', '2nd year', '3rd year', '4th year']" />
+                <div class="sm:col-span-2"><x-ui.field label="CvSU email address *" name="email" type="email" x-model="f.email" readonly hint="From your CvSU student record." /></div>
+                <x-ui.select label="College *" name="college" x-model="f.college" :options="['College of Engineering and Information Technology', 'College of Arts and Sciences', 'College of Nursing']" disabled />
+                <x-ui.select label="Course *" name="course" x-model="f.course" :options="['BS Information Technology', 'BS Computer Science', 'BS Nursing']" disabled />
+                <x-ui.select label="Year level *" name="year" x-model="f.year" :options="['1st year', '2nd year', '3rd year', '4th year']" disabled />
                 <x-ui.field label="Home address" name="address" x-model="f.address" placeholder="Barangay, Municipality, Province" />
             </div>
         </x-ui.card>

@@ -130,7 +130,7 @@
             </div>
         </header>
 
-        <main id="main" @class(['mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6 md:py-8', 'pb-24 md:pb-8' => $role === 'student'])>
+        <main id="main" @class(['cvsu-page-enter mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6 md:py-8', 'pb-24 md:pb-8' => $role === 'student'])>
             {{ $slot }}
         </main>
         <footer class="border-t border-gray-200 bg-white px-6 py-3 text-center text-[11px] text-gray-400 @if($role === 'student') mb-14 md:mb-0 @endif">

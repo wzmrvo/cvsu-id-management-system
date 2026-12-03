@@ -1,5 +1,5 @@
 @props(['title' => null, 'eyebrow' => null, 'flush' => false])
-<section {{ $attributes->class(['rounded-xl border border-gray-200 bg-white shadow-xs']) }}>
+<section {{ $attributes->class(['cvsu-card-hover rounded-xl border border-gray-200 bg-white shadow-xs']) }}>
     @if($title || $eyebrow || isset($actions))
         <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3.5">
             <div class="min-w-0">

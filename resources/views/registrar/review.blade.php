@@ -1,5 +1,5 @@
 <x-layouts.portal role="registrar" active="verification" title="Review application">
-<div x-data="{ c: { info: false, record: false, photo: false, docs: false }, get all() { return this.c.info && this.c.record && this.c.photo && this.c.docs } }">
+<div x-data="{ c: { photo: false, signature: false, docs: false }, get all() { return this.c.photo && this.c.signature && this.c.docs } }">
     <x-ui.page-header title="Review application" subtitle="CVSU-ID-2026-00418 · Submitted Nov 19, 2026 · 9:42 AM"
         :crumbs="[['Registrar workspace', '/registrar'], ['First verification', '/registrar/verification'], ['Review', null]]">
         <x-slot:actions><x-ui.badge status="review" /></x-slot:actions>
@@ -14,7 +14,9 @@
                         ['Student number', '2024-10352', '2024-10352', 'match'],
                         ['Last name', 'Santos', 'Santos', 'match'],
                         ['First name', 'Juan Miguel', 'Juan Miguel', 'match'],
-                        ['Middle name', 'Dela Cruz', 'De la Cruz', 'check'],
+                        ['Middle name', 'Dela Cruz', 'Dela Cruz', 'match'],
+                        ['Date of birth', 'March 14, 2004', 'March 14, 2004', 'match'],
+                        ['College', 'CEIT', 'CEIT', 'match'],
                         ['Course · year', 'BS Information Technology · 3rd', 'BS Information Technology · 3rd', 'match'],
                         ['Enrollment status', '—', 'Enrolled · 1st sem 2026-2027', 'match'],
                     ] as [$f, $a, $r, $res])
@@ -46,9 +48,19 @@
                 <p class="mt-3 text-center text-xs text-gray-500">Photo: IMG_0421.jpg · 600 x 600 px</p>
             </x-ui.card>
 
+            <x-ui.card title="Submitted e-signature">
+                <button type="button" class="group relative mx-auto block w-full" x-on:click="$dispatch('open-modal', 'signature-zoom')" aria-label="Zoom submitted e-signature">
+                    <div class="grid min-h-32 place-items-center overflow-hidden rounded-lg border border-gray-200 bg-white p-3">
+                        <img src="{{ asset('images/sample-signature.svg') }}" alt="Submitted handwritten e-signature" class="max-h-28 w-full object-contain">
+                    </div>
+                    <span class="absolute bottom-2 right-2 flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-xs font-medium shadow-sm group-hover:bg-white"><x-ui.icon name="zoom" class="h-3.5 w-3.5" /> Zoom</span>
+                </button>
+                <p class="mt-3 text-center text-xs text-gray-500">Signature: juan_miguel_signature.png</p>
+            </x-ui.card>
+
             <x-ui.card title="Verification checklist">
                 <div class="space-y-3 text-sm">
-                    @foreach(['info' => 'Personal information is complete', 'record' => 'Matches the CvSU student record', 'photo' => 'Photo: CvSU uniform, plain white background, clear and front-facing', 'docs' => 'Certificate of Registration is valid'] as $k => $l)
+                    @foreach(['photo' => 'Photo: CvSU uniform, plain white background, clear and front-facing', 'signature' => 'E-signature is clear and readable', 'docs' => 'Certificate of Registration is valid'] as $k => $l)
                         <label class="flex items-start gap-2.5"><input type="checkbox" x-model="c.{{ $k }}" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green"><span>{{ $l }}</span></label>
                     @endforeach
                 </div>
@@ -72,5 +84,11 @@
 
     <x-ui.confirm name="approve" title="Approve this application?" message="The student will be notified. Their already-selected claiming date and batch remain unchanged. This action is recorded with your name." confirm-label="Approve" :href="url('/registrar/verification/approved')" />
     <x-ui.modal name="photo-zoom" title="Submitted photo" max-width="max-w-lg"><x-ui.photo class="mx-auto h-96 w-80 max-w-full" /></x-ui.modal>
+    <x-ui.modal name="signature-zoom" title="Submitted e-signature" max-width="max-w-2xl">
+        <div class="grid min-h-48 place-items-center rounded-lg border border-gray-200 bg-white p-6">
+            <img src="{{ asset('images/sample-signature.svg') }}" alt="Large preview of submitted handwritten e-signature" class="max-h-64 w-full object-contain">
+        </div>
+        <p class="mt-3 text-xs text-gray-500">juan_miguel_signature.png · JPG/PNG signature preview</p>
+    </x-ui.modal>
 </div>
 </x-layouts.portal>
