@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 | /sign-in and /create-account avoid clashing with Breeze's /login and /register.
 */
 
-Route::view('/', 'prototype');
+Route::redirect('/', '/sign-in');
 Route::view('/prototype', 'prototype');
 
 // Auth
