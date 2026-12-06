@@ -1,21 +1,35 @@
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
+const DEFAULT_BLOCKED_REASONS = {
+    '2026-12-08': 'Special Non-Working Holiday',
+    '2026-12-25': 'Christmas Day',
+    '2026-12-30': 'Rizal Day',
+    '2026-12-31': 'Year-End Holiday',
+};
+
 const DEFAULT_CONFIG = {
     amLimit: 60,
     pmLimit: 60,
     blockWeekends: true,
-    blockedDates: ['2026-12-08', '2026-12-25', '2026-12-30', '2026-12-31'],
+    blockedDates: Object.keys(DEFAULT_BLOCKED_REASONS),
+    blockedReasons: { ...DEFAULT_BLOCKED_REASONS },
 };
 
 export function getScheduleConfig() {
     try {
         const stored = JSON.parse(localStorage.getItem('cvsu_schedule_config') || 'null');
         if (stored && typeof stored === 'object') {
+            const blockedDates = Array.isArray(stored.blockedDates) ? stored.blockedDates : DEFAULT_CONFIG.blockedDates;
+            const blockedReasons = stored.blockedReasons && typeof stored.blockedReasons === 'object'
+                ? stored.blockedReasons
+                : { ...DEFAULT_BLOCKED_REASONS };
+
             return {
                 amLimit: Number(stored.amLimit) > 0 ? Number(stored.amLimit) : 60,
                 pmLimit: Number(stored.pmLimit) > 0 ? Number(stored.pmLimit) : 60,
                 blockWeekends: stored.blockWeekends !== undefined ? Boolean(stored.blockWeekends) : true,
-                blockedDates: Array.isArray(stored.blockedDates) ? stored.blockedDates : DEFAULT_CONFIG.blockedDates,
+                blockedDates,
+                blockedReasons,
             };
         }
     } catch (e) {}
@@ -36,10 +50,10 @@ export function getMinimumClaimingDate(today = new Date()) {
     return `${year}-${month}-${day}`;
 }
 
-export function isDateBlocked(date, today = new Date()) {
+export function getBlockedReason(date, today = new Date()) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
     if (!match) {
-        return true;
+        return 'Invalid date';
     }
 
     const [, year, month, day] = match.map(Number);
@@ -49,20 +63,28 @@ export function isDateBlocked(date, today = new Date()) {
         selectedDate.getMonth() !== month - 1 ||
         selectedDate.getDate() !== day
     ) {
-        return true;
-    }
-
-    if (date < getMinimumClaimingDate(today)) {
-        return true;
+        return 'Invalid date';
     }
 
     const config = getScheduleConfig();
-    const dow = selectedDate.getDay();
-    if (config.blockWeekends && (dow === 0 || dow === 6)) {
-        return true;
+    if (config.blockedDates.includes(date)) {
+        return config.blockedReasons[date] || 'Unavailable / Blocked';
     }
 
-    return config.blockedDates.includes(date);
+    const dow = selectedDate.getDay();
+    if (config.blockWeekends && (dow === 0 || dow === 6)) {
+        return dow === 0 ? 'Sunday' : 'Saturday';
+    }
+
+    if (date < getMinimumClaimingDate(today)) {
+        return 'Lead time';
+    }
+
+    return '';
+}
+
+export function isDateBlocked(date, today = new Date()) {
+    return getBlockedReason(date, today) !== '';
 }
 
 export function getClaimingBatchesForDate(date, today = new Date()) {

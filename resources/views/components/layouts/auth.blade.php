@@ -36,7 +36,7 @@
         <div class="absolute inset-0" style="background: rgba(0,107,63,.34)"></div>
         <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(0,77,43,.30), rgba(0,77,43,.90))"></div>
         <div class="relative flex h-full items-end gap-3 p-5 text-white">
-            <x-ui.logo class="h-11 w-11 rounded-full p-0.5 ring-2 ring-cvsu-gold" />
+            <x-ui.logo class="h-11 w-11" />
             <div class="leading-tight">
                 <p class="text-sm font-semibold">Cavite State University</p>
                 <p class="text-xs text-cvsu-gold">Student ID Portal</p>
@@ -64,7 +64,7 @@
         <div class="relative flex min-h-screen flex-col justify-between p-12 pr-32 xl:p-16 xl:pr-36">
             <div class="cvsu-rise">
                 <div class="flex items-center gap-3">
-                    <x-ui.logo class="h-12 w-12 rounded-full p-0.5 ring-2 ring-cvsu-gold" />
+                    <x-ui.logo class="h-12 w-12" />
                     <div class="leading-tight">
                         <p class="text-sm font-semibold">Cavite State University</p>
                         <p class="text-xs font-medium text-cvsu-gold">Student ID Portal</p>

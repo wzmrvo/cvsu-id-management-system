@@ -57,7 +57,7 @@
     <aside class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-gray-200 bg-white text-cvsu-ink transition-all duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0"
            :class="[open ? 'translate-x-0' : '-translate-x-full', collapsed ? 'md:w-[72px]' : 'md:w-64']">
         <div class="flex items-center gap-3 border-b border-gray-100 px-4 py-4" :class="collapsed && 'md:justify-center'">
-            <x-ui.logo class="h-10 w-10 rounded-full p-0.5 ring-1 ring-cvsu-green/20" />
+            <x-ui.logo class="h-10 w-10" />
             <div class="min-w-0 leading-tight" :class="collapsed && 'md:hidden'">
                 <p class="truncate text-sm font-semibold text-cvsu-ink">Cavite State University</p>
                 <p class="text-[11px] font-medium text-cvsu-green">Student ID Portal</p>

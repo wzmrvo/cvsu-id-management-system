@@ -1,5 +1,5 @@
 import Alpine from 'alpinejs';
-import { getClaimingBatchesForDate, getMinimumClaimingDate, getScheduleConfig, isDateBlocked } from './claiming-schedule.js';
+import { getBlockedReason, getClaimingBatchesForDate, getMinimumClaimingDate, getScheduleConfig, isDateBlocked } from './claiming-schedule.js';
 import {
     createSquarePhotoPreview,
     getSquareCrop,
@@ -10,6 +10,7 @@ import { getSignatureFileError } from './signature-preparation.js';
 
 window.Alpine = Alpine;
 window.claimingSchedule = {
+    getBlockedReason,
     getClaimingBatchesForDate,
     getMinimumClaimingDate,
     getScheduleConfig,

@@ -1,7 +1,10 @@
+@php $initialType = request('type', 'lost'); @endphp
 <x-layouts.portal role="registrar" active="verification" title="Review application">
 <div x-data="{
-        c: { photo: false, signature: false, info: false },
+        appType: '{{ $initialType === 'new' ? 'new' : 'lost' }}',
+        c: { photo: false, signature: false, info: false, affidavit: false },
         editOpen: false,
+        affidavitOpen: false,
         s: {
             student_number: '202406340',
             full_name: 'LORAINE R. PELIÑA',
@@ -11,24 +14,36 @@
             guardian_name: 'DANA PELIÑA',
             guardian_contact: '0908-253-4626',
             address: 'GREENVILLE HOMES SUBDIVISION, SAHUD-ULAN, TANZA, CAVITE',
-            date_submitted: 'Dec 6, 2026 · 9:42 AM'
+            date_submitted: 'Dec 6, 2026 · 10:15 AM'
         },
-        get all() { return this.c.photo && this.c.signature && this.c.info },
+        get all() {
+            const base = this.c.photo && this.c.signature && this.c.info;
+            return this.appType === 'lost' ? (base && this.c.affidavit) : base;
+        },
         selectAll() {
             const target = !this.all;
             this.c.photo = target;
             this.c.signature = target;
             this.c.info = target;
+            if (this.appType === 'lost') this.c.affidavit = target;
         },
         saveSpotEdit() {
             this.editOpen = false;
             this.$dispatch('toast', { message: 'Student details updated on the spot and reflected in the ID preview.', type: 'success' });
         }
     }">
-    <x-ui.page-header title="Review application" subtitle="CVSU-ID-2026-00418 · Date submitted: Dec 6, 2026 · 9:42 AM"
+    <x-ui.page-header title="Review application" subtitle="CVSU-ID-2026-00418 · Date submitted: Dec 6, 2026 · 10:15 AM"
         :crumbs="[['Registrar workspace', '/registrar'], ['First verification', '/registrar/verification'], ['Review', null]]">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 text-xs">
+                    <button type="button" x-on:click="appType = 'new'"
+                        :class="appType === 'new' ? 'bg-cvsu-green text-white font-semibold' : 'text-gray-600'"
+                        class="rounded-md px-2.5 py-1 transition">New ID</button>
+                    <button type="button" x-on:click="appType = 'lost'"
+                        :class="appType === 'lost' ? 'bg-amber-600 text-white font-semibold' : 'text-gray-600'"
+                        class="rounded-md px-2.5 py-1 transition">Lost ID (Affidavit)</button>
+                </div>
                 <x-ui.button size="sm" variant="outline" x-on:click="editOpen = true">Edit student details (On-the-spot)</x-ui.button>
                 <x-ui.badge status="review" />
             </div>
@@ -38,6 +53,36 @@
     <div class="grid gap-6 lg:grid-cols-3">
         {{-- Main --}}
         <div class="space-y-6 lg:col-span-2">
+            {{-- Affidavit of Loss / Eligibility Requirement Viewer --}}
+            <x-ui.card title="Requirement &amp; Eligibility Verification">
+                <div x-show="appType === 'new'" class="flex items-start gap-3 rounded-xl border border-cvsu-green/20 bg-cvsu-green-50 p-4">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cvsu-green text-white">
+                        <x-ui.icon name="check" class="h-4 w-4" />
+                    </span>
+                    <div>
+                        <p class="text-sm font-semibold text-cvsu-green-dark">New ID · Automatic CvSU Record Verification</p>
+                        <p class="mt-0.5 text-xs text-gray-700">Student signed up with `@cvsu.edu.ph` and matched the official Registrar CSV record. No Proof of Enrollment upload required.</p>
+                    </div>
+                </div>
+
+                <div x-show="appType === 'lost'" x-cloak class="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+                                <x-ui.icon name="file" class="h-5 w-5" />
+                            </span>
+                            <div>
+                                <p class="text-sm font-semibold text-amber-950">Lost ID Replacement · Affidavit of Loss Submitted</p>
+                                <p class="mt-0.5 font-mono text-xs text-amber-800">affidavit_of_loss_202406340.pdf · Uploaded Dec 6, 2026</p>
+                            </div>
+                        </div>
+                        <x-ui.button size="sm" variant="gold" x-on:click="affidavitOpen = true">
+                            <x-ui.icon name="zoom" class="h-4 w-4" /> View Affidavit of Loss
+                        </x-ui.button>
+                    </div>
+                </div>
+            </x-ui.card>
+
             <x-ui.card title="Student &amp; Guardian details vs CvSU student record">
                 <x-slot:actions>
                     <button type="button" x-on:click="editOpen = true" class="text-xs font-semibold text-cvsu-green hover:underline">Edit on the spot</button>
@@ -117,6 +162,10 @@
                     ] as $k => $l)
                         <label class="flex items-start gap-2.5"><input type="checkbox" x-model="c.{{ $k }}" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green"><span>{{ $l }}</span></label>
                     @endforeach
+                    <label x-show="appType === 'lost'" x-cloak class="flex items-start gap-2.5 rounded-lg bg-amber-50 p-2 text-amber-950">
+                        <input type="checkbox" x-model="c.affidavit" class="mt-0.5 h-4 w-4 rounded border-amber-400 text-cvsu-green focus:ring-cvsu-green">
+                        <span>Affidavit of Loss is clear, signed, and notarized</span>
+                    </label>
                 </div>
                 <p x-show="!all" class="mt-3 text-xs text-gray-500">Approval unlocks after all checks are ticked (or click Select all).</p>
             </x-ui.card>
@@ -129,6 +178,43 @@
                     <x-ui.button variant="danger-outline" href="{{ url('/registrar/verification/reject') }}">Reject</x-ui.button>
                 </div>
             </x-ui.card>
+        </div>
+    </div>
+
+    {{-- Affidavit of Loss Document Preview Modal --}}
+    <div x-show="affidavitOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">
+        <div class="w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div>
+                    <h2 class="text-lg font-semibold text-cvsu-ink">Affidavit of Loss Preview</h2>
+                    <p class="text-xs text-gray-500">affidavit_of_loss_202406340.pdf · Submitted for Lost ID Replacement</p>
+                </div>
+                <button type="button" x-on:click="affidavitOpen = false" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700">&times;</button>
+            </div>
+            <div class="mt-4 max-h-[65vh] overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-6 text-sm leading-relaxed text-gray-800">
+                <p class="text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Republic of the Philippines )<br>Province of Cavite ) S.S.</p>
+                <p class="mt-4 text-center text-base font-bold uppercase underline">AFFIDAVIT OF LOSS</p>
+                <p class="mt-4">I, <span class="font-semibold" x-text="s.full_name"></span>, of legal age, Filipino, single, and a bona fide student of <span class="font-semibold">Cavite State University</span> with Student Number <span class="font-mono font-semibold" x-text="s.student_number"></span>, residing at <span class="font-semibold" x-text="s.address"></span>, after having been duly sworn in accordance with law, hereby depose and state:</p>
+                <ol class="mt-3 list-decimal space-y-2 pl-5">
+                    <li>That I was issued an official Cavite State University Student Identification Card;</li>
+                    <li>That said Student ID card was inadvertently misplaced/lost and despite diligent efforts to locate the same, it can no longer be found;</li>
+                    <li>That I am executing this Affidavit to attest to the truth of the foregoing facts and to request a replacement Student ID from the Office of the University Registrar.</li>
+                </ol>
+                <div class="mt-6 flex items-end justify-between border-t border-gray-200 pt-4 text-xs text-gray-600">
+                    <div>
+                        <p class="font-semibold text-cvsu-ink" x-text="s.full_name"></p>
+                        <p>Affiant</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold text-cvsu-green">Notarized · Doc. No. 142 · Book IV</p>
+                        <p>Dec 5, 2026 · Indang, Cavite</p>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 flex justify-end gap-2">
+                <x-ui.button variant="outline" x-on:click="affidavitOpen = false">Close</x-ui.button>
+                <x-ui.button x-on:click="c.affidavit = true; affidavitOpen = false; $dispatch('toast', { message: 'Affidavit of Loss marked as verified.', type: 'success' })">Mark Affidavit Valid</x-ui.button>
+            </div>
         </div>
     </div>
 

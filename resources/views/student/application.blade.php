@@ -163,12 +163,14 @@
             for (let i = 0; i < firstDow; i++) cells.push(null);
             for (let d = 1; d <= total; d++) {
                 const iso = `${this.calYear}-${String(this.calMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                const blocked = window.claimingSchedule.isDateBlocked(iso);
+                const blockedReason = window.claimingSchedule.getBlockedReason(iso);
+                const blocked = blockedReason !== '';
                 const batches = blocked ? [] : window.claimingSchedule.getClaimingBatchesForDate(iso);
                 cells.push({
                     day: d,
                     iso,
                     blocked,
+                    blockedReason,
                     amRemaining: batches[0] ? batches[0].remaining : 0,
                     pmRemaining: batches[1] ? batches[1].remaining : 0,
                 });
@@ -427,7 +429,7 @@
                                     class="flex h-full w-full flex-col justify-between rounded-xl border p-2 text-left transition">
                                     <span class="text-sm font-bold" x-text="cell.day"></span>
                                     <div class="space-y-0.5 text-[10px] leading-tight">
-                                        <span x-show="cell.blocked" class="block font-medium text-gray-400">Blocked</span>
+                                        <span x-show="cell.blocked" class="line-clamp-2 block font-medium text-red-600/80" x-text="cell.blockedReason"></span>
                                         <span x-show="!cell.blocked" class="block font-semibold text-cvsu-green" x-text="'AM: ' + cell.amRemaining"></span>
                                         <span x-show="!cell.blocked" class="block font-semibold text-amber-700" x-text="'PM: ' + cell.pmRemaining"></span>
                                     </div>

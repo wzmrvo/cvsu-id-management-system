@@ -126,87 +126,95 @@
             </div>
         </div>
 
-        {{-- BACK OF PHYSICAL CVSU ID --}}
+        {{-- BACK OF PHYSICAL CVSU ID (Matches clear physical ID photo) --}}
         <div x-show="side === 'back' || side === 'both'" x-cloak
-             class="relative flex h-[400px] w-[252px] shrink-0 flex-col overflow-hidden rounded-xl border border-gray-300 bg-white p-3 text-[#0F172A] shadow-md select-none">
-            <div class="text-center">
-                <p class="text-[12px] font-extrabold tracking-wide underline">IMPORTANT</p>
-                <p class="mt-1 text-[7.5px] font-bold uppercase leading-tight">
-                    REPORT LOSS OF THIS CARD IMMEDIATELY TO<br>THE OFFICE OF THE UNIVERSITY REGISTRAR
-                </p>
-            </div>
-
-            <div class="mt-2 bg-black py-1 text-center text-[7.5px] font-bold uppercase tracking-wide text-white">
-                IN CASE OF EMERGENCY PLEASE CONTACT:
-            </div>
-
-            {{-- Guardian & Emergency Box --}}
-            <div class="mt-1.5 flex-1 border border-gray-700 p-2 text-[8px] leading-snug">
-                <div class="border-b border-gray-400 pb-1">
-                    <span class="text-gray-600">Name of Guardian:</span>
-                    <span class="font-bold uppercase">
-                        @if($reactive)
-                            <span x-text="({{ $guardianName }}) || '—'"></span>
-                        @else
-                            {{ $guardianName }}
-                        @endif
-                    </span>
-                </div>
-                <div class="mt-1.5 border-b border-gray-400 pb-1">
-                    <span class="text-gray-600">Contact No.:</span>
-                    <span class="font-bold">
-                        @if($reactive)
-                            <span x-text="({{ $guardianContact }}) || '—'"></span>
-                        @else
-                            {{ $guardianContact }}
-                        @endif
-                    </span>
-                </div>
-                <div class="mt-1.5">
-                    <p class="text-gray-600">Address:</p>
-                    <p class="mt-0.5 min-h-[42px] border-b border-gray-400 pb-1 text-[7.5px] font-bold uppercase leading-relaxed">
-                        @if($reactive)
-                            <span x-text="({{ $address }}) || '—'"></span>
-                        @else
-                            {{ $address }}
-                        @endif
+             class="relative flex h-[400px] w-[252px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-gray-300 bg-white px-3.5 py-3.5 text-[#0F172A] shadow-md select-none">
+            <div>
+                <div class="text-center">
+                    <p class="text-[13px] font-bold tracking-wide underline underline-offset-2">IMPORTANT</p>
+                    <p class="mt-2 text-[8px] font-medium uppercase leading-snug tracking-tight">
+                        REPORT LOSS OF THIS CARD IMMEDIATELY TO<br>THE OFFICE OF THE UNIVERSITY REGISTRAR
                     </p>
                 </div>
-                <div class="mt-2 flex items-center justify-between gap-2 text-[8px]">
-                    <div class="flex-1 border-b border-gray-400 pb-0.5">
-                        <span class="text-gray-600">Sex:</span>
-                        <span class="font-bold uppercase">
+
+                <div class="-mx-3.5 mt-2.5 bg-black py-1 text-center text-[8px] font-bold uppercase tracking-wide text-white">
+                    IN CASE OF EMERGENCY PLEASE CONTACT:
+                </div>
+
+                {{-- Guardian & Emergency Box --}}
+                <div class="mt-2.5 border border-black/80 px-2.5 py-2 text-[8px] leading-snug">
+                    <div class="flex items-baseline gap-1">
+                        <span class="shrink-0 text-gray-800">Name of Guardian:</span>
+                        <span class="flex-1 border-b border-gray-600 pb-0.5 font-semibold uppercase">
                             @if($reactive)
-                                <span x-text="({{ $sex }}) || '—'"></span>
+                                <span x-text="({{ $guardianName }}) || ''"></span>
                             @else
-                                {{ $sex }}
+                                {{ $guardianName }}
                             @endif
                         </span>
                     </div>
-                    <div class="w-20 border-b border-gray-400 pb-0.5">
-                        <span class="text-gray-600">Blood Type:</span>
-                        <span class="font-bold uppercase">
+                    <div class="mt-2 flex items-baseline gap-1">
+                        <span class="shrink-0 text-gray-800">Contact No.:</span>
+                        <span class="flex-1 border-b border-gray-600 pb-0.5 font-semibold">
                             @if($reactive)
-                                <span x-text="({{ $bloodType }}) || '—'"></span>
+                                <span x-text="({{ $guardianContact }}) || ''"></span>
                             @else
-                                {{ $bloodType }}
+                                {{ $guardianContact }}
                             @endif
                         </span>
+                    </div>
+                    <div class="mt-2">
+                        <p class="text-gray-800">Address:</p>
+                        <p class="mt-0.5 min-h-[46px] text-[8px] font-semibold uppercase leading-[15px] underline decoration-gray-500 underline-offset-[3px]">
+                            @if($reactive)
+                                <span x-text="({{ $address }}) || ''"></span>
+                            @else
+                                {{ $address }}
+                            @endif
+                        </p>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between gap-2 text-[8px]">
+                        <div class="flex flex-1 items-baseline gap-1">
+                            <span class="shrink-0 text-gray-800">Sex:</span>
+                            <span class="flex-1 border-b border-gray-600 pb-0.5 font-semibold uppercase">
+                                @if($reactive)
+                                    <span x-text="({{ $sex }}) || ''"></span>
+                                @else
+                                    {{ $sex }}
+                                @endif
+                            </span>
+                        </div>
+                        <div class="flex w-24 items-baseline gap-1">
+                            <span class="shrink-0 text-gray-800">Blood Type:</span>
+                            <span class="flex-1 border-b border-gray-600 pb-0.5 text-center font-semibold uppercase">
+                                @if($reactive)
+                                    <span x-text="({{ $bloodType }}) || ''"></span>
+                                @else
+                                    {{ $bloodType }}
+                                @endif
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>
 
             {{-- Configurable University Registrar Signatory --}}
-            <div class="mt-2 flex flex-col items-center text-center">
-                <img :src="sigImg || '{{ asset('images/sample-signature.svg') }}'" alt="University Registrar signature" class="h-7 object-contain">
-                <p class="text-[8.5px] font-extrabold uppercase leading-tight" x-text="sigName"></p>
-                <p class="text-[7.5px] text-gray-700" x-text="sigTitle"></p>
+            <div class="mt-1 flex flex-col items-center text-center">
+                <img :src="sigImg || '{{ asset('images/sample-signature.svg') }}'" alt="University Registrar signature" class="-mb-1.5 h-8 object-contain">
+                <p class="text-[8.5px] font-extrabold uppercase leading-tight tracking-tight" x-text="sigName"></p>
+                <p class="text-[7.5px] text-gray-800" x-text="sigTitle"></p>
             </div>
 
-            {{-- Semester Sticker Area --}}
-            <div class="mt-2 grid grid-cols-2 gap-1.5 text-center text-[6.5px] font-bold uppercase text-gray-400">
-                <div class="rounded border border-dashed border-gray-300 py-1">1st Sem Sticker</div>
-                <div class="rounded border border-dashed border-gray-300 py-1">2nd Sem Sticker</div>
+            {{-- Bottom Validation Footer (Matches clear physical ID photo) --}}
+            <div class="flex items-end justify-between border-t border-gray-200 pt-1.5 text-[7px] leading-tight">
+                <div class="font-bold uppercase">
+                    <p>FIRST SEMESTER</p>
+                    <p>AY 2026 - 2027</p>
+                </div>
+                <div class="text-right text-gray-600">
+                    <p class="uppercase">VALIDATION PERIOD</p>
+                    <p>(Library Sticker)</p>
+                </div>
             </div>
         </div>
     </div>
