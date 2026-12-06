@@ -41,6 +41,7 @@ Route::prefix('registrar')->group(function () {
     Route::view('/verification/reject', 'registrar.reject');
     Route::view('/verification/rejected', 'registrar.rejected');
     Route::view('/claiming', 'registrar.claiming');
+    Route::view('/claiming-calendar', 'registrar.claiming-calendar');
     Route::view('/claiming/student', 'registrar.claiming-student');
     Route::view('/claiming/photo-needed', 'registrar.photo-needed');
     Route::view('/claiming/ready', 'registrar.ready');

@@ -76,8 +76,13 @@ export function getBlockedReason(date, today = new Date()) {
         return dow === 0 ? 'Sunday' : 'Saturday';
     }
 
+    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    if (date < todayIso) {
+        return 'Past date';
+    }
+
     if (date < getMinimumClaimingDate(today)) {
-        return 'Lead time';
+        return '1-day lead time';
     }
 
     return '';

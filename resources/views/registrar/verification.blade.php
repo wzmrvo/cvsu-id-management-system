@@ -3,14 +3,14 @@
         q: '',
         tab: 'all',
         college: 'All colleges',
-        sortOrder: 'latest',
+        sortOrder: 'nearest',
         rows: [
-            { num: '202406340', name: 'Loraine R. Peliña', college: 'CEIT', program: 'BS Information Technology', type: 'lost', submitted: 'Dec 6, 2026 · 10:15 AM', ts: 202612061015, claiming: 'Dec 9, 2026 (AM)', status: 'review' },
-            { num: '2024-10352', name: 'Juan Miguel Santos', college: 'CEIT', program: 'BS Information Technology', type: 'new', submitted: 'Dec 6, 2026 · 9:42 AM', ts: 202612060942, claiming: 'Dec 9, 2026 (AM)', status: 'review' },
-            { num: '2023-08871', name: 'Alyssa Mae Bautista', college: 'CEMDS', program: 'BS Business Administration', type: 'lost', submitted: 'Dec 5, 2026 · 3:15 PM', ts: 202612051515, claiming: 'Dec 9, 2026 (PM)', status: 'review' },
-            { num: '2024-11204', name: 'Mark Angelo Reyes', college: 'CEIT', program: 'BS Computer Science', type: 'new', submitted: 'Dec 5, 2026 · 11:20 AM', ts: 202612051120, claiming: 'Dec 10, 2026 (AM)', status: 'review' },
-            { num: '2022-05512', name: 'Sophia Anne Mendoza', college: 'CON', program: 'BS Nursing', type: 'new', submitted: 'Dec 4, 2026 · 4:30 PM', ts: 202612041630, claiming: 'Dec 10, 2026 (PM)', status: 'review' },
-            { num: '2023-04419', name: 'Carlo Paolo Ramos', college: 'CAS', program: 'BS Psychology', type: 'lost', submitted: 'Dec 4, 2026 · 2:10 PM', ts: 202612041410, claiming: 'Dec 11, 2026 (AM)', status: 'correction' },
+            { num: '202406340', name: 'Loraine R. Peliña', college: 'CEIT', program: 'BS Information Technology', type: 'lost', submitted: 'Dec 6, 2026 · 10:15 AM', claimingIso: '2026-12-08', claiming: 'Dec 8, 2026 (AM)', status: 'review' },
+            { num: '2024-10352', name: 'Juan Miguel Santos', college: 'CEIT', program: 'BS Information Technology', type: 'new', submitted: 'Dec 6, 2026 · 9:42 AM', claimingIso: '2026-12-09', claiming: 'Dec 9, 2026 (AM)', status: 'review' },
+            { num: '2023-08871', name: 'Alyssa Mae Bautista', college: 'CEMDS', program: 'BS Business Administration', type: 'lost', submitted: 'Dec 5, 2026 · 3:15 PM', claimingIso: '2026-12-09', claiming: 'Dec 9, 2026 (PM)', status: 'review' },
+            { num: '2024-11204', name: 'Mark Angelo Reyes', college: 'CEIT', program: 'BS Computer Science', type: 'new', submitted: 'Dec 5, 2026 · 11:20 AM', claimingIso: '2026-12-10', claiming: 'Dec 10, 2026 (AM)', status: 'review' },
+            { num: '2022-05512', name: 'Sophia Anne Mendoza', college: 'CON', program: 'BS Nursing', type: 'new', submitted: 'Dec 4, 2026 · 4:30 PM', claimingIso: '2026-12-11', claiming: 'Dec 11, 2026 (PM)', status: 'review' },
+            { num: '2023-04419', name: 'Carlo Paolo Ramos', college: 'CAS', program: 'BS Psychology', type: 'lost', submitted: 'Dec 4, 2026 · 2:10 PM', claimingIso: '2026-12-14', claiming: 'Dec 14, 2026 (AM)', status: 'correction' },
         ],
         filteredRows() {
             const list = this.rows.filter(r => {
@@ -21,7 +21,9 @@
                 if (this.q && !(r.name + ' ' + r.num + ' ' + r.program).toLowerCase().includes(this.q.toLowerCase())) return false;
                 return true;
             });
-            return list.sort((a, b) => this.sortOrder === 'latest' ? b.ts - a.ts : a.ts - b.ts);
+            return list.sort((a, b) => this.sortOrder === 'nearest'
+                ? a.claimingIso.localeCompare(b.claimingIso)
+                : b.claimingIso.localeCompare(a.claimingIso));
         }
     }">
     <x-ui.page-header title="First verification" subtitle="Sorted by latest &amp; nearest date for approval. Review New ID and Lost ID (Affidavit of Loss) applications." :crumbs="[['Registrar workspace', '/registrar'], ['First verification', null]]" />
@@ -52,8 +54,8 @@
                 <option>All colleges</option><option>CEIT</option><option>CEMDS</option><option>CAS</option><option>CON</option>
             </select>
             <select x-model="sortOrder" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-cvsu-ink" aria-label="Sort">
-                <option value="latest">Latest / Nearest date first</option>
-                <option value="oldest">Oldest first</option>
+                <option value="nearest">Nearest claiming date first (1-day lead rule)</option>
+                <option value="farthest">Farthest / Oldest first</option>
             </select>
         </div>
 

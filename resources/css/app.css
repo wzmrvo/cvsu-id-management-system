@@ -13,16 +13,16 @@
   font-display: swap;
 }
 
-/* CvSU theme. Rule of thumb: ~60% white/light gray, ~30% green, ~10% gold. */
+/* CvSU 60-30-10 theme: 60% white/light neutral, 30% dark green, 10% gold + black ink */
 @theme {
   --color-cvsu-green: #006B3F;
   --color-cvsu-green-dark: #004D2B;
   --color-cvsu-green-50: #E6F2EC;
   --color-cvsu-gold: #D6A928;
   --color-cvsu-gold-50: #FBF3D9;
-  --color-cvsu-bg: #F5F7F6;
-  --color-cvsu-ink: #0F172A;
-  --color-cvsu-muted: #64748B;
+  --color-cvsu-bg: #F1F4F2;
+  --color-cvsu-ink: #0B0F0D;
+  --color-cvsu-muted: #52605A;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
