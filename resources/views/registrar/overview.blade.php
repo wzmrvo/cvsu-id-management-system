@@ -22,7 +22,7 @@
     <div class="mb-6 grid gap-6 lg:grid-cols-3">
         <x-ui.card title="Verification queue" flush class="lg:col-span-2">
             <x-slot:actions><a href="{{ url('/registrar/verification') }}" class="text-xs font-semibold text-cvsu-green hover:underline">View all</a></x-slot:actions>
-            <x-ui.table :headers="['Student', 'Course', 'Submitted', 'Status', '']">
+            <x-ui.table :headers="['Student', 'Program', 'Date submitted', 'Status', '']">
                 @foreach([['Juan Miguel Santos','2024-10352','BS Information Technology','Nov 19 · 9:42 AM'],['Alyssa Mae Bautista','2023-08871','BS Business Administration','Nov 19 · 9:15 AM'],['Mark Angelo Reyes','2024-11204','BS Computer Science','Nov 19 · 8:58 AM'],['Sophia Anne Mendoza','2022-05512','BS Nursing','Nov 18 · 4:30 PM']] as [$n, $num, $c, $t])
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3"><p class="font-medium">{{ $n }}</p><p class="text-xs text-gray-500">{{ $num }}</p></td>
@@ -36,9 +36,9 @@
         </x-ui.card>
 
         <div class="space-y-6">
-            <x-ui.card title="Batch capacity · Nov 24">
+            <x-ui.card title="Daily slot capacity · Nov 24">
                 <div class="space-y-3 text-sm">
-                    @foreach([['AM-01', 40, 40], ['AM-02', 18, 40], ['PM-01', 12, 40]] as [$b, $n, $max])
+                    @foreach([['AM Session (8:00 AM – 12:00 PM)', 42, 60], ['PM Session (1:00 PM – 5:00 PM)', 28, 60]] as [$b, $n, $max])
                         <div><div class="flex justify-between"><span class="font-medium">{{ $b }}</span><span class="text-gray-500">{{ $n }}/{{ $max }}@if($n >= $max) · Full @endif</span></div>
                         <div class="mt-1.5 h-1.5 rounded-full bg-gray-100"><div class="h-1.5 rounded-full {{ $n >= $max ? 'bg-red-500' : 'bg-cvsu-green' }}" style="width: {{ round($n / $max * 100) }}%"></div></div></div>
                     @endforeach

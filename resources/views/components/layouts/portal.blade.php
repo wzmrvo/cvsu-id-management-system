@@ -54,13 +54,13 @@
     <div x-show="open" x-cloak x-on:click="open = false" class="fixed inset-0 z-30 bg-slate-900/50 md:hidden" x-transition.opacity></div>
 
     {{-- Sidebar --}}
-    <aside class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-cvsu-green text-white transition-all duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0"
+    <aside class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-gray-200 bg-white text-cvsu-ink transition-all duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0"
            :class="[open ? 'translate-x-0' : '-translate-x-full', collapsed ? 'md:w-[72px]' : 'md:w-64']">
-        <div class="flex items-center gap-3 border-b border-white/10 px-4 py-4" :class="collapsed && 'md:justify-center'">
-            <x-ui.logo class="h-10 w-10 rounded-full p-0.5" />
+        <div class="flex items-center gap-3 border-b border-gray-100 px-4 py-4" :class="collapsed && 'md:justify-center'">
+            <x-ui.logo class="h-10 w-10 rounded-full p-0.5 ring-1 ring-cvsu-green/20" />
             <div class="min-w-0 leading-tight" :class="collapsed && 'md:hidden'">
-                <p class="truncate text-sm font-semibold">Cavite State University</p>
-                <p class="text-[11px] text-cvsu-gold">Student ID Portal</p>
+                <p class="truncate text-sm font-semibold text-cvsu-ink">Cavite State University</p>
+                <p class="text-[11px] font-medium text-cvsu-green">Student ID Portal</p>
             </div>
         </div>
 
@@ -69,22 +69,22 @@
                 <a href="{{ url($href) }}" title="{{ $label }}" @if($active === $key) aria-current="page" @endif
                    @class([
                        'relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition',
-                       'bg-white/15 font-semibold text-white' => $active === $key,
-                       'text-white/80 hover:bg-white/10 hover:text-white' => $active !== $key,
+                       'bg-cvsu-green-50 font-semibold text-cvsu-green' => $active === $key,
+                       'text-gray-600 hover:bg-gray-100 hover:text-cvsu-ink' => $active !== $key,
                    ]) :class="collapsed && 'md:justify-center md:px-0'">
-                    @if($active === $key)<span class="absolute left-0 top-2 h-6 w-1 rounded-r bg-cvsu-gold"></span>@endif
+                    @if($active === $key)<span class="absolute left-0 top-2 h-6 w-1 rounded-r bg-cvsu-green"></span>@endif
                     <x-ui.icon :name="$icon" class="h-[18px] w-[18px]" />
                     <span :class="collapsed && 'md:hidden'">{{ $label }}</span>
                 </a>
             @endforeach
         </nav>
 
-        <div class="border-t border-white/10 p-3 text-xs" :class="collapsed && 'md:hidden'">
-            <p class="px-1 font-medium">Need assistance?</p>
-            <p class="px-1 text-white/65">registrar@cvsu.edu.ph · Indang, Cavite</p>
+        <div class="border-t border-gray-100 p-3 text-xs" :class="collapsed && 'md:hidden'">
+            <p class="px-1 font-medium text-cvsu-ink">Need assistance?</p>
+            <p class="px-1 text-gray-500">registrar@cvsu.edu.ph · Indang, Cavite</p>
         </div>
-        <div class="border-t border-white/10 p-3">
-            <a href="{{ url('/sign-in') }}" title="Sign out" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white" :class="collapsed && 'md:justify-center md:px-0'">
+        <div class="border-t border-gray-100 p-3">
+            <a href="{{ url('/sign-in') }}" title="Sign out" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-600 transition hover:bg-red-50 hover:text-red-700" :class="collapsed && 'md:justify-center md:px-0'">
                 <x-ui.icon name="logout" class="h-[18px] w-[18px]" /><span :class="collapsed && 'md:hidden'">Sign out</span>
             </a>
         </div>

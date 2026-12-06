@@ -1,5 +1,5 @@
 import Alpine from 'alpinejs';
-import { getClaimingBatchesForDate, getMinimumClaimingDate } from './claiming-schedule.js';
+import { getClaimingBatchesForDate, getMinimumClaimingDate, getScheduleConfig, isDateBlocked } from './claiming-schedule.js';
 import {
     createSquarePhotoPreview,
     getSquareCrop,
@@ -12,6 +12,8 @@ window.Alpine = Alpine;
 window.claimingSchedule = {
     getClaimingBatchesForDate,
     getMinimumClaimingDate,
+    getScheduleConfig,
+    isDateBlocked,
 };
 window.photoPreparation = {
     createSquarePhotoPreview,

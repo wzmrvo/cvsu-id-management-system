@@ -11,7 +11,7 @@
             <select class="rounded-lg border border-gray-300 px-3 py-2 text-sm" aria-label="College"><option>All colleges</option><option>CEIT</option><option>CAS</option><option>CON</option></select>
             <select class="rounded-lg border border-gray-300 px-3 py-2 text-sm" aria-label="Sort"><option>Oldest first</option><option>Newest first</option></select>
         </div>
-        <x-ui.table :headers="['Student number', 'Student name', 'College', 'Course', 'Submitted', 'Status', 'Action']">
+        <x-ui.table :headers="['Student number', 'Student name', 'College', 'Program', 'Date submitted', 'Status', 'Action']">
             @foreach([
                 ['2024-10352', 'Juan Miguel Santos', 'CEIT', 'BS Information Technology', 'Nov 19 · 9:42 AM', 'review'],
                 ['2023-08871', 'Alyssa Mae Bautista', 'CEMDS', 'BS Business Administration', 'Nov 19 · 9:15 AM', 'review'],

@@ -46,7 +46,7 @@
     <x-ui.modal name="reschedule" title="Choose a new schedule">
         <form class="space-y-4" onsubmit="return false">
             <x-ui.select label="New claiming date" name="date" :options="['November 25, 2026', 'November 26, 2026', 'November 27, 2026']" selected="November 25, 2026" />
-            <x-ui.select label="New claiming batch" name="batch" :options="['AM-01 · 8:00–10:00 AM', 'AM-02 · 8:00–10:00 AM', 'PM-01 · 1:00–3:00 PM']" selected="AM-01 · 8:00–10:00 AM" />
+            <x-ui.select label="New claiming batch" name="batch" :options="['AM · 8:00 AM – 12:00 PM (60 slots)', 'PM · 1:00 PM – 5:00 PM (60 slots)']" selected="AM · 8:00 AM – 12:00 PM (60 slots)" />
             <p class="text-xs text-gray-500">The new date must meet the lead-time rule and selected batch availability. Reschedules are limited.</p>
             <div class="flex justify-end gap-2">
                 <x-ui.button variant="outline" x-on:click="$dispatch('close-modal')">Cancel</x-ui.button>

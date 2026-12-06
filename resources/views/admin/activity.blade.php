@@ -2,13 +2,13 @@
     <x-ui.page-header title="Activity log" subtitle="A read-only history of account changes, decisions and claims." :crumbs="[['System administration', '/admin'], ['Activity log', null]]" />
     <x-ui.card class="mb-6">
         <form class="grid gap-3 sm:grid-cols-3" onsubmit="return false">
-            <x-ui.select label="Actor" name="actor" :options="['All users', 'Mario L. Reyes', 'Andrea B. Cruz']" selected="All users" />
+            <x-ui.select label="Staff / Student" name="actor" :options="['All users', 'Mario L. Reyes', 'Andrea B. Cruz']" selected="All users" />
             <x-ui.select label="Action" name="action" :options="['All actions', 'Verification', 'Scheduling', 'Claiming', 'Account']" selected="All actions" />
             <x-ui.select label="Date" name="date" :options="['November 2026', 'October 2026']" selected="November 2026" />
         </form>
     </x-ui.card>
     <x-ui.card title="Recent activity" flush>
-        <x-ui.table :headers="['Date / time', 'Actor', 'Action', 'Record / details']">
+        <x-ui.table :headers="['Date / time', 'Staff / Student', 'Action', 'Record / details']">
             @foreach([
                 ['Nov 19, 10:35 AM', 'Andrea B. Cruz', 'Updated account', 'mario.reyes@cvsu.edu.ph'],
                 ['Nov 19, 10:36 AM', 'Mario L. Reyes', 'Assigned claiming schedule', 'CVSU-261124-042 · AM-02'],

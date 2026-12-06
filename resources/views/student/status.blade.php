@@ -39,8 +39,8 @@
                     <dl class="grid flex-1 gap-3 text-sm sm:grid-cols-2">
                         <div><dt class="text-xs text-gray-500">Full name</dt><dd class="font-medium">Juan Miguel Dela Cruz Santos</dd></div>
                         <div><dt class="text-xs text-gray-500">Student number</dt><dd class="font-medium">2024-10352</dd></div>
-                        <div><dt class="text-xs text-gray-500">Course</dt><dd class="font-medium">BS Information Technology · 3rd year</dd></div>
-                        <div><dt class="text-xs text-gray-500">Certificate of Registration</dt><dd class="font-medium">cor_2026_1st-sem.pdf</dd></div>
+                        <div><dt class="text-xs text-gray-500">Program</dt><dd class="font-medium">Bachelor of Science in Information Technology</dd></div>
+                        <div><dt class="text-xs text-gray-500">Record verification</dt><dd class="font-medium">Verified via CvSU Student Record</dd></div>
                     </dl>
                 </div>
             </x-ui.card>

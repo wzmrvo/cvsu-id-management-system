@@ -1,12 +1,20 @@
-{{-- Frontend-only upload and preview for a handwritten signature image. --}}
+{{-- Frontend-only upload, signature pad, and preview for a handwritten signature. --}}
 @props(['name' => 'signature'])
 <div x-data="{
-        fileName: null, previewSrc: null, error: '', isLoading: false,
+        mode: 'upload',
+        fileName: null,
+        previewSrc: null,
+        error: '',
+        isLoading: false,
+        drawing: false,
+        hasStroke: false,
+        lastX: 0,
+        lastY: 0,
         pick(event) {
             const file = event.target.files[0];
             if (!file) { return; }
 
-            if (this.previewSrc) { URL.revokeObjectURL(this.previewSrc); }
+            if (this.previewSrc && this.previewSrc.startsWith('blob:')) { URL.revokeObjectURL(this.previewSrc); }
             this.fileName = file.name;
             this.previewSrc = null;
             this.error = '';
@@ -36,17 +44,74 @@
             };
             image.src = source;
         },
+        getPoint(event) {
+            const canvas = this.$refs.pad;
+            const rect = canvas.getBoundingClientRect();
+            const touch = event.touches ? event.touches[0] : event;
+            return {
+                x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+                y: (touch.clientY - rect.top) * (canvas.height / rect.height),
+            };
+        },
+        startDraw(event) {
+            event.preventDefault();
+            this.drawing = true;
+            const pt = this.getPoint(event);
+            this.lastX = pt.x;
+            this.lastY = pt.y;
+        },
+        moveDraw(event) {
+            if (!this.drawing) return;
+            event.preventDefault();
+            const canvas = this.$refs.pad;
+            const ctx = canvas.getContext('2d');
+            const pt = this.getPoint(event);
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(this.lastX, this.lastY);
+            ctx.lineTo(pt.x, pt.y);
+            ctx.stroke();
+            this.lastX = pt.x;
+            this.lastY = pt.y;
+            this.hasStroke = true;
+        },
+        endDraw() {
+            if (!this.drawing) return;
+            this.drawing = false;
+            if (this.hasStroke) {
+                const dataUrl = this.$refs.pad.toDataURL('image/png');
+                this.fileName = 'drawn-signature.png';
+                this.previewSrc = dataUrl;
+                this.error = '';
+                this.$dispatch('signature-change', { name: 'drawn-signature.png', src: dataUrl, ok: true });
+            }
+        },
+        clearPad() {
+            const canvas = this.$refs.pad;
+            if (canvas) {
+                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            }
+            this.hasStroke = false;
+            this.fileName = null;
+            this.previewSrc = null;
+            this.$dispatch('signature-change', { name: null, src: null, ok: false });
+        },
         clear() {
-            if (this.previewSrc) { URL.revokeObjectURL(this.previewSrc); }
+            if (this.previewSrc && this.previewSrc.startsWith('blob:')) { URL.revokeObjectURL(this.previewSrc); }
             this.fileName = null;
             this.previewSrc = null;
             this.error = '';
             this.isLoading = false;
-            this.$refs.signatureInput.value = '';
+            this.hasStroke = false;
+            if (this.$refs.signatureInput) { this.$refs.signatureInput.value = ''; }
+            if (this.$refs.pad) { this.$refs.pad.getContext('2d').clearRect(0, 0, this.$refs.pad.width, this.$refs.pad.height); }
             this.$dispatch('signature-change', { name: null, src: null, ok: false });
         }
     }" class="space-y-5">
-        <div class="rounded-lg bg-cvsu-green-50 p-4">
+    <div class="rounded-lg bg-cvsu-green-50 p-4">
         <h3 class="text-sm font-semibold text-cvsu-green-dark">Signature Instructions</h3>
 
         <div class="mt-3 space-y-4 text-sm text-gray-700">
@@ -84,7 +149,22 @@
         </div>
     </div>
 
-    <div>
+    {{-- Mode Switcher: Upload Image OR Draw Signature Pad --}}
+    <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1">
+        <button type="button" x-on:click="mode = 'upload'"
+            :class="mode === 'upload' ? 'bg-white text-cvsu-green shadow-xs' : 'text-gray-600 hover:text-cvsu-ink'"
+            class="rounded-md px-3.5 py-1.5 text-xs font-semibold transition">
+            Upload Signature Image
+        </button>
+        <button type="button" x-on:click="mode = 'draw'"
+            :class="mode === 'draw' ? 'bg-white text-cvsu-green shadow-xs' : 'text-gray-600 hover:text-cvsu-ink'"
+            class="rounded-md px-3.5 py-1.5 text-xs font-semibold transition">
+            Draw Signature Pad
+        </button>
+    </div>
+
+    {{-- Mode 1: Upload --}}
+    <div x-show="mode === 'upload'">
         <label for="{{ $name }}" class="mb-1.5 block text-sm font-medium text-gray-700">Handwritten signature image *</label>
         <label for="{{ $name }}" class="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center text-sm text-gray-600 transition hover:border-cvsu-green hover:bg-cvsu-green-50/50 focus-within:ring-2 focus-within:ring-cvsu-green/30">
             <x-ui.icon name="upload" class="mb-2 h-5 w-5 text-cvsu-green" />
@@ -97,13 +177,31 @@
         <p x-show="error" x-cloak role="alert" class="mt-2 text-sm text-red-700" x-text="error"></p>
     </div>
 
+    {{-- Mode 2: Draw on Signature Pad --}}
+    <div x-show="mode === 'draw'" x-cloak class="space-y-2">
+        <div class="flex items-center justify-between">
+            <label class="text-sm font-medium text-gray-700">Draw your signature below *</label>
+            <button type="button" x-on:click="clearPad()" class="text-xs font-semibold text-red-700 hover:underline">Clear pad</button>
+        </div>
+        <div class="overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-white">
+            <canvas x-ref="pad" width="560" height="180"
+                class="h-44 w-full cursor-crosshair touch-none bg-white"
+                x-on:mousedown="startDraw($event)"
+                x-on:mousemove="moveDraw($event)"
+                x-on:mouseup="endDraw()"
+                x-on:mouseleave="endDraw()"
+                x-on:touchstart="startDraw($event)"
+                x-on:touchmove="moveDraw($event)"
+                x-on:touchend="endDraw()"></canvas>
+        </div>
+        <p class="text-xs text-gray-500">Sign using your mouse, trackpad, or touchscreen. Your drawn signature updates automatically when you lift your pen.</p>
+    </div>
+
     <figure x-show="previewSrc" x-cloak class="max-w-md">
         <figcaption class="mb-2 text-sm font-medium text-gray-700">Signature preview</figcaption>
         <div class="grid min-h-28 place-items-center overflow-hidden rounded-lg border border-gray-200 bg-white p-4">
-            <img :src="previewSrc" alt="Preview of uploaded handwritten signature" class="max-h-40 max-w-full object-contain">
+            <img :src="previewSrc" alt="Preview of signature" class="max-h-40 max-w-full object-contain">
         </div>
         <button type="button" x-on:click="clear()" class="mt-2 text-sm font-medium text-red-700 hover:underline">Remove signature</button>
     </figure>
-
-    <p class="text-xs text-gray-500">This frontend demo previews the image in your browser only; it does not upload or save signature files.</p>
 </div>
