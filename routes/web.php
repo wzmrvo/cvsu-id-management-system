@@ -70,6 +70,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::post('/claiming/{schedule}/verify', [RegistrarController::class, 'verifySecond'])->name('claiming.verify');
     Route::post('/claiming/{schedule}/signature', [RegistrarController::class, 'captureDeskSignature'])->name('claiming.signature');
     Route::post('/printing/{application}/jobs', [RegistrarController::class, 'createPrintJob'])->name('printing.create');
+    Route::get('/printing/jobs/{job}/pdf', [RegistrarController::class, 'streamPrintJobPdf'])->name('printing.pdf');
     Route::post('/printing/jobs/{job}/printed', [RegistrarController::class, 'markJobPrinted'])->name('printing.printed');
     Route::post('/claiming/{application}/claim', [RegistrarController::class, 'markClaimed'])->name('claiming.mark-claimed');
 

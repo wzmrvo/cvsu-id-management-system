@@ -45,6 +45,19 @@ class ClaimingCalendarService
                     ],
                 );
             } else {
+                // Close or remove any custom slots on this date when switching to standard modes
+                ClaimingSlot::query()
+                    ->where('slot_date', $slotDate)
+                    ->whereNotIn('starts_at', ['08:00:00', '13:00:00'])
+                    ->where('booked_count', 0)
+                    ->delete();
+
+                ClaimingSlot::query()
+                    ->where('slot_date', $slotDate)
+                    ->whereNotIn('starts_at', ['08:00:00', '13:00:00'])
+                    ->where('booked_count', '>', 0)
+                    ->update(['is_open' => false, 'blocked_reason' => 'Replaced by standard schedule']);
+
                 $amOpen = in_array($mode, ['all_day', 'am_only'], true);
                 $pmOpen = in_array($mode, ['all_day', 'pm_only'], true);
 

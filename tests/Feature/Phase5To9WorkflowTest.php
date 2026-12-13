@@ -287,4 +287,37 @@ class Phase5To9WorkflowTest extends TestCase
 
         $this->assertTrue(app(ActivityLogger::class)->verifyChain());
     }
+
+    public function test_calendar_can_switch_from_custom_time_back_to_standard_or_unavailable(): void
+    {
+        $registrar = User::factory()->registrar()->create();
+        $date = now()->addDays(6)->toDateString();
+
+        $this->actingAs($registrar)->post('/registrar/claiming-calendar/date', [
+            'slot_date' => $date,
+            'mode' => 'custom',
+            'custom_label' => 'Half Day',
+            'custom_starts_at' => '09:00',
+            'custom_ends_at' => '14:00',
+            'custom_capacity' => 40,
+        ])->assertRedirect();
+
+        $this->assertSame(1, ClaimingSlot::query()->where('slot_date', $date)->where('is_open', true)->count());
+
+        $this->actingAs($registrar)->post('/registrar/claiming-calendar/date', [
+            'slot_date' => $date,
+            'mode' => 'all_day',
+        ])->assertRedirect();
+
+        $openLabels = ClaimingSlot::query()->where('slot_date', $date)->where('is_open', true)->pluck('label')->all();
+        $this->assertEqualsCanonicalizing(['AM', 'PM'], $openLabels);
+
+        $this->actingAs($registrar)->post('/registrar/claiming-calendar/date', [
+            'slot_date' => $date,
+            'mode' => 'unavailable',
+            'blocked_reason' => 'CvSU Foundation Day',
+        ])->assertRedirect();
+
+        $this->assertSame(0, ClaimingSlot::query()->where('slot_date', $date)->where('is_open', true)->count());
+    }
 }

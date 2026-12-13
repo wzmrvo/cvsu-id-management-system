@@ -259,6 +259,16 @@ class RegistrarController extends Controller
         return back()->with('status', 'Print job marked as printed.');
     }
 
+    public function streamPrintJobPdf(PrintJob $job): StreamedResponse
+    {
+        abort_if($job->file_path === null || ! Storage::disk('local')->exists($job->file_path), 404);
+
+        return Storage::disk('local')->response($job->file_path, "cvsu-card-job-{$job->id}.pdf", [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="cvsu-card-job-'.$job->id.'.pdf"',
+        ]);
+    }
+
     public function markClaimed(Request $request, Application $application, ClaimingService $claimingService): RedirectResponse
     {
         $claim = $application->claim;

@@ -81,8 +81,15 @@
             else if (cell.status === 'custom') this.mode = 'custom';
             else this.mode = 'unavailable';
 
-            const existing = this.slotsFor(cell.iso).find(s => s.blocked_reason);
-            this.reason = existing?.blocked_reason || 'CvSU Special Event';
+            const existingCustom = this.slotsFor(cell.iso).find(s => s.is_open && s.label !== 'AM' && s.label !== 'PM');
+            if (existingCustom) {
+                this.customLabel = existingCustom.label;
+                this.customStart = existingCustom.starts_at;
+                this.customEnd = existingCustom.ends_at;
+                this.customCapacity = existingCustom.capacity;
+            }
+            const existingReason = this.slotsFor(cell.iso).find(s => s.blocked_reason);
+            this.reason = existingReason?.blocked_reason || 'CvSU Special Event';
             this.modalOpen = true;
         }
     }">
