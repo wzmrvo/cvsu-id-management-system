@@ -2,13 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class StudentProfileTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_profile_displays_read_only_identity_before_editable_contact_preferences(): void
     {
-        $response = $this->get('/student/profile');
+        $student = User::factory()->create();
+        $response = $this->actingAs($student)->get('/student/profile');
 
         $response->assertOk()
             ->assertSeeTextInOrder([

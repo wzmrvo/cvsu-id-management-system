@@ -27,10 +27,11 @@
             'settings' => ['Settings', 'Settings', '/admin/settings', 'settings', false],
         ],
     ];
+    $authUser = auth()->user();
     $people = [
-        'student' => ['Juan Miguel Santos', 'Student · 2024-10352', '/student/profile'],
-        'registrar' => ['Mario L. Reyes', 'Registrar / ID Personnel', '/registrar'],
-        'admin' => ['Andrea B. Cruz', 'System administrator', '/admin/settings'],
+        'student' => [$authUser?->name ?? 'Student', 'Student · ' . ($authUser?->student_number ?? '—'), '/student/profile'],
+        'registrar' => [$authUser?->name ?? 'Registrar Staff', 'Registrar / ID Personnel', '/registrar'],
+        'admin' => [$authUser?->name ?? 'Administrator', 'System administrator', '/admin/settings'],
     ];
     $workspaces = ['student' => 'Student workspace', 'registrar' => 'Registrar workspace', 'admin' => 'System administration'];
     $nav = $navs[$role];
@@ -87,9 +88,12 @@
             <p class="px-1 text-white/75">registrar@cvsu.edu.ph · Indang, Cavite</p>
         </div>
         <div class="border-t border-white/10 p-3">
-            <a href="{{ url('/sign-in') }}" title="Sign out" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/85 transition hover:bg-white/10 hover:text-white" :class="collapsed && 'md:justify-center md:px-0'">
-                <x-ui.icon name="logout" class="h-[18px] w-[18px]" /><span :class="collapsed && 'md:hidden'">Sign out</span>
-            </a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" title="Sign out" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/85 transition hover:bg-white/10 hover:text-white" :class="collapsed && 'md:justify-center md:px-0'">
+                    <x-ui.icon name="logout" class="h-[18px] w-[18px]" /><span :class="collapsed && 'md:hidden'">Sign out</span>
+                </button>
+            </form>
         </div>
     </aside>
 
@@ -127,7 +131,10 @@
                     </button>
                     <div x-show="o" x-cloak x-transition class="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 text-sm shadow-lg">
                         <a href="{{ url($person[2]) }}" class="block px-4 py-2 hover:bg-gray-50">{{ $role === 'student' ? 'Profile' : 'My workspace' }}</a>
-                        <a href="{{ url('/sign-in') }}" class="block px-4 py-2 text-red-700 hover:bg-red-50">Sign out</a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="block w-full px-4 py-2 text-left text-red-700 hover:bg-red-50">Sign out</button>
+                        </form>
                     </div>
                 </div>
             </div>
