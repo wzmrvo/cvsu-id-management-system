@@ -6,5 +6,4 @@
         <p class="mt-3 text-sm text-gray-600">The enrollment record could not be verified. The reason has been sent to the student.</p>
         <x-ui.button class="mt-6" href="{{ url('/registrar/verification') }}">Back to verification queue</x-ui.button>
     </x-ui.card>
-    <x-ui.toast-on-load message="Rejection recorded (prototype view)." type="info" />
 </x-layouts.portal>

@@ -34,4 +34,10 @@
 
         <div><x-ui.button type="submit" busy>Save settings</x-ui.button></div>
     </form>
+
+    <div class="mt-6 max-w-5xl">
+        <x-ui.card title="Monthly Claiming Calendar &amp; Date Availability Editor">
+            <x-ui.calendar-editor :slots="$slots" :action="route('admin.claiming-calendar.date')" />
+        </x-ui.card>
+    </div>
 </x-layouts.portal>

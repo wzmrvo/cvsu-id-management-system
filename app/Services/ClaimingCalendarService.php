@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ClaimingSlot;
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+class ClaimingCalendarService
+{
+    public function __construct(private readonly ActivityLogger $activityLogger) {}
+
+    /**
+     * Update slot availability for a specific date (all_day, am_only, pm_only, custom, unavailable).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updateDate(string $slotDate, string $mode, User $actor, array $data = []): void
+    {
+        $capacityCfg = Setting::getValue('slot_capacity', ['am_limit' => 60, 'pm_limit' => 60]);
+        $amCap = (int) ($capacityCfg['am_limit'] ?? 60);
+        $pmCap = (int) ($capacityCfg['pm_limit'] ?? 60);
+        $reason = trim((string) ($data['blocked_reason'] ?? '')) ?: 'Unavailable / Closed';
+
+        DB::transaction(function () use ($slotDate, $mode, $actor, $data, $amCap, $pmCap, $reason): void {
+            if ($mode === 'custom') {
+                ClaimingSlot::query()->where('slot_date', $slotDate)->update([
+                    'is_open' => false,
+                    'blocked_reason' => 'Custom schedule active',
+                ]);
+
+                ClaimingSlot::query()->updateOrCreate(
+                    [
+                        'slot_date' => $slotDate,
+                        'starts_at' => $data['custom_starts_at'].':00',
+                        'ends_at' => $data['custom_ends_at'].':00',
+                    ],
+                    [
+                        'label' => trim((string) ($data['custom_label'] ?? 'Custom')) ?: 'Custom',
+                        'capacity' => (int) ($data['custom_capacity'] ?? 60),
+                        'is_open' => true,
+                        'blocked_reason' => null,
+                        'created_by' => $actor->id,
+                    ],
+                );
+            } else {
+                $amOpen = in_array($mode, ['all_day', 'am_only'], true);
+                $pmOpen = in_array($mode, ['all_day', 'pm_only'], true);
+
+                ClaimingSlot::query()->updateOrCreate(
+                    ['slot_date' => $slotDate, 'starts_at' => '08:00:00', 'ends_at' => '12:00:00'],
+                    [
+                        'label' => 'AM',
+                        'capacity' => $amCap,
+                        'is_open' => $amOpen,
+                        'blocked_reason' => $amOpen ? null : $reason,
+                        'created_by' => $actor->id,
+                    ],
+                );
+
+                ClaimingSlot::query()->updateOrCreate(
+                    ['slot_date' => $slotDate, 'starts_at' => '13:00:00', 'ends_at' => '17:00:00'],
+                    [
+                        'label' => 'PM',
+                        'capacity' => $pmCap,
+                        'is_open' => $pmOpen,
+                        'blocked_reason' => $pmOpen ? null : $reason,
+                        'created_by' => $actor->id,
+                    ],
+                );
+            }
+
+            $this->activityLogger->log('claiming_calendar.date_updated', $actor, null, [
+                'slot_date' => $slotDate,
+                'mode' => $mode,
+                'reason' => $mode === 'all_day' ? null : $reason,
+            ]);
+        });
+    }
+}

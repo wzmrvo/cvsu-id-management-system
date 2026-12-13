@@ -15,5 +15,4 @@
         <x-ui.button href="{{ url('/registrar/claiming') }}">Find next student <x-ui.icon name="arrow-right" /></x-ui.button>
         <x-ui.button variant="outline" href="{{ url('/registrar') }}">Back to overview</x-ui.button>
     </div>
-    <x-ui.toast-on-load message="Marked as claimed (prototype view · not saved)." type="info" />
 </x-layouts.portal>

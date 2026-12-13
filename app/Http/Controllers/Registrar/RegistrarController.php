@@ -13,6 +13,7 @@ use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
 use App\Models\EnrollmentImport;
 use App\Models\PrintJob;
+use App\Services\ClaimingCalendarService;
 use App\Services\ClaimingService;
 use App\Services\CsvEnrollmentImportService;
 use App\Services\GdPhotoEnhancer;
@@ -155,6 +156,23 @@ class RegistrarController extends Controller
         return view('registrar.claiming-calendar', ['slots' => $slots]);
     }
 
+    public function updateCalendarDate(Request $request, ClaimingCalendarService $calendar): RedirectResponse
+    {
+        $data = $request->validate([
+            'slot_date' => ['required', 'date'],
+            'mode' => ['required', 'in:all_day,am_only,pm_only,custom,unavailable'],
+            'blocked_reason' => ['nullable', 'string', 'max:180'],
+            'custom_label' => ['nullable', 'string', 'max:32'],
+            'custom_starts_at' => ['nullable', 'required_if:mode,custom', 'date_format:H:i'],
+            'custom_ends_at' => ['nullable', 'required_if:mode,custom', 'date_format:H:i', 'after:custom_starts_at'],
+            'custom_capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
+        ]);
+
+        $calendar->updateDate($data['slot_date'], $data['mode'], $request->user(), $data);
+
+        return back()->with('status', "Claiming calendar updated for {$data['slot_date']}.");
+    }
+
     public function toggleSlot(Request $request, ClaimingSlot $slot): RedirectResponse
     {
         $data = $request->validate([
@@ -255,6 +273,17 @@ class RegistrarController extends Controller
         }
 
         return back()->with('status', 'ID marked as claimed.');
+    }
+
+    public function noShows(): View
+    {
+        $missedSchedules = ClaimSchedule::query()
+            ->where('status', 'missed')
+            ->with(['application', 'claimingSlot'])
+            ->latest('revoked_at')
+            ->paginate(20);
+
+        return view('registrar.no-shows', ['missedSchedules' => $missedSchedules]);
     }
 
     public function records(): View

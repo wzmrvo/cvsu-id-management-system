@@ -25,10 +25,17 @@ class StudentApplicationController extends Controller
     public function create(Request $request): View
     {
         $corSetting = Setting::getValue('cor_required', ['enabled' => false]);
+        $activeApplication = Application::query()
+            ->where('user_id', $request->user()->id)
+            ->whereIn('status', ['submitted', 'needs_correction', 'approved', 'scheduled', 'missed'])
+            ->with(['activeSchedule.claimingSlot'])
+            ->latest('id')
+            ->first();
 
         return view('student.application', [
             'user' => $request->user(),
             'corRequired' => (bool) ($corSetting['enabled'] ?? false),
+            'activeApplication' => $activeApplication,
         ]);
     }
 
@@ -70,6 +77,17 @@ class StudentApplicationController extends Controller
 
     public function store(StoreApplicationRequest $request): RedirectResponse
     {
+        $hasActive = Application::query()
+            ->where('user_id', $request->user()->id)
+            ->whereIn('status', ['submitted', 'needs_correction', 'approved', 'scheduled', 'missed'])
+            ->exists();
+
+        if ($hasActive) {
+            return back()->withErrors([
+                'application' => 'You already have an active ID application in progress or scheduled for claiming.',
+            ]);
+        }
+
         try {
             $application = $this->submissionService->submit(
                 student: $request->user(),

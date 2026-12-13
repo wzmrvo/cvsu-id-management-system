@@ -14,5 +14,4 @@
         <x-ui.button variant="outline" href="{{ url('/registrar/verification') }}">Back to verification queue</x-ui.button>
         <x-ui.button href="{{ url('/registrar/claiming') }}">Open claiming day <x-ui.icon name="arrow-right" /></x-ui.button>
     </div>
-    <x-ui.toast-on-load message="Application approved. The student will be notified (prototype view)." />
 </x-layouts.portal>

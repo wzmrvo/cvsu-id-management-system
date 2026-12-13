@@ -58,8 +58,8 @@
     {{-- Sidebar: Clean white logo header + Dark Green 30% navigation + Gold 10% accents --}}
     <aside class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-cvsu-green-dark text-white transition-all duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0"
            :class="[open ? 'translate-x-0' : '-translate-x-full', collapsed ? 'md:w-[72px]' : 'md:w-64']">
-        {{-- White logo header so the green CvSU logo stays crisp without green-on-green --}}
-        <div class="flex items-center gap-3 border-b-2 border-cvsu-gold bg-white px-4 py-4 text-cvsu-ink" :class="collapsed && 'md:justify-center'">
+        {{-- White logo header matching topbar h-14 for a seamless gold divider --}}
+        <div class="flex h-14 items-center gap-3 border-b-2 border-cvsu-gold/70 bg-white px-4 text-cvsu-ink" :class="collapsed && 'md:justify-center'">
             <x-ui.logo class="h-10 w-10" />
             <div class="min-w-0 leading-tight" :class="collapsed && 'md:hidden'">
                 <p class="truncate text-sm font-bold text-cvsu-ink">Cavite State University</p>

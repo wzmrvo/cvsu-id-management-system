@@ -211,4 +211,43 @@ class Phase4StudentApplicationTest extends TestCase
         $this->actingAs($studentA)->get("/student/documents/{$docB->id}")->assertForbidden();
         $this->actingAs($studentB)->get("/student/documents/{$docB->id}")->assertOk();
     }
+
+    public function test_student_with_active_application_cannot_submit_another(): void
+    {
+        $student = User::factory()->create();
+        Application::factory()->create([
+            'user_id' => $student->id,
+            'status' => ApplicationStatus::Scheduled,
+        ]);
+
+        $this->actingAs($student)
+            ->get('/student/application')
+            ->assertOk()
+            ->assertSee('Your ID application is approved and scheduled for claiming')
+            ->assertDontSee('Step 5');
+
+        $slot = ClaimingSlot::factory()->create(['slot_date' => now()->addDays(4)->toDateString()]);
+
+        $this->actingAs($student)
+            ->post('/student/application', [
+                'type' => 'new',
+                'student_number' => $student->student_number,
+                'last_name' => 'Test',
+                'first_name' => 'Duplicate',
+                'program' => 'BSIT',
+                'sex' => 'Female',
+                'blood_type' => 'O',
+                'province' => 'Cavite',
+                'city_municipality' => 'Indang',
+                'barangay' => 'Bancod',
+                'street_address' => '100 Main St',
+                'guardian_name' => 'Guardian',
+                'guardian_contact' => '0917-000-0000',
+                'claiming_slot_id' => $slot->id,
+                'photo' => $this->makeSquareJpeg(400),
+                'signature_file' => $this->makePng(),
+                'agree' => '1',
+            ])
+            ->assertSessionHasErrors('application');
+    }
 }

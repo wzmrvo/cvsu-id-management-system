@@ -8,10 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\CardTemplate;
+use App\Models\ClaimingSlot;
 use App\Models\PrintJob;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\ClaimingCalendarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -187,7 +189,25 @@ class AdminController extends Controller
             'corRequired' => Setting::getValue('cor_required', ['enabled' => false]),
             'signatory' => Setting::getValue('registrar_signatory', ['name' => 'EDWINA O. RODEROS, RPm', 'title' => 'University Registrar']),
             'activeTemplate' => CardTemplate::query()->where('is_active', true)->latest('version')->first(),
+            'slots' => ClaimingSlot::query()->orderBy('slot_date')->orderBy('starts_at')->get(),
         ]);
+    }
+
+    public function updateCalendarDate(Request $request, ClaimingCalendarService $calendar): RedirectResponse
+    {
+        $data = $request->validate([
+            'slot_date' => ['required', 'date'],
+            'mode' => ['required', 'in:all_day,am_only,pm_only,custom,unavailable'],
+            'blocked_reason' => ['nullable', 'string', 'max:180'],
+            'custom_label' => ['nullable', 'string', 'max:32'],
+            'custom_starts_at' => ['nullable', 'required_if:mode,custom', 'date_format:H:i'],
+            'custom_ends_at' => ['nullable', 'required_if:mode,custom', 'date_format:H:i', 'after:custom_starts_at'],
+            'custom_capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
+        ]);
+
+        $calendar->updateDate($data['slot_date'], $data['mode'], $request->user(), $data);
+
+        return back()->with('status', "Claiming calendar updated for {$data['slot_date']}.");
     }
 
     public function updateSettings(Request $request): RedirectResponse

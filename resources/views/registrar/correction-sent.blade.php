@@ -6,5 +6,4 @@
         <p class="mt-3 text-sm text-gray-600">Please upload a new 1x1 photo wearing your CvSU uniform against a plain white background. Make sure your face is centered and evenly lit.</p>
         <x-ui.button class="mt-6" href="{{ url('/registrar/verification') }}">Back to verification queue</x-ui.button>
     </x-ui.card>
-    <x-ui.toast-on-load message="Correction request sent (prototype view)." />
 </x-layouts.portal>

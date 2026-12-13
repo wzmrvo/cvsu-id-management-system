@@ -65,6 +65,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
 
     Route::get('/claiming', [RegistrarController::class, 'claiming'])->middleware('throttle:60,1')->name('claiming');
     Route::get('/claiming-calendar', [RegistrarController::class, 'claimingCalendar'])->name('claiming-calendar');
+    Route::post('/claiming-calendar/date', [RegistrarController::class, 'updateCalendarDate'])->name('claiming-calendar.date');
     Route::post('/claiming-slots/{slot}/toggle', [RegistrarController::class, 'toggleSlot'])->name('claiming-slots.toggle');
     Route::post('/claiming/{schedule}/verify', [RegistrarController::class, 'verifySecond'])->name('claiming.verify');
     Route::post('/claiming/{schedule}/signature', [RegistrarController::class, 'captureDeskSignature'])->name('claiming.signature');
@@ -77,7 +78,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::view('/claiming/ready', 'registrar.ready')->name('claiming.ready');
     Route::view('/claiming/ready-after-photo', 'registrar.ready-after-photo')->name('claiming.ready-after-photo');
     Route::view('/claiming/claimed', 'registrar.claimed')->name('claiming.claimed');
-    Route::view('/no-shows', 'registrar.no-shows')->name('no-shows');
+    Route::get('/no-shows', [RegistrarController::class, 'noShows'])->name('no-shows');
 
     Route::get('/records', [RegistrarController::class, 'records'])->name('records');
     Route::post('/records/import-csv', [RegistrarController::class, 'importCsv'])->name('records.import-csv');
@@ -100,4 +101,5 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/activity', [AdminController::class, 'activity'])->name('activity');
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+    Route::post('/claiming-calendar/date', [AdminController::class, 'updateCalendarDate'])->name('claiming-calendar.date');
 });

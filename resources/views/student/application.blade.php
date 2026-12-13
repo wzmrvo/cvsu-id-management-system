@@ -1,4 +1,50 @@
 <x-layouts.portal role="student" active="application" title="ID application">
+@if (! empty($activeApplication))
+    @php
+        $activeStatus = $activeApplication->status->value;
+        $activeSched = $activeApplication->activeSchedule;
+    @endphp
+    <x-ui.page-header title="ID application in progress" subtitle="You already have an active student ID application."
+        :crumbs="[['Dashboard', route('student.dashboard')], ['ID application', null]]" />
+
+    <x-ui.card class="max-w-2xl border-l-4 border-l-cvsu-gold">
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <x-ui.badge :status="in_array($activeStatus, ['approved', 'scheduled']) ? 'scheduled' : ($activeStatus === 'needs_correction' ? 'correction' : ($activeStatus === 'missed' ? 'missed' : 'review'))" />
+                <h2 class="mt-3 text-lg font-semibold text-cvsu-ink">
+                    @if (in_array($activeStatus, ['approved', 'scheduled']))
+                        Your ID application is approved and scheduled for claiming
+                    @elseif ($activeStatus === 'needs_correction')
+                        Your application needs a correction
+                    @elseif ($activeStatus === 'missed')
+                        You missed your claiming slot — reschedule required
+                    @else
+                        Your application is still being verified
+                    @endif
+                </h2>
+                <p class="mt-1 text-sm text-gray-600">
+                    You cannot submit a new application while an active one is still being processed or waiting for claiming.
+                </p>
+            </div>
+        </div>
+
+        <dl class="mt-5 grid gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm sm:grid-cols-2">
+            <div><dt class="text-xs text-gray-500">Application ID</dt><dd class="font-mono font-semibold">{{ $activeApplication->public_id }}</dd></div>
+            <div><dt class="text-xs text-gray-500">Submitted</dt><dd class="font-medium">{{ $activeApplication->submitted_at?->format('M j, Y · g:i A') ?? '—' }}</dd></div>
+            @if ($activeSched?->claimingSlot)
+                <div><dt class="text-xs text-gray-500">Claiming Date</dt><dd class="font-semibold text-cvsu-green">{{ $activeSched->claimingSlot->slot_date }} · {{ $activeSched->claimingSlot->label }}</dd></div>
+                <div><dt class="text-xs text-gray-500">Reference Number</dt><dd class="font-mono font-semibold">{{ $activeSched->reference_no ?? 'Issued after approval' }}</dd></div>
+            @endif
+        </dl>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+            @if (in_array($activeStatus, ['approved', 'scheduled', 'missed']))
+                <x-ui.button href="{{ route('student.schedule') }}">Open claiming schedule &amp; slip</x-ui.button>
+            @endif
+            <x-ui.button variant="outline" href="{{ route('student.status') }}">View application status</x-ui.button>
+        </div>
+    </x-ui.card>
+@else
 <div x-data="{
         step: 1,
         tried: false,
@@ -508,4 +554,5 @@
         </div>
     </form>
 </div>
+@endif
 </x-layouts.portal>
