@@ -11,7 +11,7 @@ class StudentApplicationTest extends TestCase
         $response = $this->get('/student/application');
 
         $response->assertOk();
-        $response->assertSee('Enter your student number');
+        $response->assertSee('Find your official CvSU record');
         $response->assertSee('Find my CvSU record');
         $response->assertSee('recordMatched');
     }
