@@ -452,12 +452,27 @@
         <x-ui.card title="Step 5 · Provisional claiming slot hold (60 AM / 60 PM)" x-show="step === 5" x-cloak>
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
                 <div>
-                    <h3 class="text-base font-semibold text-cvsu-ink" x-text="monthLabel()"></h3>
-                    <p class="text-xs text-gray-500">Your slot is held provisionally and confirmed with a QR reference after Registrar approval.</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select x-model.number="calMonth" aria-label="Select month" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-cvsu-ink focus:border-cvsu-green focus:outline-none">
+                            @foreach (range(1, 12) as $m)
+                                <option value="{{ $m }}">{{ \Carbon\Carbon::create(2026, $m, 1)->format('F') }}</option>
+                            @endforeach
+                        </select>
+                        <select x-model.number="calYear" aria-label="Select year" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-cvsu-ink focus:border-cvsu-green focus:outline-none">
+                            @for ($y = now()->year; $y <= now()->year + 10; $y++)
+                                <option value="{{ $y }}">{{ $y }}</option>
+                            @endfor
+                        </select>
+                        <button type="button" x-on:click="calYear = {{ now()->year }}; calMonth = {{ now()->month }}"
+                            class="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:border-cvsu-green hover:text-cvsu-green">
+                            Today
+                        </button>
+                    </div>
+                    <p class="mt-1.5 text-xs text-gray-500">Your slot is held provisionally and confirmed with a QR reference after Registrar approval.</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" x-on:click="prevMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-50">&larr; Prev</button>
-                    <button type="button" x-on:click="nextMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-50">Next &rarr;</button>
+                    <button type="button" x-on:click="prevMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">&larr; Prev</button>
+                    <button type="button" x-on:click="nextMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Next &rarr;</button>
                 </div>
             </div>
 

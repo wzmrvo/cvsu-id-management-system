@@ -94,18 +94,33 @@
         }
     }">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
-        <div class="flex flex-wrap items-center gap-3">
-            <h3 class="text-base font-semibold text-cvsu-ink" x-text="monthLabel()"></h3>
-            <select x-model.number="calYear" class="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium">
-                @for ($y = now()->year; $y <= now()->year + 2; $y++)
+        <div class="flex flex-wrap items-center gap-2">
+            <select x-model.number="calMonth" aria-label="Select month" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-cvsu-ink focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25">
+                @foreach (range(1, 12) as $m)
+                    <option value="{{ $m }}">{{ \Carbon\Carbon::create(2026, $m, 1)->format('F') }}</option>
+                @endforeach
+            </select>
+            <select x-model.number="calYear" aria-label="Select year" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-cvsu-ink focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25">
+                @for ($y = now()->year - 1; $y <= now()->year + 15; $y++)
                     <option value="{{ $y }}">{{ $y }}</option>
                 @endfor
             </select>
+            <button type="button" x-on:click="calYear = {{ now()->year }}; calMonth = {{ now()->month }}"
+                class="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:border-cvsu-green hover:text-cvsu-green">
+                Today
+            </button>
         </div>
         <div class="flex items-center gap-2">
-            <button type="button" x-on:click="prevMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50">&larr; Prev</button>
-            <button type="button" x-on:click="nextMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50">Next &rarr;</button>
+            <button type="button" x-on:click="prevMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">&larr; Prev</button>
+            <button type="button" x-on:click="nextMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Next &rarr;</button>
         </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-gray-600">
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-xs border border-cvsu-green/40 bg-cvsu-green-50"></span> All Day Open</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-xs border border-amber-300 bg-amber-50"></span> AM / PM Only / Custom</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-xs border border-red-300 bg-red-50"></span> Unavailable / Event</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-xs border border-gray-300 bg-gray-100"></span> Not Configured</span>
     </div>
 
     <div class="mt-4">
