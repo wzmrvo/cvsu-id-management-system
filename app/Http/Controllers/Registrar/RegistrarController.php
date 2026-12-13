@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Registrar;
 
 use App\Enums\ApplicationStatus;
+use App\Enums\DocumentType;
 use App\Enums\PrintJobDriver;
 use App\Enums\ReviewDecision;
 use App\Enums\SecondVerificationStatus;
@@ -13,9 +14,11 @@ use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
 use App\Models\EnrollmentImport;
 use App\Models\PrintJob;
+use App\Services\ActivityLogger;
 use App\Services\ClaimingCalendarService;
 use App\Services\ClaimingService;
 use App\Services\CsvEnrollmentImportService;
+use App\Services\DocumentStore;
 use App\Services\GdPhotoEnhancer;
 use App\Services\Printing\PrintJobService;
 use App\Services\VerificationService;
@@ -137,6 +140,27 @@ class RegistrarController extends Controller
         }
 
         return back()->with('status', 'Photo enhanced into a new derived version (original preserved).');
+    }
+
+    public function replacePhoto(Request $request, Application $application, DocumentStore $documents, ActivityLogger $audit): RedirectResponse
+    {
+        $request->validate([
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $source = $application->documents()->where('type', DocumentType::PhotoSubmitted)->where('state', 'active')->first();
+        $replaced = $documents->storeUpload($application, DocumentType::PhotoEnhanced, $request->file('photo'), $request->user(), $source);
+
+        $audit->log(
+            'registrar.photo.replaced',
+            $request->user(),
+            $application,
+            ['document_id' => $replaced->id],
+            $request->ip(),
+            $request->userAgent(),
+        );
+
+        return back()->with('status', 'Finalized 1x1 photo uploaded (original preserved).');
     }
 
     public function claiming(Request $request, ClaimingService $claimingService): View

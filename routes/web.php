@@ -58,6 +58,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::post('/verification/{application}/decide', [RegistrarController::class, 'decide'])->name('verification.decide');
     Route::post('/verification/{application}/spot-edit', [RegistrarController::class, 'spotEdit'])->name('verification.spot-edit');
     Route::post('/verification/{application}/enhance-photo', [RegistrarController::class, 'enhancePhoto'])->name('verification.enhance-photo');
+    Route::post('/verification/{application}/replace-photo', [RegistrarController::class, 'replacePhoto'])->name('verification.replace-photo');
     Route::view('/verification/approved', 'registrar.approved')->name('verification.approved');
     Route::view('/verification/correction', 'registrar.correction')->name('verification.correction');
     Route::view('/verification/correction-sent', 'registrar.correction-sent')->name('verification.correction-sent');

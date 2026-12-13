@@ -387,4 +387,23 @@ class Phase5To9WorkflowTest extends TestCase
             ->assertOk()
             ->assertJson(['ok' => true, 'limit_hit' => false]);
     }
+
+    public function test_registrar_can_replace_submitted_photo_with_finalized_1x1_photo(): void
+    {
+        Storage::fake('local');
+        $registrar = User::factory()->registrar()->create();
+        $application = Application::factory()->create();
+
+        $this->actingAs($registrar)
+            ->post("/registrar/verification/{$application->public_id}/replace-photo", [
+                'photo' => $this->makePngFile(),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('application_documents', [
+            'application_id' => $application->id,
+            'type' => 'photo_enhanced',
+            'state' => 'active',
+        ]);
+    }
 }

@@ -148,21 +148,27 @@ class GeminiPhotoEnhancer implements PhotoEnhancer
         imagefilter($dst, IMG_FILTER_CONTRAST, -6);
 
         $borderMargin = (int) round($targetSize * 0.12);
+        $saturationFactor = 0.85;
         for ($y = 0; $y < $targetSize; $y++) {
             for ($x = 0; $x < $targetSize; $x++) {
-                $inOuterBorder = $x < $borderMargin || $x >= ($targetSize - $borderMargin) || $y < $borderMargin;
-                if (! $inOuterBorder) {
-                    continue;
-                }
-
                 $rgb = imagecolorat($dst, $x, $y);
                 $r = ($rgb >> 16) & 0xFF;
                 $g = ($rgb >> 8) & 0xFF;
                 $b = $rgb & 0xFF;
 
-                if ($r >= 215 && $g >= 215 && $b >= 215) {
+                $inOuterBorder = $x < $borderMargin || $x >= ($targetSize - $borderMargin) || $y < $borderMargin;
+                if ($inOuterBorder && $r >= 215 && $g >= 215 && $b >= 215) {
                     imagesetpixel($dst, $x, $y, $white);
+
+                    continue;
                 }
+
+                $luma = (0.299 * $r) + (0.587 * $g) + (0.114 * $b);
+                $nr = (int) max(0, min(255, round($luma + (($r - $luma) * $saturationFactor))));
+                $ng = (int) max(0, min(255, round($luma + (($g - $luma) * $saturationFactor))));
+                $nb = (int) max(0, min(255, round($luma + (($b - $luma) * $saturationFactor))));
+                $color = ($nr << 16) | ($ng << 8) | $nb;
+                imagesetpixel($dst, $x, $y, $color);
             }
         }
 

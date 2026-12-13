@@ -76,11 +76,20 @@
                 <x-ui.card title="Submitted photo">
                     @if ($photoDoc)
                         <img src="{{ route('registrar.documents.show', $photoDoc) }}" alt="Student photo" class="mx-auto h-52 w-52 rounded-lg border border-gray-200 object-cover">
-                        <form method="POST" action="{{ route('registrar.verification.enhance-photo', $application) }}" class="mt-3 text-center">
+                        <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                            <a href="{{ route('registrar.documents.show', $photoDoc) }}" download class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">Download photo</a>
+                            <form method="POST" action="{{ route('registrar.verification.enhance-photo', $application) }}">
+                                @csrf
+                                <input type="hidden" name="operations[]" value="brightness">
+                                <input type="hidden" name="operations[]" value="contrast">
+                                <x-ui.button type="submit" size="sm" variant="outline">Enhance brightness &amp; contrast</x-ui.button>
+                            </form>
+                        </div>
+                        <form method="POST" action="{{ route('registrar.verification.replace-photo', $application) }}" enctype="multipart/form-data" class="mt-4 space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
                             @csrf
-                            <input type="hidden" name="operations[]" value="brightness">
-                            <input type="hidden" name="operations[]" value="contrast">
-                            <x-ui.button type="submit" size="sm" variant="outline">Enhance brightness &amp; contrast</x-ui.button>
+                            <label class="block text-xs font-semibold text-gray-700">Replace with edited 1×1 white-polo photo</label>
+                            <input type="file" name="photo" accept="image/jpeg,image/png" required class="block w-full text-xs text-gray-600 file:mr-2 file:rounded-md file:border-0 file:bg-cvsu-green-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-cvsu-green-dark">
+                            <x-ui.button type="submit" size="sm" variant="outline" class="w-full justify-center">Upload finalized 1×1 photo</x-ui.button>
                         </form>
                     @else
                         <p class="text-xs text-gray-500">No photo uploaded.</p>
