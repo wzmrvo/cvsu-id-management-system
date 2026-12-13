@@ -104,6 +104,7 @@ class StudentApplicationController extends Controller
                 data: $request->validated(),
                 files: [
                     'photo' => $request->file('photo'),
+                    'enhanced_photo_data' => $request->input('enhanced_photo_data'),
                     'signature_file' => $request->file('signature_file'),
                     'signature_data' => $request->input('signature_data'),
                     'affidavit' => $request->file('affidavit'),

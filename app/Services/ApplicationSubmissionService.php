@@ -77,7 +77,18 @@ class ApplicationSubmissionService
                 'guardian_contact' => $data['guardian_contact'],
             ]);
 
-            $this->documentStore->storeUpload($application, DocumentType::PhotoSubmitted, $files['photo'], $student);
+            $photoDoc = $this->documentStore->storeUpload($application, DocumentType::PhotoSubmitted, $files['photo'], $student);
+
+            if (! empty($files['enhanced_photo_data'])) {
+                $this->documentStore->storeDataUrl(
+                    $application,
+                    DocumentType::PhotoEnhanced,
+                    $files['enhanced_photo_data'],
+                    'ai_enhanced_photo.png',
+                    $student,
+                    $photoDoc,
+                );
+            }
 
             if (! empty($files['signature_file'])) {
                 $this->documentStore->storeUpload($application, DocumentType::Signature, $files['signature_file'], $student);
@@ -132,7 +143,18 @@ class ApplicationSubmissionService
 
         return DB::transaction(function () use ($application, $student, $files): Application {
             if (! empty($files['photo'])) {
-                $this->documentStore->storeUpload($application, DocumentType::PhotoSubmitted, $files['photo'], $student);
+                $photoDoc = $this->documentStore->storeUpload($application, DocumentType::PhotoSubmitted, $files['photo'], $student);
+
+                if (! empty($files['enhanced_photo_data'])) {
+                    $this->documentStore->storeDataUrl(
+                        $application,
+                        DocumentType::PhotoEnhanced,
+                        $files['enhanced_photo_data'],
+                        'ai_enhanced_photo.png',
+                        $student,
+                        $photoDoc,
+                    );
+                }
             }
             if (! empty($files['signature_file'])) {
                 $this->documentStore->storeUpload($application, DocumentType::Signature, $files['signature_file'], $student);

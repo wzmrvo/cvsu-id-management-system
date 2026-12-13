@@ -122,6 +122,7 @@
         </ul>
     </div>
 
+    <input type="hidden" name="enhanced_photo_data" x-bind:value="aiEnhancedSrc || ''">
     <div x-show="aiLoading" x-cloak class="rounded-xl border border-cvsu-green/20 bg-cvsu-green-50 p-3 text-xs font-medium text-cvsu-green-dark">
         Polishing your 1x1 photo automatically with AI...
     </div>

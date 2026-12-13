@@ -39,6 +39,7 @@ class StoreApplicationRequest extends FormRequest
             'cashier_or_number' => ['nullable', 'required_if:type,replacement', 'string', 'max:64'],
             'claiming_slot_id' => ['required', 'integer', 'exists:claiming_slots,id'],
             'photo' => ['required', 'file', 'mimes:jpg,jpeg', 'max:5120'],
+            'enhanced_photo_data' => ['nullable', 'string'],
             'signature_file' => ['nullable', 'required_without:signature_data', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
             'signature_data' => ['nullable', 'required_without:signature_file', 'string'],
             'affidavit' => ['nullable', 'required_if:type,replacement', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],

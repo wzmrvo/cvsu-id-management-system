@@ -96,19 +96,20 @@ class DocumentStore
         string $dataUrl,
         string $originalName,
         User $actor,
+        ?ApplicationDocument $derivedFrom = null,
     ): ApplicationDocument {
-        if (! preg_match('/^data:image\/png;base64,([A-Za-z0-9+\/=]+)$/', $dataUrl, $matches)) {
-            throw new RuntimeException('Invalid signature data URL.');
+        if (! preg_match('/^data:image\/(png|jpeg|jpg);base64,([A-Za-z0-9+\/=]+)$/', $dataUrl, $matches)) {
+            throw new RuntimeException('Invalid image data URL.');
         }
 
-        $decoded = base64_decode($matches[1], true);
+        $decoded = base64_decode($matches[2], true);
         if ($decoded === false || $decoded === '') {
-            throw new RuntimeException('Unable to decode signature image.');
+            throw new RuntimeException('Unable to decode image.');
         }
 
         $gd = @imagecreatefromstring($decoded);
         if ($gd === false) {
-            throw new RuntimeException('Signature data is not a valid PNG.');
+            throw new RuntimeException('Data URL is not a valid image.');
         }
 
         $width = imagesx($gd);
@@ -132,6 +133,7 @@ class DocumentStore
             width: $width,
             height: $height,
             actor: $actor,
+            derivedFrom: $derivedFrom,
         );
     }
 
