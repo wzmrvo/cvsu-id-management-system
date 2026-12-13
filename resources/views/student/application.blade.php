@@ -2,86 +2,61 @@
 <div x-data="{
         step: 1,
         tried: false,
-        appType: 'new',
+        appType: '{{ old('type', 'new') }}',
+        corRequired: {{ $corRequired ? 'true' : 'false' }},
         recordMatched: false,
         lookupMessage: '',
         lookupError: '',
-        defaultRecords: [
-            {
-                student_number: '202406340',
-                last_name: 'Peliña',
-                first_name: 'Loraine',
-                middle_name: 'R.',
-                program: 'Bachelor of Science in Information Technology',
-                sex: 'Female',
-                blood_type: 'O',
-                guardian_name: 'Dana Peliña',
-                guardian_contact: '0908-253-4626'
-            },
-            {
-                student_number: '2024-10352',
-                last_name: 'Santos',
-                first_name: 'Juan Miguel',
-                middle_name: 'D.',
-                program: 'Bachelor of Science in Information Technology',
-                sex: 'Male',
-                blood_type: 'A+',
-                guardian_name: 'Elena Santos',
-                guardian_contact: '0917-555-0192'
-            }
-        ],
-        records: [],
         f: {
-            student_number: '',
-            last_name: '',
-            first_name: '',
-            middle_name: '',
-            program: '',
-            sex: '',
-            blood_type: '',
+            student_number: '{{ old('student_number', $user->student_number ?? '') }}',
+            last_name: '{{ old('last_name', '') }}',
+            first_name: '{{ old('first_name', '') }}',
+            middle_name: '{{ old('middle_name', '') }}',
+            program: '{{ old('program', '') }}',
+            sex: '{{ old('sex', '') }}',
+            blood_type: '{{ old('blood_type', '') }}',
             province_code: '',
-            province_name: '',
+            province_name: '{{ old('province', '') }}',
             city_code: '',
-            city_name: '',
-            barangay: '',
-            street: '',
-            guardian_name: '',
-            guardian_contact: ''
+            city_name: '{{ old('city_municipality', '') }}',
+            barangay: '{{ old('barangay', '') }}',
+            street: '{{ old('street_address', '') }}',
+            guardian_name: '{{ old('guardian_name', '') }}',
+            guardian_contact: '{{ old('guardian_contact', '') }}',
+            cashier_or_number: '{{ old('cashier_or_number', '') }}'
         },
         provinces: [],
         cities: [],
         barangays: [],
         loadingCities: false,
         loadingBarangays: false,
-        affidavit: null,
+        affidavitName: null,
+        corName: null,
         photo: null,
         signature: null,
-        calYear: 2026,
-        calMonth: 12,
+        dbSlots: [],
+        calYear: {{ now()->year }},
+        calMonth: {{ now()->month }},
         claimingDate: '',
-        claimingBatch: '',
-        minClaimingDate: window.claimingSchedule.getMinimumClaimingDate(),
-        availableBatches: [],
+        claimingSlotId: '{{ old('claiming_slot_id', '') }}',
+        claimingSlotLabel: '',
         agree: false,
         async init() {
-            let imported = [];
             try {
-                imported = JSON.parse(localStorage.getItem('cvsu_imported_students') || '[]');
-            } catch (e) {}
-            this.records = [...imported, ...this.defaultRecords];
-
-            const minParts = this.minClaimingDate.split('-').map(Number);
-            if (minParts.length === 3) {
-                this.calYear = minParts[0];
-                this.calMonth = minParts[1];
-            }
-
-            try {
-                const res = await fetch('/data/psgc/provinces.json');
-                if (res.ok) {
-                    this.provinces = await res.json();
+                const [provRes, slotsRes] = await Promise.all([
+                    fetch('/data/psgc/provinces.json'),
+                    fetch('{{ route('student.claiming.slots') }}')
+                ]);
+                if (provRes.ok) this.provinces = await provRes.json();
+                if (slotsRes.ok) {
+                    const payload = await slotsRes.json();
+                    this.dbSlots = payload.slots || [];
                 }
             } catch (e) {}
+
+            if (this.f.student_number.trim() && !this.f.last_name) {
+                await this.findRecord();
+            }
         },
         async onProvinceChange() {
             const prov = this.provinces.find(p => p.code === this.f.province_code);
@@ -113,34 +88,39 @@
             this.loadingBarangays = false;
         },
         fullAddress() {
-            return [this.f.street, this.f.barangay, this.f.city_name, this.f.province_name]
-                .filter(Boolean)
-                .join(', ');
+            return [this.f.street, this.f.barangay, this.f.city_name, this.f.province_name].filter(Boolean).join(', ');
         },
         fullIdName() {
             const mi = this.f.middle_name ? (this.f.middle_name.trim().charAt(0).toUpperCase() + '.') : '';
             return [this.f.first_name, mi, this.f.last_name].filter(Boolean).join(' ').toUpperCase();
         },
-        findRecord() {
+        async findRecord() {
             this.lookupMessage = '';
             this.lookupError = '';
             const sn = this.f.student_number.trim();
-            const match = this.records.find((record) => String(record.student_number).trim() === sn);
-            if (!match) {
-                this.recordMatched = false;
-                this.lookupError = 'Student number not found in the CvSU student record / CSV list.';
-                return;
+            if (!sn) return;
+            try {
+                const res = await fetch('{{ route('student.enrollment.lookup') }}?student_number=' + encodeURIComponent(sn));
+                const data = await res.json();
+                if (!res.ok || !data.found) {
+                    this.recordMatched = false;
+                    this.lookupError = data.message || 'Student number not found in the CvSU enrollment record.';
+                    return;
+                }
+                const r = data.record;
+                this.f.last_name = r.last_name || '';
+                this.f.first_name = r.first_name || '';
+                this.f.middle_name = r.middle_name || '';
+                this.f.program = r.program || '';
+                if (r.sex) this.f.sex = r.sex;
+                if (r.blood_type) this.f.blood_type = r.blood_type;
+                if (r.guardian_name) this.f.guardian_name = r.guardian_name;
+                if (r.guardian_contact) this.f.guardian_contact = r.guardian_contact;
+                this.recordMatched = true;
+                this.lookupMessage = 'Official CvSU enrollment record matched! Details appearing on your physical ID are autofilled below.';
+            } catch (e) {
+                this.lookupError = 'Unable to query enrollment records right now.';
             }
-            this.f.last_name = match.last_name || '';
-            this.f.first_name = match.first_name || '';
-            this.f.middle_name = match.middle_name || '';
-            this.f.program = match.program || match.course || '';
-            if (match.sex) this.f.sex = match.sex;
-            if (match.blood_type) this.f.blood_type = match.blood_type;
-            if (match.guardian_name) this.f.guardian_name = match.guardian_name;
-            if (match.guardian_contact) this.f.guardian_contact = match.guardian_contact;
-            this.recordMatched = true;
-            this.lookupMessage = 'CvSU student record matched! Details appearing on your physical ID are autofilled below.';
         },
         resetLookup() {
             this.recordMatched = false;
@@ -156,6 +136,9 @@
         nextMonth() {
             if (this.calMonth === 12) { this.calMonth = 1; this.calYear++; } else { this.calMonth++; }
         },
+        slotsForDate(iso) {
+            return this.dbSlots.filter(s => s.slot_date === iso);
+        },
         calendarCells() {
             const firstDow = new Date(this.calYear, this.calMonth - 1, 1).getDay();
             const total = new Date(this.calYear, this.calMonth, 0).getDate();
@@ -163,16 +146,20 @@
             for (let i = 0; i < firstDow; i++) cells.push(null);
             for (let d = 1; d <= total; d++) {
                 const iso = `${this.calYear}-${String(this.calMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                const blockedReason = window.claimingSchedule.getBlockedReason(iso);
-                const blocked = blockedReason !== '';
-                const batches = blocked ? [] : window.claimingSchedule.getClaimingBatchesForDate(iso);
+                const daySlots = this.slotsForDate(iso);
+                const openSlots = daySlots.filter(s => s.is_open && s.remaining > 0);
+                const am = daySlots.find(s => s.label === 'AM');
+                const pm = daySlots.find(s => s.label === 'PM');
+                const blockedReason = daySlots.length === 0
+                    ? 'Unavailable'
+                    : (openSlots.length === 0 ? (daySlots[0].blocked_reason || 'Full / Closed') : '');
                 cells.push({
                     day: d,
                     iso,
-                    blocked,
+                    blocked: openSlots.length === 0,
                     blockedReason,
-                    amRemaining: batches[0] ? batches[0].remaining : 0,
-                    pmRemaining: batches[1] ? batches[1].remaining : 0,
+                    amRemaining: am ? (am.is_open ? am.remaining : 0) : 0,
+                    pmRemaining: pm ? (pm.is_open ? pm.remaining : 0) : 0,
                 });
             }
             return cells;
@@ -180,43 +167,34 @@
         selectCalendarDate(cell) {
             if (!cell || cell.blocked) return;
             this.claimingDate = cell.iso;
-            this.claimingBatch = '';
-            this.availableBatches = window.claimingSchedule.getClaimingBatchesForDate(cell.iso);
+            this.claimingSlotId = '';
+            this.claimingSlotLabel = '';
+        },
+        pickSlot(slot) {
+            if (!slot.is_open || slot.remaining <= 0) return;
+            this.claimingSlotId = String(slot.id);
+            this.claimingSlotLabel = `${slot.label} (${slot.starts_at} – ${slot.ends_at})`;
         },
         canNext() {
             if (this.step === 1) {
                 return this.recordMatched && !!(
-                    this.f.last_name &&
-                    this.f.first_name &&
-                    this.f.program &&
-                    this.f.sex &&
-                    this.f.blood_type &&
-                    this.f.province_name &&
-                    this.f.city_name &&
-                    this.f.barangay &&
-                    this.f.street.trim() &&
-                    this.f.guardian_name.trim() &&
-                    this.f.guardian_contact.trim()
+                    this.f.last_name && this.f.first_name && this.f.program &&
+                    this.f.sex && this.f.blood_type && this.f.province_name &&
+                    this.f.city_name && this.f.barangay && this.f.street.trim() &&
+                    this.f.guardian_name.trim() && this.f.guardian_contact.trim()
                 );
             }
             if (this.step === 2) {
-                return this.appType === 'new' ? true : !!this.affidavit;
+                if (this.appType === 'replacement') {
+                    return !!(this.affidavitName && this.f.cashier_or_number.trim());
+                }
+                return this.corRequired ? !!this.corName : true;
             }
             if (this.step === 3) { return !!(this.photo && this.photo.ok); }
             if (this.step === 4) { return !!(this.signature && this.signature.ok); }
-            if (this.step === 5) {
-                return !!(
-                    this.claimingDate &&
-                    !window.claimingSchedule.isDateBlocked(this.claimingDate) &&
-                    this.availableBatches.some((batch) => batch.id === this.claimingBatch && batch.remaining > 0)
-                );
-            }
+            if (this.step === 5) { return !!this.claimingSlotId; }
             if (this.step === 6) { return !!this.agree; }
             return true;
-        },
-        selectedBatchLabel() {
-            const batch = this.availableBatches.find((b) => b.id === this.claimingBatch);
-            return batch ? `${batch.label} · ${batch.time}` : '';
         },
         next() {
             this.tried = true;
@@ -229,18 +207,28 @@
         back() { this.step--; this.tried = false; }
     }">
     <x-ui.page-header title="Apply for your student ID" subtitle="Only details printed on your physical CvSU ID are collected. Fields marked * are required."
-        :crumbs="[['Dashboard', '/student/dashboard'], ['ID application', null]]">
+        :crumbs="[['Dashboard', route('student.dashboard')], ['ID application', null]]">
         <x-slot:actions>
             <div class="inline-flex rounded-lg border border-gray-200 bg-white p-1 text-xs">
                 <button type="button" x-on:click="appType = 'new'"
                     :class="appType === 'new' ? 'bg-cvsu-green text-white font-semibold' : 'text-gray-600 hover:text-cvsu-ink'"
                     class="rounded-md px-3 py-1.5 transition">New ID</button>
-                <button type="button" x-on:click="appType = 'lost'"
-                    :class="appType === 'lost' ? 'bg-amber-600 text-white font-semibold' : 'text-gray-600 hover:text-cvsu-ink'"
+                <button type="button" x-on:click="appType = 'replacement'"
+                    :class="appType === 'replacement' ? 'bg-amber-600 text-white font-semibold' : 'text-gray-600 hover:text-cvsu-ink'"
                     class="rounded-md px-3 py-1.5 transition">Lost ID Replacement</button>
             </div>
         </x-slot:actions>
     </x-ui.page-header>
+
+    @if ($errors->any())
+        <x-ui.alert variant="danger" class="mb-6" title="Please check your submission">
+            <ul class="list-disc pl-5 text-xs">
+                @foreach ($errors->all() as $err)
+                    <li>{{ $err }}</li>
+                @endforeach
+            </ul>
+        </x-ui.alert>
+    @endif
 
     <x-ui.card class="mb-6">
         <ol class="grid grid-cols-2 gap-3 text-center text-xs sm:grid-cols-3 lg:grid-cols-6" aria-label="Form steps">
@@ -256,16 +244,23 @@
         </ol>
     </x-ui.card>
 
-    <form onsubmit="return false" class="max-w-4xl">
-        {{-- Step 1: Student Info & Guardian Info (ID-only fields) --}}
+    <form method="POST" action="{{ route('student.application.store') }}" enctype="multipart/form-data" class="max-w-4xl">
+        @csrf
+        <input type="hidden" name="type" x-bind:value="appType">
+        <input type="hidden" name="province" x-bind:value="f.province_name">
+        <input type="hidden" name="city_municipality" x-bind:value="f.city_name">
+        <input type="hidden" name="claiming_slot_id" x-bind:value="claimingSlotId">
+        <input type="hidden" name="signature_data" x-bind:value="(signature && signature.src && signature.src.startsWith('data:image/png')) ? signature.src : ''">
+
+        {{-- Step 1: Student Info & Guardian Info --}}
         <div x-show="step === 1" class="space-y-6">
             <x-ui.card title="Section 1 · Student Information (Printed on ID)">
                 <div class="mb-5">
                     <h3 class="mb-2 text-sm font-semibold text-cvsu-ink">Find your official CvSU record</h3>
                     <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                         <x-ui.field label="Student number *" name="student_number" x-model="f.student_number"
-                            x-on:input="resetLookup()" placeholder="Try 202406340 or 2024-10352 (or any CSV-imported number)"
-                            hint="Matched against official CvSU records imported by Registrar staff."
+                            x-on:input="resetLookup()" placeholder="Enter your student number"
+                            hint="Matched against official CvSU enrollment records."
                             error-when="tried && !recordMatched" error-text="Find your CvSU record before continuing." />
                         <x-ui.button type="button" x-on:click="findRecord()" x-bind:disabled="!f.student_number.trim()">Find my CvSU record</x-ui.button>
                     </div>
@@ -283,7 +278,7 @@
 
                     <div>
                         <label for="sex" class="mb-1.5 block text-sm font-medium text-gray-700">Sex *</label>
-                        <select id="sex" x-model="f.sex" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25">
+                        <select id="sex" name="sex" x-model="f.sex" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25">
                             <option value="">Select sex</option>
                             <option value="Female">Female</option>
                             <option value="Male">Male</option>
@@ -293,7 +288,7 @@
 
                     <div>
                         <label for="blood_type" class="mb-1.5 block text-sm font-medium text-gray-700">Blood Type *</label>
-                        <select id="blood_type" x-model="f.blood_type" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25">
+                        <select id="blood_type" name="blood_type" x-model="f.blood_type" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25">
                             <option value="">Select blood type</option>
                             @foreach(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'A', 'B', 'AB', 'O', 'Unknown'] as $bt)
                                 <option value="{{ $bt }}">{{ $bt }}</option>
@@ -302,7 +297,7 @@
                         <p x-show="tried && !f.blood_type" x-cloak class="mt-1 text-xs text-red-600">Select your blood type.</p>
                     </div>
 
-                    {{-- Cascading Philippine Address Dropdown (All Provinces -> Cities -> Barangays + House No.) --}}
+                    {{-- Cascading Philippine Address Dropdown --}}
                     <div class="sm:col-span-2 rounded-xl border border-gray-200 bg-gray-50/70 p-4">
                         <p class="mb-3 text-sm font-semibold text-cvsu-ink">Home Address (All Philippine Locations) *</p>
                         <div class="grid gap-3 sm:grid-cols-3">
@@ -328,7 +323,7 @@
                             </div>
                             <div>
                                 <label for="barangay" class="mb-1 block text-xs font-medium text-gray-700">Barangay *</label>
-                                <select id="barangay" x-model="f.barangay" :disabled="!f.city_code || loadingBarangays"
+                                <select id="barangay" name="barangay" x-model="f.barangay" :disabled="!f.city_code || loadingBarangays"
                                     class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25 disabled:bg-gray-100">
                                     <option value="" x-text="loadingBarangays ? 'Loading barangays...' : 'Select barangay'"></option>
                                     <template x-for="b in barangays" :key="b">
@@ -338,7 +333,7 @@
                             </div>
                         </div>
                         <div class="mt-3">
-                            <x-ui.field label="House No. / Street / Subdivision *" name="street" x-model="f.street"
+                            <x-ui.field label="House No. / Street / Subdivision *" name="street_address" x-model="f.street"
                                 placeholder="e.g., Blk 4 Lot 12 Greenville Homes Subdivision"
                                 hint="Combined with your Barangay, City/Municipality, and Province on the back of your ID." />
                         </div>
@@ -349,7 +344,7 @@
                 </div>
             </x-ui.card>
 
-            {{-- Section 2: Guardian Information (Separated as requested) --}}
+            {{-- Section 2: Guardian Information --}}
             <x-ui.card title="Section 2 · Guardian / Emergency Contact Information" x-show="recordMatched" x-cloak>
                 <p class="mb-4 text-xs text-gray-500">Printed inside the "In Case of Emergency Please Contact" box on the back of your ID.</p>
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -363,47 +358,56 @@
 
         {{-- Step 2: Requirements --}}
         <x-ui.card title="Step 2 · Requirements" x-show="step === 2" x-cloak>
-            <div x-show="appType === 'new'" class="rounded-xl border border-cvsu-green/20 bg-cvsu-green-50 p-5">
-                <div class="flex items-start gap-3">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cvsu-green text-white">
-                        <x-ui.icon name="check" class="h-5 w-5" />
-                    </span>
-                    <div>
-                        <p class="text-sm font-semibold text-cvsu-green-dark">No Proof of Enrollment Required</p>
-                        <p class="mt-1 text-sm text-gray-700">As a verified CvSU student (`@cvsu.edu.ph` &amp; official student record matched), your eligibility for a New Student ID is automatic. Click <span class="font-semibold">Continue</span> to proceed to your 1x1 photo.</p>
+            <div x-show="appType === 'new'" class="space-y-4">
+                <div x-show="!corRequired" class="rounded-xl border border-cvsu-green/20 bg-cvsu-green-50 p-5">
+                    <div class="flex items-start gap-3">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cvsu-green text-white">
+                            <x-ui.icon name="check" class="h-5 w-5" />
+                        </span>
+                        <div>
+                            <p class="text-sm font-semibold text-cvsu-green-dark">No Proof of Enrollment Required</p>
+                            <p class="mt-1 text-sm text-gray-700">Your `@cvsu.edu.ph` account &amp; official student record verify eligibility automatically. Click <span class="font-semibold">Continue</span> to proceed.</p>
+                        </div>
                     </div>
+                </div>
+
+                <div x-show="corRequired" x-on:file-change="corName = $event.detail.name">
+                    <x-ui.upload label="Certificate of Registration (COR) *" name="cor" accept=".pdf,.jpg,.jpeg,.png" hint="PDF, JPG or PNG · up to 5 MB" />
+                    <p x-show="tried && corRequired && !corName" x-cloak class="mt-2 text-xs text-red-600">Please upload your Certificate of Registration.</p>
                 </div>
             </div>
 
-            <div x-show="appType === 'lost'" x-cloak>
-                <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                    <span class="font-semibold">Lost ID Replacement:</span> Upload a clear scan or photo of your notarized <span class="font-semibold">Affidavit of Loss</span> instead of Proof of Enrollment.
+            <div x-show="appType === 'replacement'" x-cloak class="space-y-4">
+                <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    <span class="font-semibold">Lost ID Replacement:</span> Upload your notarized <span class="font-semibold">Affidavit of Loss</span> and enter your <span class="font-semibold">Cashier Official Receipt (OR) Number</span> (recorded for verification only; no online payment).
                 </div>
-                <div x-on:file-change="affidavit = $event.detail.name">
+                <x-ui.field label="Cashier OR Number *" name="cashier_or_number" x-model="f.cashier_or_number" placeholder="e.g., OR-2026-00412"
+                    error-when="tried && appType === 'replacement' && !f.cashier_or_number.trim()" error-text="Enter your Cashier OR number." />
+                <div x-on:file-change="affidavitName = $event.detail.name">
                     <x-ui.upload label="Affidavit of Loss *" name="affidavit" accept=".pdf,.jpg,.jpeg,.png" hint="PDF, JPG or PNG · up to 5 MB" />
                 </div>
-                <p x-show="tried && appType === 'lost' && !affidavit" x-cloak class="mt-2 text-xs text-red-600">Please upload your Affidavit of Loss to continue.</p>
+                <p x-show="tried && appType === 'replacement' && !affidavitName" x-cloak class="mt-2 text-xs text-red-600">Please upload your Affidavit of Loss to continue.</p>
             </div>
         </x-ui.card>
 
         {{-- Step 3: 1x1 Photo --}}
         <x-ui.card title="Step 3 · 1x1 photo" x-show="step === 3" x-cloak>
             <div x-on:photo-change="photo = $event.detail"><x-ui.photo-upload /></div>
-            <p x-show="tried && !(photo && photo.ok)" x-cloak class="mt-3 text-xs text-red-600">Upload a photo that passes all instant checks to continue.</p>
+            <p x-show="tried && !(photo && photo.ok)" x-cloak class="mt-3 text-xs text-red-600">Upload a JPG photo that passes all checks to continue.</p>
         </x-ui.card>
 
-        {{-- Step 4: E-signature (Upload OR Draw Pad, Instructions preserved) --}}
+        {{-- Step 4: E-signature --}}
         <x-ui.card title="Step 4 · E-signature" x-show="step === 4" x-cloak>
-            <div x-on:signature-change="signature = $event.detail"><x-ui.signature-upload name="signature" /></div>
+            <div x-on:signature-change="signature = $event.detail"><x-ui.signature-upload name="signature_file" /></div>
             <p x-show="tried && !(signature && signature.ok)" x-cloak class="mt-3 text-xs text-red-600">Upload or draw a valid signature before continuing.</p>
         </x-ui.card>
 
-        {{-- Step 5: Larger Claiming Calendar (60 AM / 60 PM + Blocked Weekends & Holidays) --}}
-        <x-ui.card title="Step 5 · Claiming date and session (60 AM / 60 PM)" x-show="step === 5" x-cloak>
+        {{-- Step 5: Claiming Calendar (Live DB Slots) --}}
+        <x-ui.card title="Step 5 · Provisional claiming slot hold (60 AM / 60 PM)" x-show="step === 5" x-cloak>
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
                 <div>
                     <h3 class="text-base font-semibold text-cvsu-ink" x-text="monthLabel()"></h3>
-                    <p class="text-xs text-gray-500">Weekends, holidays, and dates less than 2 days ahead are blocked automatically.</p>
+                    <p class="text-xs text-gray-500">Your slot is held provisionally and confirmed with a QR reference after Registrar approval.</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" x-on:click="prevMonth()" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-50">&larr; Prev</button>
@@ -411,7 +415,6 @@
                 </div>
             </div>
 
-            {{-- Large Monthly Calendar Grid --}}
             <div class="mt-4">
                 <div class="grid grid-cols-7 gap-2 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">
                     <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
@@ -440,20 +443,19 @@
                 </div>
             </div>
 
-            {{-- AM / PM Session Picker --}}
-            <div class="mt-6" x-show="claimingDate && availableBatches.length" x-cloak>
+            <div class="mt-6" x-show="claimingDate && slotsForDate(claimingDate).length" x-cloak>
                 <h3 class="text-sm font-semibold text-cvsu-ink">Choose your session for <span class="text-cvsu-green" x-text="claimingDate"></span></h3>
                 <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                    <template x-for="batch in availableBatches" :key="batch.id">
-                        <button type="button" x-on:click="claimingBatch = batch.id"
-                            x-bind:disabled="batch.remaining === 0"
-                            x-bind:class="claimingBatch === batch.id ? 'border-2 border-cvsu-green bg-cvsu-green-50 ring-2 ring-cvsu-green/20' : 'border border-gray-200 bg-white hover:border-cvsu-green'"
+                    <template x-for="slot in slotsForDate(claimingDate)" :key="slot.id">
+                        <button type="button" x-on:click="pickSlot(slot)"
+                            x-bind:disabled="!slot.is_open || slot.remaining === 0"
+                            x-bind:class="claimingSlotId === String(slot.id) ? 'border-2 border-cvsu-green bg-cvsu-green-50 ring-2 ring-cvsu-green/20' : 'border border-gray-200 bg-white hover:border-cvsu-green'"
                             class="rounded-xl p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-50">
                             <div class="flex items-center justify-between">
-                                <span class="text-base font-bold text-cvsu-ink" x-text="batch.label"></span>
-                                <span class="rounded-full bg-cvsu-green-50 px-2.5 py-0.5 text-xs font-semibold text-cvsu-green" x-text="batch.remaining + ' / ' + batch.capacity + ' slots'"></span>
+                                <span class="text-base font-bold text-cvsu-ink" x-text="slot.label + ' Session'"></span>
+                                <span class="rounded-full bg-cvsu-green-50 px-2.5 py-0.5 text-xs font-semibold text-cvsu-green" x-text="slot.remaining + ' / ' + slot.capacity + ' slots'"></span>
                             </div>
-                            <p class="mt-1 text-sm text-gray-600" x-text="batch.time"></p>
+                            <p class="mt-1 text-sm text-gray-600" x-text="slot.starts_at + ' – ' + slot.ends_at"></p>
                         </button>
                     </template>
                 </div>
@@ -461,7 +463,7 @@
             <p x-show="tried && step === 5 && !canNext()" x-cloak class="mt-3 text-sm text-red-600">Select an available date and AM/PM session.</p>
         </x-ui.card>
 
-        {{-- Step 6: Review + Live Physical ID Preview --}}
+        {{-- Step 6: Review & Submit --}}
         <div x-show="step === 6" x-cloak class="grid gap-6 lg:grid-cols-5">
             <x-ui.card title="Review and confirm" class="lg:col-span-3">
                 <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -472,10 +474,10 @@
                     <div><dt class="text-xs text-gray-500">Sex · Blood Type</dt><dd class="font-medium" x-text="f.sex + ' · ' + f.blood_type"></dd></div>
                     <div><dt class="text-xs text-gray-500">Guardian</dt><dd class="font-medium" x-text="f.guardian_name + ' (' + f.guardian_contact + ')'"></dd></div>
                     <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Home address</dt><dd class="font-medium" x-text="fullAddress()"></dd></div>
-                    <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Claiming schedule</dt><dd class="font-medium" x-text="claimingDate + ' · ' + selectedBatchLabel()"></dd></div>
+                    <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Provisional slot hold</dt><dd class="font-medium" x-text="claimingDate + ' · ' + claimingSlotLabel"></dd></div>
                 </dl>
                 <label class="mt-5 flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
-                    <input type="checkbox" x-model="agree" class="mt-0.5 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green">
+                    <input type="checkbox" name="agree" value="1" x-model="agree" class="mt-0.5 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green">
                     I confirm that all details and attachments are true and match what should appear on my physical CvSU ID.
                 </label>
             </x-ui.card>
@@ -500,12 +502,10 @@
         <div class="mt-5 flex items-center justify-between gap-3">
             <div><x-ui.button variant="outline" x-show="step > 1" x-on:click="back()">Back</x-ui.button></div>
             <div class="flex gap-2">
-                <x-ui.button x-show="step < 6" x-on:click="next()">Continue <x-ui.icon name="arrow-right" /></x-ui.button>
-                <x-ui.button x-show="step === 6" x-cloak x-bind:disabled="!agree" x-on:click="$dispatch('open-modal', 'submit-application')">Submit application</x-ui.button>
+                <x-ui.button type="button" x-show="step < 6" x-on:click="next()">Continue <x-ui.icon name="arrow-right" /></x-ui.button>
+                <x-ui.button type="submit" x-show="step === 6" x-cloak x-bind:disabled="!agree" busy>Submit application</x-ui.button>
             </div>
         </div>
     </form>
-
-    <x-ui.confirm name="submit-application" title="Submit your application?" message="Once submitted, the registrar will start the verification. You can still fix things later if a correction is requested." confirm-label="Yes, submit" :href="url('/student/submitted')" />
 </div>
 </x-layouts.portal>

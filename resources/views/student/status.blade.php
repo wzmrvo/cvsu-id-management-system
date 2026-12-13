@@ -1,61 +1,99 @@
-@php
-    $state = request('state', 'review');
-    $events = [
-        ['Application submitted', 'Reference CVSU-ID-2026-00418', 'Nov 19, 2026 · 9:42 AM', 'done', ['review', 'correction', 'approved', 'scheduled']],
-        ['First verification started', 'Your details and photo are being reviewed.', 'Nov 19, 2026 · 9:50 AM', 'current', ['review']],
-        ['Correction requested', 'Photo does not meet the requirements.', 'Nov 19, 2026 · 10:20 AM', 'alert', ['correction']],
-        ['First verification started', null, 'Nov 19, 2026 · 9:50 AM', 'done', ['correction', 'approved', 'scheduled']],
-        ['Application approved', 'Information and photo passed first verification.', 'Nov 19, 2026 · 10:35 AM', 'done', ['approved', 'scheduled']],
-        ['Claiming schedule selected', 'November 24, 2026 · Batch AM-02 · selected by student', 'Nov 19, 2026 · 9:42 AM', 'done', ['scheduled']],
-    ];
-    $items = array_values(array_map(fn ($e) => [$e[0], $e[1], $e[2], $e[3]], array_filter($events, fn ($e) => in_array($state, $e[4]))));
-    $badge = ['review' => 'review', 'correction' => 'correction', 'approved' => 'approved', 'scheduled' => 'scheduled'][$state] ?? 'review';
-@endphp
 <x-layouts.portal role="student" active="status" title="My application">
-    <x-ui.page-header title="My application" subtitle="CVSU-ID-2026-00418 · Submitted Nov 19, 2026" :crumbs="[['Dashboard', '/student/dashboard'], ['My application', null]]">
-        <x-slot:actions>
-            <div class="flex flex-wrap items-center gap-1 text-xs">
-                <span class="text-gray-400">Prototype view:</span>
-                @foreach(['review' => 'In review', 'correction' => 'Correction', 'approved' => 'Approved', 'scheduled' => 'Scheduled'] as $k => $l)
-                    <a href="{{ url('/student/status?state=' . $k) }}" @class(['rounded-full px-2.5 py-1 font-medium', 'bg-cvsu-green text-white' => $state === $k, 'bg-white text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50' => $state !== $k])>{{ $l }}</a>
-                @endforeach
-            </div>
-        </x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header title="My application" subtitle="Track verification progress, review remarks, or resubmit requested corrections." :crumbs="[['Dashboard', route('student.dashboard')], ['My application', null]]" />
 
-    @if($state === 'correction')
-        <x-ui.alert variant="warning" class="mb-6" title="Correction needed from the registrar">
-            <p>“Please upload a new 1x1 photo wearing your CvSU uniform against a plain white background. Make sure your face is centered and evenly lit.”</p>
-            <x-ui.button class="mt-3" size="sm" href="{{ url('/student/application') }}">Revise and resubmit</x-ui.button>
-        </x-ui.alert>
+    @if (session('status'))
+        <x-ui.alert variant="success" class="mb-6">{{ session('status') }}</x-ui.alert>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-3">
-        <div class="space-y-6 lg:col-span-2">
-            <x-ui.card title="Application timeline"><x-ui.timeline :items="$items" /></x-ui.card>
-            <x-ui.card title="Submitted details">
-                <div class="flex items-start gap-4">
-                    <x-ui.photo class="h-24 w-20" />
-                    <dl class="grid flex-1 gap-3 text-sm sm:grid-cols-2">
-                        <div><dt class="text-xs text-gray-500">Full name</dt><dd class="font-medium">Juan Miguel Dela Cruz Santos</dd></div>
-                        <div><dt class="text-xs text-gray-500">Student number</dt><dd class="font-medium">2024-10352</dd></div>
-                        <div><dt class="text-xs text-gray-500">Program</dt><dd class="font-medium">Bachelor of Science in Information Technology</dd></div>
-                        <div><dt class="text-xs text-gray-500">Record verification</dt><dd class="font-medium">Verified via CvSU Student Record</dd></div>
+    @if ($errors->any())
+        <x-ui.alert variant="danger" class="mb-6">{{ $errors->first() }}</x-ui.alert>
+    @endif
+
+    @if (! $application)
+        <x-ui.card>
+            <x-ui.empty-state icon="file" title="No ID application found" text="You haven't submitted a student ID application yet.">
+                <x-ui.button href="{{ route('student.application') }}">Start ID application</x-ui.button>
+            </x-ui.empty-state>
+        </x-ui.card>
+    @else
+        @php
+            $latestReview = $application->reviews->sortByDesc('id')->first();
+            $badge = match ($application->status->value) {
+                'needs_correction' => 'correction',
+                'approved' => 'approved',
+                'scheduled' => 'scheduled',
+                'claimed' => 'claimed',
+                'missed' => 'missed',
+                'rejected' => 'rejected',
+                default => 'review',
+            };
+        @endphp
+
+        @if ($application->status->value === 'needs_correction')
+            <x-ui.alert variant="warning" class="mb-6" title="Correction requested by Registrar">
+                {{ $latestReview?->remarks ?? 'Please update the requested document(s) and resubmit.' }}
+            </x-ui.alert>
+        @elseif ($application->status->value === 'rejected')
+            <x-ui.alert variant="danger" class="mb-6" title="Application rejected">
+                {{ $latestReview?->remarks ?? 'Contact the Registrar for details.' }}
+            </x-ui.alert>
+        @endif
+
+        <div class="grid gap-6 lg:grid-cols-3">
+            <div class="space-y-6 lg:col-span-2">
+                <x-ui.card title="Submitted details">
+                    <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                        <div><dt class="text-xs text-gray-500">Full name</dt><dd class="font-medium">{{ $application->first_name }} {{ $application->middle_name }} {{ $application->last_name }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Student number</dt><dd class="font-mono font-medium">{{ $application->student_number }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Program</dt><dd class="font-medium">{{ $application->program }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Type</dt><dd class="font-medium">{{ ucfirst($application->type->value) }} @if($application->cashier_or_number) · OR #{{ $application->cashier_or_number }} @endif</dd></div>
+                        <div><dt class="text-xs text-gray-500">Sex · Blood Type</dt><dd class="font-medium">{{ $application->sex }} · {{ $application->blood_type }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Guardian</dt><dd class="font-medium">{{ $application->guardian_name }} ({{ $application->guardian_contact }})</dd></div>
+                        <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Home address</dt><dd class="font-medium">{{ $application->street_address }}, {{ $application->barangay }}, {{ $application->city_municipality }}, {{ $application->province }}</dd></div>
                     </dl>
-                </div>
-            </x-ui.card>
+                </x-ui.card>
+
+                @if ($application->status->value === 'needs_correction')
+                    <x-ui.card title="Resubmit requested correction">
+                        <form method="POST" action="{{ route('student.application.resubmit', $application) }}" enctype="multipart/form-data" class="space-y-4">
+                            @csrf
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-gray-700">New 1x1 JPG Photo (if requested)</label>
+                                <input type="file" name="photo" accept="image/jpeg" class="block w-full text-sm text-gray-600">
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-gray-700">New Signature Image (if requested)</label>
+                                <input type="file" name="signature_file" accept="image/png,image/jpeg" class="block w-full text-sm text-gray-600">
+                            </div>
+                            <x-ui.button type="submit">Resubmit for verification</x-ui.button>
+                        </form>
+                    </x-ui.card>
+                @endif
+            </div>
+
+            <div class="space-y-6">
+                <x-ui.card title="Current status">
+                    <x-ui.badge :status="$badge" />
+                    <p class="mt-3 text-xs text-gray-500">Submitted: {{ $application->submitted_at?->format('M j, Y · g:i A') ?? '—' }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Correction round: {{ $application->correction_round }}</p>
+                    @if ($application->activeSchedule?->reference_no)
+                        <div class="mt-4">
+                            <x-ui.button size="sm" href="{{ route('student.schedule') }}">Open claiming slip</x-ui.button>
+                        </div>
+                    @endif
+                </x-ui.card>
+
+                <x-ui.card title="Uploaded documents">
+                    <ul class="space-y-2 text-sm">
+                        @foreach ($application->documents->where('state', \App\Enums\DocumentState::Active) as $doc)
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="truncate text-gray-700">{{ str_replace('_', ' ', ucfirst($doc->type->value)) }}</span>
+                                <a href="{{ route('student.documents.show', $doc) }}" target="_blank" class="text-xs font-semibold text-cvsu-green hover:underline">View</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-ui.card>
+            </div>
         </div>
-        <div class="space-y-6">
-            <x-ui.card title="Current status">
-                <x-ui.badge :status="$badge" />
-                <p class="mt-3 text-sm text-gray-500">{{ ['review' => 'The registrar is reviewing your details and selected claiming appointment.', 'correction' => 'Fix the items above and resubmit. Keep the same schedule unless you choose to reschedule.', 'approved' => 'Approved for your selected November 24, 2026 · Batch AM-02 appointment.', 'scheduled' => 'Your selected claiming schedule is confirmed.'][$state] ?? 'The registrar is reviewing your details.' }}</p>
-                @if($state === 'scheduled')<x-ui.button class="mt-4" size="sm" href="{{ url('/student/schedule') }}">Open claiming slip</x-ui.button>@endif
-            </x-ui.card>
-            <x-ui.card title="Application history">
-                <ul class="space-y-3 text-sm">
-                    <li class="flex justify-between"><span>2026-2027 · New ID</span><x-ui.badge :status="$badge" /></li>
-                </ul>
-            </x-ui.card>
-        </div>
-    </div>
+    @endif
 </x-layouts.portal>

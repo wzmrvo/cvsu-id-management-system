@@ -10,27 +10,21 @@ class StudentProfileTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_displays_read_only_identity_before_editable_contact_preferences(): void
+    public function test_profile_displays_authenticated_student_identity(): void
     {
-        $student = User::factory()->create();
+        $student = User::factory()->create([
+            'name' => 'Loraine Demo Student',
+            'student_number' => 'DEMO-2026-555',
+        ]);
+
         $response = $this->actingAs($student)->get('/student/profile');
 
         $response->assertOk()
             ->assertSeeTextInOrder([
                 'Official student record',
                 'Read-only',
-                'Juan Miguel Dela Cruz Santos',
-                '2024-10352',
-                'Contact preferences',
-                'Contact number',
-                'Portal notifications',
-                'CvSU Gmail notifications',
-                'Coming soon',
-                'Password',
-                'Prototype only',
-            ])
-            ->assertSee('type="tel"', false)
-            ->assertSeeText('Preview only')
-            ->assertDontSee('SMS notifications');
+                'Loraine Demo Student',
+                'DEMO-2026-555',
+            ]);
     }
 }

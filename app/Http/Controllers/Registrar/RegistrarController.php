@@ -8,8 +8,10 @@ use App\Enums\ReviewDecision;
 use App\Enums\SecondVerificationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\ApplicationDocument;
 use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
+use App\Models\EnrollmentImport;
 use App\Models\PrintJob;
 use App\Services\ClaimingService;
 use App\Services\CsvEnrollmentImportService;
@@ -19,7 +21,9 @@ use App\Services\VerificationService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RegistrarController extends Controller
 {
@@ -256,8 +260,22 @@ class RegistrarController extends Controller
     public function records(): View
     {
         $applications = Application::query()->latest('id')->paginate(25);
+        $imports = EnrollmentImport::query()->latest('id')->limit(10)->get();
 
-        return view('registrar.records', ['applications' => $applications]);
+        return view('registrar.records', [
+            'applications' => $applications,
+            'imports' => $imports,
+        ]);
+    }
+
+    public function document(ApplicationDocument $document): StreamedResponse
+    {
+        abort_unless(Storage::disk($document->disk)->exists($document->path), 404);
+
+        return Storage::disk($document->disk)->response($document->path, $document->original_name, [
+            'Content-Type' => $document->mime,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function importCsv(Request $request, CsvEnrollmentImportService $importer): RedirectResponse

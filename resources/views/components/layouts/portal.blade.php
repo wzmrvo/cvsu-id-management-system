@@ -144,7 +144,7 @@
             {{ $slot }}
         </main>
         <footer class="border-t border-gray-200 bg-white px-6 py-3 text-center text-[11px] text-gray-400 @if($role === 'student') mb-14 md:mb-0 @endif">
-            Prototype with sample data · &copy; {{ date('Y') }} Cavite State University
+            &copy; {{ date('Y') }} Cavite State University · Student ID Application &amp; Verification System
         </footer>
     </div>
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\Student\StudentApplicationController;
 use App\Http\Controllers\Student\StudentDashboardController;
 use App\Http\Controllers\Student\StudentDocumentController;
 use App\Http\Controllers\Student\StudentProfileController;
+use App\Http\Controllers\Student\StudentScheduleController;
 use App\Http\Controllers\Student\StudentStatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,7 +42,9 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->name('student.')
     Route::get('/status', [StudentStatusController::class, 'show'])->name('status');
     Route::post('/application/{application}/resubmit', [StudentStatusController::class, 'resubmit'])->name('application.resubmit');
     Route::get('/documents/{document}', StudentDocumentController::class)->name('documents.show');
-    Route::view('/schedule', 'student.schedule')->name('schedule');
+    Route::get('/schedule', [StudentScheduleController::class, 'show'])->name('schedule');
+    Route::get('/schedule/{schedule}/slip', [StudentScheduleController::class, 'downloadSlip'])->name('schedule.slip');
+    Route::post('/schedule/reschedule', [StudentScheduleController::class, 'reschedule'])->name('schedule.reschedule');
     Route::get('/notifications', [StudentProfileController::class, 'notifications'])->name('notifications');
     Route::get('/profile', [StudentProfileController::class, 'show'])->name('profile');
 });
@@ -78,6 +81,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
 
     Route::get('/records', [RegistrarController::class, 'records'])->name('records');
     Route::post('/records/import-csv', [RegistrarController::class, 'importCsv'])->name('records.import-csv');
+    Route::get('/documents/{document}', [RegistrarController::class, 'document'])->name('documents.show');
 });
 
 // System Administrator Portal

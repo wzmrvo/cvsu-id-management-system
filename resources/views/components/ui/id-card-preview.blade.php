@@ -11,21 +11,18 @@
     'bloodType' => 'O',
     'reactive' => false,
 ])
+@php
+    $dbSignatory = \App\Models\Setting::getValue('registrar_signatory', [
+        'name' => 'EDWINA O. RODEROS, RPm',
+        'title' => 'University Registrar',
+        'signature_path' => null,
+    ]);
+@endphp
 <div x-data="{
         side: 'front',
-        sigName: 'EDWINA O. RODEROS, RPm',
-        sigTitle: 'University Registrar',
-        sigImg: null,
-        init() {
-            try {
-                const stored = JSON.parse(localStorage.getItem('cvsu_registrar_signatory') || 'null');
-                if (stored) {
-                    if (stored.name) this.sigName = stored.name;
-                    if (stored.title) this.sigTitle = stored.title;
-                    if (stored.signature) this.sigImg = stored.signature;
-                }
-            } catch (e) {}
-        }
+        sigName: @js($dbSignatory['name'] ?? 'EDWINA O. RODEROS, RPm'),
+        sigTitle: @js($dbSignatory['title'] ?? 'University Registrar'),
+        sigImg: null
     }" class="space-y-3">
     <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Physical ID Preview</span>

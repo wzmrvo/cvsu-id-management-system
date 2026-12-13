@@ -1,20 +1,25 @@
-<x-layouts.portal role="student" active="application" title="Application received">
-    <div class="mx-auto max-w-xl">
-        <x-ui.page-header title="You're one step closer." subtitle="Your application is now in the verification queue." :crumbs="[['Dashboard', '/student/dashboard'], ['ID application', '/student/application'], ['Submitted', null]]" />
-        <x-ui.card class="mb-6">
-            <x-ui.badge status="review" label="Submitted" />
-            <h2 class="mt-3 text-lg font-semibold">Application received</h2>
-            <p class="mt-1 text-sm text-gray-500">The registrar will check your details against your official CvSU record and review your photo.</p>
-            <div class="mt-4 rounded-lg bg-cvsu-green-50 p-4">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Application reference</p>
-                <p class="mt-1 font-mono text-lg font-semibold text-cvsu-green">CVSU-ID-2026-00418</p>
+<x-layouts.portal role="student" active="application" title="Application submitted">
+    <div class="mx-auto max-w-2xl space-y-6">
+        <x-ui.card class="text-center">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-cvsu-green-50 text-cvsu-green">
+                <x-ui.icon name="check" class="h-6 w-6" />
             </div>
-            <x-ui.button class="mt-5" href="{{ url('/student/status') }}">View application status <x-ui.icon name="arrow-right" /></x-ui.button>
-        </x-ui.card>
-        <x-ui.card title="What happens next">
-            <x-ui.stepper :steps="['Submitted', 'First verification', 'Approved', 'Claiming scheduled', 'Claimed']" :current="3" vertical />
-            <p class="mt-4 text-sm text-gray-500">Your selected claiming date and batch are confirmed. The registrar will review the application before that date and notify you of approval or corrections.</p>
+            <h1 class="mt-4 text-xl font-semibold text-cvsu-ink">Application submitted!</h1>
+            <p class="mt-1 text-sm text-gray-500">Your application is now in the Registrar verification queue. Your selected claiming slot is held provisionally until approval.</p>
+
+            @if ($application)
+                <dl class="mt-6 grid gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 text-left text-sm sm:grid-cols-2">
+                    <div><dt class="text-xs text-gray-500">Application ID</dt><dd class="font-mono font-semibold">{{ $application->public_id }}</dd></div>
+                    <div><dt class="text-xs text-gray-500">Student Number</dt><dd class="font-mono font-semibold">{{ $application->student_number }}</dd></div>
+                    <div><dt class="text-xs text-gray-500">Application Type</dt><dd class="font-medium">{{ ucfirst($application->type->value) }}</dd></div>
+                    <div><dt class="text-xs text-gray-500">Status</dt><dd><x-ui.badge status="review" /></dd></div>
+                </dl>
+            @endif
+
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <x-ui.button href="{{ route('student.status') }}">Track application status</x-ui.button>
+                <x-ui.button variant="outline" href="{{ route('student.dashboard') }}">Back to dashboard</x-ui.button>
+            </div>
         </x-ui.card>
     </div>
-    <x-ui.toast-on-load message="Prototype view · this application is not saved yet." type="info" />
 </x-layouts.portal>
