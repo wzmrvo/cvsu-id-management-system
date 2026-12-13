@@ -15,6 +15,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/sign-in');
+        $middleware->redirectUsersTo(function (Request $request): string {
+            $user = $request->user();
+
+            return match ($user?->role?->value) {
+                'admin' => route('admin.dashboard'),
+                'registrar' => route('registrar.overview'),
+                default => route('student.dashboard'),
+            };
+        });
         $middleware->alias([
             'role' => EnsureRole::class,
         ]);

@@ -114,4 +114,15 @@ class Phase3AuthAndRolesTest extends TestCase
         $this->assertTrue($studentB->can('view', $applicationB));
         $this->assertFalse($studentA->can('view', $applicationB));
     }
+
+    public function test_authenticated_users_visiting_sign_in_redirect_to_role_dashboard_without_loop(): void
+    {
+        $student = User::factory()->create();
+        $registrar = User::factory()->registrar()->create();
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($student)->get('/sign-in')->assertRedirect('/student/dashboard');
+        $this->actingAs($registrar)->get('/sign-in')->assertRedirect('/registrar');
+        $this->actingAs($admin)->get('/sign-in')->assertRedirect('/admin');
+    }
 }
