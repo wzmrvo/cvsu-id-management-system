@@ -1,0 +1,245 @@
+<mxfile host="app.diagrams.net" modified="2026-12-11T00:00:00.000Z" agent="OpenAI Codex" version="24.7.17" type="device">
+  <diagram id="uml-core" name="1 — Application Domain">
+    <mxGraphModel dx="1900" dy="1450" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1450" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title1" value="CvSU Student ID System — UML Class Diagram" style="text;html=1;align=left;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#14352B;" vertex="1" parent="1">
+          <mxGeometry x="45" y="25" width="1100" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="sub1" value="1 of 3 · Application and review domain · Multiplicities are shown beside each relationship" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#52635B;" vertex="1" parent="1">
+          <mxGeometry x="48" y="75" width="1300" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="u1" value="&lt;b&gt;User&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- name: string&lt;br&gt;- email: string&lt;br&gt;- passwordHash: string&lt;br&gt;- role: UserRole&lt;br&gt;- isActive: bool&lt;hr&gt;+ authenticate()&lt;br&gt;+ hasRole(role): bool" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E8F0FE;strokeColor=#356AE6;strokeWidth=2;fontColor=#173B8A;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="55" y="180" width="390" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="sr1" value="&lt;b&gt;StudentRecord&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- studentNumber: string&lt;br&gt;- fullName: string&lt;br&gt;- college: string&lt;br&gt;- program: string&lt;br&gt;- yearLevel: string&lt;br&gt;- cvsuEmail: string&lt;hr&gt;+ findByStudentNumber()&lt;br&gt;+ updateFromImport()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18794E;strokeWidth=2;fontColor=#183C30;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="700" y="180" width="400" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="app1" value="&lt;b&gt;IdApplication&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- referenceNumber: string&lt;br&gt;- studentRecordId: int&lt;br&gt;- status: ApplicationStatus&lt;br&gt;- contactNumber: string&lt;br&gt;- submittedAt: datetime?&lt;br&gt;- remarks: text?&lt;br&gt;- rescheduleCount: int&lt;hr&gt;+ submit()&lt;br&gt;+ approve()&lt;br&gt;+ returnForCorrection()&lt;br&gt;+ reject()&lt;br&gt;+ markMissed(reason)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E2F0E8;strokeColor=#18794E;strokeWidth=3;fontColor=#183C30;fontSize=18;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="700" y="720" width="410" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="slot1" value="&lt;b&gt;ScheduleSlot&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- serviceDate: date&lt;br&gt;- startsAt: time&lt;br&gt;- endsAt: time&lt;br&gt;- capacity: int&lt;hr&gt;+ remainingCapacity(): int&lt;br&gt;+ reserve(application)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18794E;strokeWidth=2;fontColor=#183C30;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="55" y="720" width="390" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="review1" value="&lt;b&gt;ReviewDecision&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- applicationId: int&lt;br&gt;- reviewerId: int&lt;br&gt;- decision: DecisionType&lt;br&gt;- remarks: text?&lt;br&gt;- decidedAt: datetime&lt;hr&gt;+ recordDecision()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18794E;strokeWidth=2;fontColor=#183C30;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="180" width="400" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="file1" value="&lt;b&gt;ApplicationFile&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- applicationId: int&lt;br&gt;- type: FileType&lt;br&gt;- storagePath: string&lt;br&gt;- mimeType: string&lt;br&gt;- sizeBytes: int&lt;br&gt;- width: int?&lt;br&gt;- height: int?&lt;br&gt;- uploadedAt: datetime&lt;hr&gt;+ validate()&lt;br&gt;+ replace()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18794E;strokeWidth=2;fontColor=#183C30;fontSize=18;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="720" width="400" height="350" as="geometry" />
+        </mxCell>
+        <mxCell id="status1" value="&lt;b&gt;ApplicationStatus&lt;/b&gt;&lt;hr&gt;Draft · Submitted · UnderReview&lt;br&gt;ReturnedForCorrection · Approved&lt;br&gt;Rejected · Missed · Claimed" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF4D6;strokeColor=#C89520;strokeWidth=2;fontColor=#614700;fontSize=18;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="700" y="1190" width="410" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" value="student profile" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="u1" target="sr1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a1m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="470" y="280" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a1m2" value="0..1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="635" y="280" width="55" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="application history" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="sr1" target="app1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a2m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="870" y="535" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a2m2" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="870" y="675" width="55" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="current claiming slot" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="slot1" target="app1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a3m1" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="470" y="845" width="55" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a3m2" value="0..1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="635" y="845" width="55" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" value="review history" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="app1" target="review1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a4m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="835" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a4m2" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="835" width="55" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" value="uploaded materials" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="app1" target="file1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a5m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="970" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a5m2" value="1..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="970" width="55" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="a6" value="status type" style="dashed=1;endArrow=open;startArrow=none;html=1;strokeColor=#C89520;strokeWidth=2;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="app1" target="status1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend1" value="&lt;b&gt;Class notation&lt;/b&gt;&lt;br&gt;Top: class name · Middle: attributes · Bottom: operations&lt;br&gt;Multiplicity labels sit beside each association end." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D9E2DC;fontColor=#39434D;fontSize=15;align=left;verticalAlign=middle;spacing=14;" vertex="1" parent="1">
+          <mxGeometry x="65" y="1190" width="540" height="125" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uml-operations" name="2 — Notifications and Governance">
+    <mxGraphModel dx="1900" dy="1450" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1450" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title2" value="CvSU Student ID System — UML Class Diagram" style="text;html=1;align=left;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#14352B;" vertex="1" parent="1">
+          <mxGeometry x="45" y="25" width="1100" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="sub2" value="2 of 3 · Notifications, audit trail, and system settings" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#52635B;" vertex="1" parent="1">
+          <mxGeometry x="48" y="75" width="1300" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="user2" value="&lt;b&gt;User&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- name: string&lt;br&gt;- email: string&lt;br&gt;- role: UserRole&lt;br&gt;- isActive: bool&lt;hr&gt;+ hasRole(role): bool" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E8F0FE;strokeColor=#356AE6;strokeWidth=2;fontColor=#173B8A;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="55" y="170" width="390" height="285" as="geometry" />
+        </mxCell>
+        <mxCell id="notify2" value="&lt;b&gt;Notification&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- recipientId: int&lt;br&gt;- applicationId: int?&lt;br&gt;- type: string&lt;br&gt;- title: string&lt;br&gt;- body: text&lt;br&gt;- readAt: datetime?&lt;br&gt;- createdAt: datetime&lt;hr&gt;+ markRead()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18794E;strokeWidth=2;fontColor=#183C30;fontSize=18;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="700" y="700" width="390" height="335" as="geometry" />
+        </mxCell>
+        <mxCell id="audit2" value="&lt;b&gt;AuditEvent&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- actorId: int&lt;br&gt;- action: string&lt;br&gt;- recordType: string&lt;br&gt;- recordId: int&lt;br&gt;- oldValue: json?&lt;br&gt;- newValue: json?&lt;br&gt;- occurredAt: datetime&lt;hr&gt;+ recordEvent()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18794E;strokeWidth=2;fontColor=#183C30;fontSize=18;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="170" width="390" height="335" as="geometry" />
+        </mxCell>
+        <mxCell id="setting2" value="&lt;b&gt;SystemSetting&lt;/b&gt;&lt;hr&gt;- key: string&lt;br&gt;- value: json&lt;br&gt;- updatedBy: int&lt;br&gt;- updatedAt: datetime&lt;hr&gt;+ get(key)&lt;br&gt;+ update(key,value)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18794E;strokeWidth=2;fontColor=#183C30;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="55" y="920" width="390" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="app2" value="&lt;b&gt;IdApplication&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- referenceNumber: string&lt;br&gt;- status: ApplicationStatus&lt;br&gt;- claimedAt: datetime?&lt;hr&gt;+ approve()&lt;br&gt;+ markClaimed()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E2F0E8;strokeColor=#18794E;strokeWidth=3;fontColor=#183C30;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="760" width="390" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="b1" value="recipient" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="user2" target="notify2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="260" y="560" />
+              <mxPoint x="550" y="560" />
+              <mxPoint x="550" y="867" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="b1m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="460" y="470" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b1m2" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="635" y="850" width="62" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" value="actor" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="user2" target="audit2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b2m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="465" y="285" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b2m2" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="285" width="62" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" value="updated by" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="user2" target="setting2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="35" y="320" />
+              <mxPoint x="35" y="860" />
+              <mxPoint x="255" y="860" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="b3m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="75" y="460" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b3m2" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="270" y="885" width="62" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" value="about application" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="app2" target="notify2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1180" y="900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="b4m1" value="0..1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="845" width="62" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b4m2" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="845" width="62" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="legend2" value="&lt;b&gt;UML notation&lt;/b&gt;&lt;br&gt;Each class uses name / attributes / operations compartments.&lt;br&gt;Associations are separated from multiplicity labels for readability." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D9E2DC;fontColor=#39434D;fontSize=15;align=left;verticalAlign=middle;spacing=14;" vertex="1" parent="1">
+          <mxGeometry x="780" y="1220" width="620" height="120" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uml-issuance" name="3 — Card Issuance">
+    <mxGraphModel dx="2050" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2050" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title2" value="CvSU Student ID System — UML Class Diagram" style="text;html=1;align=left;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#14352B;" vertex="1" parent="1">
+          <mxGeometry x="45" y="25" width="1100" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="sub2" value="3 of 3 · Staff verification, card issuance, and printer job tracking" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#52635B;" vertex="1" parent="1">
+          <mxGeometry x="48" y="75" width="1300" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="user2" value="&lt;b&gt;User&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- name: string&lt;br&gt;- email: string&lt;br&gt;- role: UserRole&lt;br&gt;- isActive: bool&lt;hr&gt;+ hasRole(role): bool" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E8F0FE;strokeColor=#356AE6;strokeWidth=2;fontColor=#173B8A;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="55" y="170" width="390" height="285" as="geometry" />
+        </mxCell>
+        <mxCell id="app2" value="&lt;b&gt;IdApplication&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- referenceNumber: string&lt;br&gt;- status: ApplicationStatus&lt;br&gt;- claimedAt: datetime?&lt;hr&gt;+ approve()&lt;br&gt;+ markClaimed()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E2F0E8;strokeColor=#18794E;strokeWidth=3;fontColor=#183C30;fontSize=19;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="55" y="850" width="410" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="issuance2" value="&lt;b&gt;CardIssuance&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- applicationId: int&lt;br&gt;- staffUserId: int&lt;br&gt;- photoMatch: bool?&lt;br&gt;- overrideReason: text?&lt;br&gt;- claimedAt: datetime?&lt;hr&gt;+ comparePhoto()&lt;br&gt;+ recordRetake()&lt;br&gt;+ markClaimed()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18794E;strokeWidth=2;fontColor=#183C30;fontSize=18;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="870" y="470" width="390" height="350" as="geometry" />
+        </mxCell>
+        <mxCell id="print2" value="&lt;b&gt;PrintJob&lt;/b&gt;&lt;hr&gt;- id: int&lt;br&gt;- issuanceId: int&lt;br&gt;- printerName: string&lt;br&gt;- status: PrintStatus&lt;br&gt;- submittedAt: datetime&lt;br&gt;- completedAt: datetime?&lt;hr&gt;+ prepareCardData()&lt;br&gt;+ recordResult()" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0ECFA;strokeColor=#7958B5;strokeWidth=2;fontColor=#442D72;fontSize=18;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="1240" width="390" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" value="issuance" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="app2" target="issuance2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="650" y="990" />
+              <mxPoint x="650" y="840" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="b5m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="475" y="970" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b5m2" value="0..1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="820" width="62" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b6" value="staff operator" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="user2" target="issuance2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="320" />
+              <mxPoint x="600" y="645" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="b6m1" value="1 staff user" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="465" y="285" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b6m2" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="795" y="620" width="62" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;startArrow=none;strokeColor=#52635B;strokeWidth=2;fontSize=16;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="issuance2" target="print2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1525" y="1140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="b7m1" value="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="1080" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b7m2" value="0..*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#183C30;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="1170" width="62" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="legend2" value="&lt;b&gt;UML notation&lt;/b&gt;&lt;br&gt;Each class uses name / attributes / operations compartments.&lt;br&gt;Associations show their multiplicity at each endpoint." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D9E2DC;fontColor=#39434D;fontSize=15;align=left;verticalAlign=middle;spacing=14;" vertex="1" parent="1">
+          <mxGeometry x="55" y="1230" width="620" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="b7name" value="print jobs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CFD8D3;strokeWidth=1;fontColor=#26342F;fontSize=15;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="1110" width="120" height="28" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
