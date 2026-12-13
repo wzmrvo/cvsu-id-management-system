@@ -31,7 +31,6 @@ class ClaimingSlot extends Model
     protected function casts(): array
     {
         return [
-            'slot_date' => 'date',
             'is_open' => 'boolean',
         ];
     }
