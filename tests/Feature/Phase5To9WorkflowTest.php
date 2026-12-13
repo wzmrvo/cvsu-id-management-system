@@ -37,7 +37,6 @@ use App\Services\VerificationService;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -353,39 +352,6 @@ class Phase5To9WorkflowTest extends TestCase
         $doc = ApplicationDocument::factory()->create(['application_id' => $app->id]);
         $this->expectException(DomainException::class);
         app(GeminiPhotoEnhancer::class)->enhance($doc, ['brightness'], $student);
-    }
-
-    public function test_auto_photo_enhance_endpoint_handles_gemini_success_and_rate_limit(): void
-    {
-        $student = User::factory()->create();
-        config(['services.gemini.photo_enhancement_enabled' => true, 'services.gemini.key' => 'fake-key']);
-
-        Http::fake([
-            'generativelanguage.googleapis.com/*' => Http::sequence()
-                ->push(['error' => ['status' => 'RESOURCE_EXHAUSTED']], 429)
-                ->push([
-                    'candidates' => [[
-                        'content' => [
-                            'parts' => [[
-                                'inlineData' => [
-                                    'mimeType' => 'image/png',
-                                    'data' => base64_encode(file_get_contents($this->makePngFile()->getRealPath())),
-                                ],
-                            ]],
-                        ],
-                    ]],
-                ], 200),
-        ]);
-
-        $this->actingAs($student)
-            ->postJson('/student/photo-enhance', ['photo' => $this->makePngFile()])
-            ->assertOk()
-            ->assertJson(['ok' => true, 'limit_hit' => true]);
-
-        $this->actingAs($student)
-            ->postJson('/student/photo-enhance', ['photo' => $this->makePngFile()])
-            ->assertOk()
-            ->assertJson(['ok' => true, 'limit_hit' => false]);
     }
 
     public function test_registrar_can_replace_submitted_photo_with_finalized_1x1_photo(): void

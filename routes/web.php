@@ -36,7 +36,6 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->name('student.')
     Route::get('/dashboard', StudentDashboardController::class)->name('dashboard');
     Route::get('/application', [StudentApplicationController::class, 'create'])->name('application');
     Route::post('/application', [StudentApplicationController::class, 'store'])->name('application.store');
-    Route::post('/photo-enhance', [StudentApplicationController::class, 'enhancePhoto'])->middleware('throttle:20,1')->name('photo.enhance');
     Route::get('/enrollment-lookup', [StudentApplicationController::class, 'lookup'])->middleware('throttle:30,1')->name('enrollment.lookup');
     Route::get('/claiming-slots', [StudentApplicationController::class, 'slots'])->name('claiming.slots');
     Route::get('/submitted', [StudentApplicationController::class, 'submitted'])->name('submitted');

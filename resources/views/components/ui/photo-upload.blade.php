@@ -1,35 +1,7 @@
 {{-- Frontend-only photo preparation with technical checks and a fixed 1:1 preview. --}}
 @props(['name' => 'photo'])
 <div x-data="{
-        src: null, croppedSrc: null, aiEnhancedSrc: null, aiLoading: false, aiNotice: '', aiLimitHit: false, checks: [], ok: false, fileName: null, error: '', prompt: 'Enhance this photo; lessen contrast; lessen saturation; retain facial structure; white background; color correction; lighting correction; change to white polo; 1x1 aspect ratio.', copyMessage: '',
-        async autoEnhance(file) {
-            this.aiLoading = true;
-            this.aiNotice = '';
-            this.aiLimitHit = false;
-            this.aiEnhancedSrc = null;
-            try {
-                const form = new FormData();
-                form.append('photo', file);
-                const csrf = document.querySelector('meta[name=csrf-token]')?.content || '';
-                const res = await fetch('{{ route('student.photo.enhance') }}', {
-                    method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
-                    body: form
-                });
-                const data = await res.json();
-                this.aiNotice = data.message || '';
-                this.aiLimitHit = !!data.limit_hit || !data.ok;
-                if (data.ok && data.data_url) {
-                    this.aiEnhancedSrc = data.data_url;
-                    this.croppedSrc = data.data_url;
-                    this.$dispatch('photo-change', { name: file.name, ok: this.ok, src: this.src, croppedSrc: data.data_url });
-                }
-            } catch (e) {
-                this.aiLimitHit = true;
-                this.aiNotice = 'AI auto-enhancement is currently unavailable. Please use the prompt below in your own Gemini / AI tool.';
-            }
-            this.aiLoading = false;
-        },
+        src: null, croppedSrc: null, checks: [], ok: false, fileName: null, error: '', prompt: 'Enhance this photo; lessen contrast; lessen saturation; retain facial structure; white background; color correction; lighting correction; change to white polo; 1x1 aspect ratio.', copyMessage: '',
         async copyPrompt() {
             let copied = false;
             try {
@@ -100,9 +72,6 @@
                 this.checks.push({ label: '1:1 preview ready (' + window.photoPreparation.outputSize + ' x ' + window.photoPreparation.outputSize + ' px)', ok: true });
                 this.ok = this.checks.every(c => c.ok);
                 this.$dispatch('photo-change', { name: f.name, ok: this.ok, src: this.src, croppedSrc: this.croppedSrc });
-                if (this.ok) {
-                    this.autoEnhance(f);
-                }
             };
             img.onerror = () => {
                 this.error = 'The image could not be opened. Choose a valid JPG or PNG photo.';
@@ -125,9 +94,9 @@
         </ul>
     </div>
 
-    <input type="hidden" name="enhanced_photo_data" x-bind:value="aiEnhancedSrc || croppedSrc || ''">
+    <input type="hidden" name="enhanced_photo_data" x-bind:value="croppedSrc || ''">
 
-    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs" :class="aiLimitHit ? 'ring-2 ring-amber-400/80 border-amber-300' : ''">
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
@@ -182,15 +151,9 @@
                 <p x-show="error" x-cloak role="alert" class="mt-3 text-sm text-red-700" x-text="error"></p>
             </div>
 
-            <div x-show="aiLoading" x-cloak class="rounded-xl border border-cvsu-green/25 bg-cvsu-green-50 p-3.5 text-xs font-medium text-cvsu-green-dark">
-                Applying automatic 1×1 studio polish (crop, lighting, contrast &amp; saturation)...
-            </div>
-
-            <div x-show="!aiLoading && aiNotice" x-cloak
-                 :class="aiLimitHit ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-cvsu-green/25 bg-cvsu-green-50 text-cvsu-green-dark'"
-                 class="rounded-xl border p-3.5 text-xs leading-relaxed" role="status">
-                <p class="font-semibold" x-text="aiLimitHit ? 'Local 1×1 studio polish applied' : 'AI studio polish applied'"></p>
-                <p class="mt-1" x-text="aiNotice"></p>
+            <div class="rounded-xl border border-gray-200 bg-gray-50 p-3.5 text-xs leading-relaxed text-gray-600">
+                <p class="font-semibold text-gray-800">Automatic 1×1 crop</p>
+                <p class="mt-1">Your upload is automatically cropped to a 1:1 square preview. If you still need a white polo or white background, use <span class="font-medium text-cvsu-green-dark">Copy prompt</span> + <span class="font-medium text-cvsu-green-dark">Open Gemini (Free)</span> above first.</p>
             </div>
         </div>
     </div>
@@ -207,10 +170,7 @@
         <figure x-show="croppedSrc">
             <figcaption class="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-gray-700">
                 <span>1:1 ID preview</span>
-                <span x-show="!aiLoading && aiEnhancedSrc" x-cloak
-                      :class="aiLimitHit ? 'bg-amber-100 text-amber-900' : 'bg-cvsu-green-50 text-cvsu-green-dark'"
-                      class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                      x-text="aiLimitHit ? 'Local 1×1 polish' : 'AI Studio Ready'"></span>
+                <span class="rounded-full bg-cvsu-green-50 px-2.5 py-0.5 text-[11px] font-semibold text-cvsu-green-dark">1:1 Ready</span>
             </figcaption>
             <div class="grid aspect-square place-items-center overflow-hidden rounded-xl border border-gray-200 bg-white">
                 <img :src="croppedSrc" alt="Square-cropped photo preview" class="h-full w-full object-contain">
