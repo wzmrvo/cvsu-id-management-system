@@ -30,12 +30,10 @@ class GeminiPhotoEnhancer implements PhotoEnhancer
         $apiKey = (string) config('services.gemini.key', '');
 
         if (! $enabled || $apiKey === '') {
-            return [
-                'ok' => false,
-                'limit_hit' => true,
-                'message' => 'Auto AI enhancement is currently unavailable. Please use the prompt below in your own Gemini / AI tool and upload the result.',
-                'data_url' => null,
-            ];
+            return $this->localStudioPolish(
+                $file,
+                'Applied free local 1x1 studio polish (crop, lighting & contrast). For white-polo AI editing, copy the prompt below into gemini.google.com and upload the result.'
+            );
         }
 
         $raw = file_get_contents($file->getRealPath());
@@ -43,7 +41,7 @@ class GeminiPhotoEnhancer implements PhotoEnhancer
             return ['ok' => false, 'limit_hit' => false, 'message' => 'Unable to read uploaded photo.', 'data_url' => null];
         }
 
-        $model = (string) config('services.gemini.model', 'gemini-2.0-flash-exp-image-generation');
+        $model = (string) config('services.gemini.model', 'gemini-2.5-flash-image');
         $prompt = trim((string) ($customPrompt ?: config('services.gemini.prompt')));
         $mime = $file->getMimeType() ?: 'image/jpeg';
 
@@ -61,30 +59,24 @@ class GeminiPhotoEnhancer implements PhotoEnhancer
                 ],
             );
         } catch (\Throwable) {
-            return [
-                'ok' => false,
-                'limit_hit' => true,
-                'message' => 'AI enhancement service is unreachable. Use the prompt below in your own Gemini / AI tool.',
-                'data_url' => null,
-            ];
+            return $this->localStudioPolish(
+                $file,
+                'Gemini AI service is unreachable. Applied free local 1x1 studio polish instead. For white-polo AI editing, copy the prompt below into gemini.google.com and upload the result.'
+            );
         }
 
         if ($response->status() === 429 || str_contains((string) $response->body(), 'RESOURCE_EXHAUSTED')) {
-            return [
-                'ok' => false,
-                'limit_hit' => true,
-                'message' => 'AI enhancement usage limit reached. Please use the prompt below in your own Gemini / AI tool and upload the enhanced photo.',
-                'data_url' => null,
-            ];
+            return $this->localStudioPolish(
+                $file,
+                'Gemini API usage limit reached. Applied free local 1x1 studio polish instead. For white-polo AI editing, copy the prompt below into gemini.google.com and upload the result.'
+            );
         }
 
         if (! $response->successful()) {
-            return [
-                'ok' => false,
-                'limit_hit' => true,
-                'message' => 'AI enhancement could not process this photo right now. Use the prompt below in your own AI tool.',
-                'data_url' => null,
-            ];
+            return $this->localStudioPolish(
+                $file,
+                'Gemini AI could not process this photo right now. Applied free local 1x1 studio polish instead. For white-polo AI editing, copy the prompt below into gemini.google.com and upload the result.'
+            );
         }
 
         $parts = $response->json('candidates.0.content.parts', []);
@@ -101,11 +93,100 @@ class GeminiPhotoEnhancer implements PhotoEnhancer
             }
         }
 
+        return $this->localStudioPolish(
+            $file,
+            'Gemini AI did not return an enhanced image. Applied free local 1x1 studio polish instead. For white-polo AI editing, copy the prompt below into gemini.google.com and upload the result.'
+        );
+    }
+
+    /**
+     * Apply free local GD 1x1 studio polish (center square crop, lighting/contrast balance, near-white border cleanup).
+     *
+     * @return array{ok: bool, limit_hit: bool, message: string, data_url: string|null}
+     */
+    private function localStudioPolish(UploadedFile $file, string $notice): array
+    {
+        $raw = file_get_contents($file->getRealPath());
+        if ($raw === false) {
+            return ['ok' => false, 'limit_hit' => true, 'message' => 'Unable to read uploaded photo.', 'data_url' => null];
+        }
+
+        $src = @imagecreatefromstring($raw);
+        if ($src === false) {
+            return [
+                'ok' => false,
+                'limit_hit' => true,
+                'message' => 'Unable to process uploaded photo. Please use the prompt below in your own Gemini / AI tool.',
+                'data_url' => null,
+            ];
+        }
+
+        $srcWidth = imagesx($src);
+        $srcHeight = imagesy($src);
+        $side = min($srcWidth, $srcHeight);
+        $srcX = (int) floor(($srcWidth - $side) / 2);
+        $srcY = (int) floor(($srcHeight - $side) / 2);
+
+        $targetSize = 600;
+        $dst = imagecreatetruecolor($targetSize, $targetSize);
+        if ($dst === false) {
+            imagedestroy($src);
+
+            return [
+                'ok' => false,
+                'limit_hit' => true,
+                'message' => 'Unable to initialize image canvas. Please use the prompt below in your own Gemini / AI tool.',
+                'data_url' => null,
+            ];
+        }
+
+        $white = imagecolorallocate($dst, 255, 255, 255);
+        imagefill($dst, 0, 0, $white);
+        imagecopyresampled($dst, $src, 0, 0, $srcX, $srcY, $targetSize, $targetSize, $side, $side);
+
+        imagefilter($dst, IMG_FILTER_BRIGHTNESS, 8);
+        imagefilter($dst, IMG_FILTER_CONTRAST, -6);
+
+        $borderMargin = (int) round($targetSize * 0.12);
+        for ($y = 0; $y < $targetSize; $y++) {
+            for ($x = 0; $x < $targetSize; $x++) {
+                $inOuterBorder = $x < $borderMargin || $x >= ($targetSize - $borderMargin) || $y < $borderMargin;
+                if (! $inOuterBorder) {
+                    continue;
+                }
+
+                $rgb = imagecolorat($dst, $x, $y);
+                $r = ($rgb >> 16) & 0xFF;
+                $g = ($rgb >> 8) & 0xFF;
+                $b = $rgb & 0xFF;
+
+                if ($r >= 215 && $g >= 215 && $b >= 215) {
+                    imagesetpixel($dst, $x, $y, $white);
+                }
+            }
+        }
+
+        ob_start();
+        imagepng($dst);
+        $pngBytes = ob_get_clean();
+
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        if ($pngBytes === false || $pngBytes === '') {
+            return [
+                'ok' => false,
+                'limit_hit' => true,
+                'message' => 'Unable to encode polished photo. Please use the prompt below in your own Gemini / AI tool.',
+                'data_url' => null,
+            ];
+        }
+
         return [
-            'ok' => false,
+            'ok' => true,
             'limit_hit' => true,
-            'message' => 'AI did not return an enhanced image. Use the prompt below in your own Gemini / AI tool.',
-            'data_url' => null,
+            'message' => $notice,
+            'data_url' => 'data:image/png;base64,'.base64_encode($pngBytes),
         ];
     }
 

@@ -37,6 +37,7 @@ use App\Services\VerificationService;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -359,8 +360,8 @@ class Phase5To9WorkflowTest extends TestCase
         $student = User::factory()->create();
         config(['services.gemini.photo_enhancement_enabled' => true, 'services.gemini.key' => 'fake-key']);
 
-        \Illuminate\Support\Facades\Http::fake([
-            'generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::sequence()
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
                 ->push(['error' => ['status' => 'RESOURCE_EXHAUSTED']], 429)
                 ->push([
                     'candidates' => [[
@@ -379,7 +380,7 @@ class Phase5To9WorkflowTest extends TestCase
         $this->actingAs($student)
             ->postJson('/student/photo-enhance', ['photo' => $this->makePngFile()])
             ->assertOk()
-            ->assertJson(['ok' => false, 'limit_hit' => true]);
+            ->assertJson(['ok' => true, 'limit_hit' => true]);
 
         $this->actingAs($student)
             ->postJson('/student/photo-enhance', ['photo' => $this->makePngFile()])
