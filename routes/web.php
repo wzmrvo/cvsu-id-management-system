@@ -3,6 +3,11 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Student\StudentApplicationController;
+use App\Http\Controllers\Student\StudentDashboardController;
+use App\Http\Controllers\Student\StudentDocumentController;
+use App\Http\Controllers\Student\StudentProfileController;
+use App\Http\Controllers\Student\StudentStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/sign-in');
@@ -25,13 +30,18 @@ Route::post('/sign-out', [AuthenticatedSessionController::class, 'destroy'])
 
 // Student Portal
 Route::prefix('student')->middleware(['auth', 'role:student'])->name('student.')->group(function (): void {
-    Route::view('/dashboard', 'student.dashboard')->name('dashboard');
-    Route::view('/application', 'student.application')->name('application');
-    Route::view('/submitted', 'student.submitted')->name('submitted');
-    Route::view('/status', 'student.status')->name('status');
+    Route::get('/dashboard', StudentDashboardController::class)->name('dashboard');
+    Route::get('/application', [StudentApplicationController::class, 'create'])->name('application');
+    Route::post('/application', [StudentApplicationController::class, 'store'])->name('application.store');
+    Route::get('/enrollment-lookup', [StudentApplicationController::class, 'lookup'])->middleware('throttle:30,1')->name('enrollment.lookup');
+    Route::get('/claiming-slots', [StudentApplicationController::class, 'slots'])->name('claiming.slots');
+    Route::get('/submitted', [StudentApplicationController::class, 'submitted'])->name('submitted');
+    Route::get('/status', [StudentStatusController::class, 'show'])->name('status');
+    Route::post('/application/{application}/resubmit', [StudentStatusController::class, 'resubmit'])->name('application.resubmit');
+    Route::get('/documents/{document}', StudentDocumentController::class)->name('documents.show');
     Route::view('/schedule', 'student.schedule')->name('schedule');
-    Route::view('/notifications', 'student.notifications')->name('notifications');
-    Route::view('/profile', 'student.profile')->name('profile');
+    Route::get('/notifications', [StudentProfileController::class, 'notifications'])->name('notifications');
+    Route::get('/profile', [StudentProfileController::class, 'show'])->name('profile');
 });
 
 // Registrar / ID Personnel Portal

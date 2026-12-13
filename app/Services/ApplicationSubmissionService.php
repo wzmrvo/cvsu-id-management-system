@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ApplicationStatus;
+use App\Enums\ApplicationType;
+use App\Enums\ClaimScheduleStatus;
+use App\Enums\DocumentType;
+use App\Models\Application;
+use App\Models\ClaimingSlot;
+use App\Models\ClaimSchedule;
+use App\Models\EnrollmentRecord;
+use App\Models\User;
+use DomainException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+
+class ApplicationSubmissionService
+{
+    public function __construct(
+        private readonly ApplicationStateMachine $stateMachine,
+        private readonly DocumentStore $documentStore,
+        private readonly PhotoQualityChecker $photoChecker,
+    ) {}
+
+    /**
+     * Create and submit a student ID application with a provisional claiming slot hold.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array{photo: UploadedFile, signature_file?: ?UploadedFile, signature_data?: ?string, affidavit?: ?UploadedFile, cor?: ?UploadedFile}  $files
+     */
+    public function submit(User $student, array $data, array $files): Application
+    {
+        $photoCheck = $this->photoChecker->inspect($files['photo']);
+        if (! $photoCheck['ok']) {
+            throw new DomainException(implode(' ', $photoCheck['errors']));
+        }
+
+        return DB::transaction(function () use ($student, $data, $files, $photoCheck): Application {
+            /** @var ClaimingSlot $slot */
+            $slot = ClaimingSlot::query()->whereKey((int) $data['claiming_slot_id'])->lockForUpdate()->firstOrFail();
+
+            $minDate = now()->addDays(2)->toDateString();
+            if ($slot->slot_date < $minDate) {
+                throw new DomainException('Selected claiming date violates the 1-day lead-time rule or is in the past.');
+            }
+
+            if (! $slot->is_open || $slot->booked_count >= $slot->capacity) {
+                throw new DomainException('Selected claiming slot is full or unavailable.');
+            }
+
+            $enrollment = EnrollmentRecord::query()
+                ->where('student_number', $data['student_number'])
+                ->first();
+
+            $type = ApplicationType::from($data['type']);
+
+            $application = Application::query()->create([
+                'user_id' => $student->id,
+                'student_number' => $data['student_number'],
+                'type' => $type,
+                'status' => ApplicationStatus::Draft,
+                'enrollment_record_id' => $enrollment?->id,
+                'cashier_or_number' => $type === ApplicationType::Replacement ? ($data['cashier_or_number'] ?? null) : null,
+                'last_name' => $data['last_name'],
+                'first_name' => $data['first_name'],
+                'middle_name' => $data['middle_name'] ?? null,
+                'program' => $data['program'],
+                'year_level' => $data['year_level'] ?? $enrollment?->year_level,
+                'sex' => $data['sex'],
+                'blood_type' => $data['blood_type'],
+                'province' => $data['province'],
+                'city_municipality' => $data['city_municipality'],
+                'barangay' => $data['barangay'],
+                'street_address' => $data['street_address'],
+                'guardian_name' => $data['guardian_name'],
+                'guardian_contact' => $data['guardian_contact'],
+            ]);
+
+            $this->documentStore->storeUpload($application, DocumentType::PhotoSubmitted, $files['photo'], $student);
+
+            if (! empty($files['signature_file'])) {
+                $this->documentStore->storeUpload($application, DocumentType::Signature, $files['signature_file'], $student);
+            } elseif (! empty($files['signature_data'])) {
+                $this->documentStore->storeDataUrl($application, DocumentType::Signature, $files['signature_data'], 'drawn-signature.png', $student);
+            }
+
+            if ($type === ApplicationType::Replacement && ! empty($files['affidavit'])) {
+                $this->documentStore->storeUpload($application, DocumentType::AffidavitOfLoss, $files['affidavit'], $student);
+            }
+
+            if (! empty($files['cor'])) {
+                $this->documentStore->storeUpload($application, DocumentType::CertificateOfRegistration, $files['cor'], $student);
+            }
+
+            $slot->increment('booked_count');
+
+            ClaimSchedule::query()->create([
+                'application_id' => $application->id,
+                'claiming_slot_id' => $slot->id,
+                'reference_no' => null,
+                'status' => ClaimScheduleStatus::ProvisionalHold,
+                'attempt_no' => 1,
+                'active_key' => $application->id,
+                'held_at' => now(),
+            ]);
+
+            return $this->stateMachine->transition($application, ApplicationStatus::Submitted, $student, [
+                'type' => $type->value,
+                'photo_warnings' => $photoCheck['warnings'],
+            ]);
+        });
+    }
+
+    /**
+     * Resubmit only the flagged items on an application in needs_correction status.
+     *
+     * @param  array{photo?: ?UploadedFile, signature_file?: ?UploadedFile, signature_data?: ?string, affidavit?: ?UploadedFile}  $files
+     */
+    public function resubmitCorrection(Application $application, User $student, array $files): Application
+    {
+        if ($application->status !== ApplicationStatus::NeedsCorrection) {
+            throw new DomainException('Application is not awaiting corrections.');
+        }
+
+        if (! empty($files['photo'])) {
+            $photoCheck = $this->photoChecker->inspect($files['photo']);
+            if (! $photoCheck['ok']) {
+                throw new DomainException(implode(' ', $photoCheck['errors']));
+            }
+        }
+
+        return DB::transaction(function () use ($application, $student, $files): Application {
+            if (! empty($files['photo'])) {
+                $this->documentStore->storeUpload($application, DocumentType::PhotoSubmitted, $files['photo'], $student);
+            }
+            if (! empty($files['signature_file'])) {
+                $this->documentStore->storeUpload($application, DocumentType::Signature, $files['signature_file'], $student);
+            } elseif (! empty($files['signature_data'])) {
+                $this->documentStore->storeDataUrl($application, DocumentType::Signature, $files['signature_data'], 'drawn-signature.png', $student);
+            }
+            if (! empty($files['affidavit'])) {
+                $this->documentStore->storeUpload($application, DocumentType::AffidavitOfLoss, $files['affidavit'], $student);
+            }
+
+            $application->increment('correction_round');
+
+            return $this->stateMachine->transition($application, ApplicationStatus::Submitted, $student, [
+                'correction_round' => $application->correction_round,
+            ]);
+        });
+    }
+}
