@@ -1,7 +1,7 @@
 {{-- Frontend-only photo preparation with technical checks and a fixed 1:1 preview. --}}
 @props(['name' => 'photo'])
 <div x-data="{
-        src: null, croppedSrc: null, aiEnhancedSrc: null, aiLoading: false, aiNotice: '', aiLimitHit: false, checks: [], ok: false, fileName: null, error: '', prompt: 'Enhance this photo; lessen contrast; lessen saturation; retain facial structure; white background; color correction; lighting correction; change to white polo.', copyMessage: '',
+        src: null, croppedSrc: null, aiEnhancedSrc: null, aiLoading: false, aiNotice: '', aiLimitHit: false, checks: [], ok: false, fileName: null, error: '', prompt: 'Enhance this photo; lessen contrast; lessen saturation; retain facial structure; white background; color correction; lighting correction; change to white polo; 1x1 aspect ratio.', copyMessage: '',
         async autoEnhance(file) {
             this.aiLoading = true;
             this.aiNotice = '';
@@ -125,7 +125,7 @@
         </ul>
     </div>
 
-    <input type="hidden" name="enhanced_photo_data" x-bind:value="aiEnhancedSrc || ''">
+    <input type="hidden" name="enhanced_photo_data" x-bind:value="aiEnhancedSrc || croppedSrc || ''">
 
     <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs" :class="aiLimitHit ? 'ring-2 ring-amber-400/80 border-amber-300' : ''">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

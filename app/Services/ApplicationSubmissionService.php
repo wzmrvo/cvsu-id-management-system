@@ -31,7 +31,10 @@ class ApplicationSubmissionService
      */
     public function submit(User $student, array $data, array $files): Application
     {
-        $photoCheck = $this->photoChecker->inspect($files['photo']);
+        $photoCheck = $this->photoChecker->inspect(
+            $files['photo'],
+            allowNonSquare: ! empty($files['enhanced_photo_data']),
+        );
         if (! $photoCheck['ok']) {
             throw new DomainException(implode(' ', $photoCheck['errors']));
         }
@@ -135,7 +138,10 @@ class ApplicationSubmissionService
         }
 
         if (! empty($files['photo'])) {
-            $photoCheck = $this->photoChecker->inspect($files['photo']);
+            $photoCheck = $this->photoChecker->inspect(
+                $files['photo'],
+                allowNonSquare: ! empty($files['enhanced_photo_data']),
+            );
             if (! $photoCheck['ok']) {
                 throw new DomainException(implode(' ', $photoCheck['errors']));
             }

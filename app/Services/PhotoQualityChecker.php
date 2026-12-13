@@ -17,14 +17,14 @@ class PhotoQualityChecker
      *
      * @return array{ok: bool, errors: list<string>, warnings: list<string>, width: int, height: int}
      */
-    public function inspect(UploadedFile $file): array
+    public function inspect(UploadedFile $file, bool $allowNonSquare = false): array
     {
         $errors = [];
         $warnings = [];
 
         $realMime = $file->getMimeType() ?: $file->getClientMimeType();
-        if (! in_array($realMime, ['image/jpeg', 'image/jpg'], true)) {
-            $errors[] = 'ID photo must be a JPG/JPEG image.';
+        if (! in_array($realMime, ['image/jpeg', 'image/jpg', 'image/png'], true)) {
+            $errors[] = 'ID photo must be a JPG or PNG image.';
         }
 
         if (($file->getSize() ?? 0) > self::MAX_BYTES) {
@@ -50,12 +50,13 @@ class PhotoQualityChecker
         }
 
         $maxSide = max($width, $height);
-        if ($maxSide > 0 && (abs($width - $height) / $maxSide) > self::ASPECT_TOLERANCE) {
+        if (! $allowNonSquare && $maxSide > 0 && (abs($width - $height) / $maxSide) > self::ASPECT_TOLERANCE) {
             $errors[] = 'ID photo must be square (1:1 aspect ratio).';
         }
 
-        if ($errors === [] && function_exists('imagecreatefromjpeg')) {
-            $img = @imagecreatefromjpeg($file->getRealPath());
+        if ($errors === [] && function_exists('imagecreatefromstring')) {
+            $raw = file_get_contents($file->getRealPath());
+            $img = $raw !== false ? @imagecreatefromstring($raw) : false;
             if ($img !== false) {
                 if (! $this->hasNearWhiteBorder($img, $width, $height)) {
                     $warnings[] = 'Photo border does not appear plain white; registrar may enhance or request replacement.';
