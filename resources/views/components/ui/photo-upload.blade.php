@@ -1,7 +1,35 @@
 {{-- Frontend-only photo preparation with technical checks and a fixed 1:1 preview. --}}
 @props(['name' => 'photo'])
 <div x-data="{
-        src: null, croppedSrc: null, checks: [], ok: false, fileName: null, error: '', prompt: window.photoPreparation.staffPrompt, copyMessage: '',
+        src: null, croppedSrc: null, aiEnhancedSrc: null, aiLoading: false, aiNotice: '', aiLimitHit: false, checks: [], ok: false, fileName: null, error: '', prompt: 'Enhance this photo; lessen contrast; lessen saturation; retain facial structure; white background; color correction; lighting correction; change to white polo.', copyMessage: '',
+        async autoEnhance(file) {
+            this.aiLoading = true;
+            this.aiNotice = '';
+            this.aiLimitHit = false;
+            this.aiEnhancedSrc = null;
+            try {
+                const form = new FormData();
+                form.append('photo', file);
+                const csrf = document.querySelector('meta[name=csrf-token]')?.content || '';
+                const res = await fetch('{{ route('student.photo.enhance') }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    body: form
+                });
+                const data = await res.json();
+                this.aiNotice = data.message || '';
+                this.aiLimitHit = !!data.limit_hit || !data.ok;
+                if (data.ok && data.data_url) {
+                    this.aiEnhancedSrc = data.data_url;
+                    this.croppedSrc = data.data_url;
+                    this.$dispatch('photo-change', { name: file.name, ok: this.ok, src: this.src, croppedSrc: data.data_url });
+                }
+            } catch (e) {
+                this.aiLimitHit = true;
+                this.aiNotice = 'AI auto-enhancement is currently unavailable. Please use the prompt below in your own Gemini / AI tool.';
+            }
+            this.aiLoading = false;
+        },
         async copyPrompt() {
             let copied = false;
             try {
@@ -72,6 +100,9 @@
                 this.checks.push({ label: '1:1 preview ready (' + window.photoPreparation.outputSize + ' x ' + window.photoPreparation.outputSize + ' px)', ok: true });
                 this.ok = this.checks.every(c => c.ok);
                 this.$dispatch('photo-change', { name: f.name, ok: this.ok, src: this.src, croppedSrc: this.croppedSrc });
+                if (this.ok) {
+                    this.autoEnhance(f);
+                }
             };
             img.onerror = () => {
                 this.error = 'The image could not be opened. Choose a valid JPG or PNG photo.';
@@ -91,11 +122,21 @@
         </ul>
     </div>
 
-    <div class="rounded-xl border border-cvsu-green/20 bg-white p-4">
+    <div x-show="aiLoading" x-cloak class="rounded-xl border border-cvsu-green/20 bg-cvsu-green-50 p-3 text-xs font-medium text-cvsu-green-dark">
+        Polishing your 1x1 photo automatically with AI...
+    </div>
+
+    <div x-show="aiNotice" x-cloak
+         :class="aiLimitHit ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-cvsu-green/25 bg-cvsu-green-50 text-cvsu-green-dark'"
+         class="rounded-xl border p-3.5 text-xs font-medium" role="status">
+        <p x-text="aiNotice"></p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-4" :class="aiLimitHit ? 'ring-2 ring-amber-400' : ''">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <p class="text-sm font-semibold text-cvsu-green-dark">AI Photo Prompt (for Gemini / Consistent 1x1 Output)</p>
-                <p class="text-xs text-gray-500">Use this exact prompt before uploading so your 1x1 photo has a clean white background, white polo, and balanced lighting while keeping your facial structure.</p>
+                <p class="text-sm font-semibold text-cvsu-green-dark">AI Photo Prompt (Auto-applied, or copy if limit reached)</p>
+                <p class="text-xs text-gray-500">When you upload a photo, the system automatically applies this prompt. If AI hits its usage limit, copy and use this prompt in your own Gemini / AI tool and upload the output.</p>
             </div>
             <button type="button" x-on:click="copyPrompt()" class="rounded-lg border border-cvsu-green bg-cvsu-green-50 px-3 py-1.5 text-xs font-semibold text-cvsu-green hover:bg-cvsu-green hover:text-white transition">Copy Gemini prompt</button>
         </div>

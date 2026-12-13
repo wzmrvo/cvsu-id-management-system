@@ -9,6 +9,7 @@ use App\Models\ClaimingSlot;
 use App\Models\Setting;
 use App\Services\ApplicationSubmissionService;
 use App\Services\EnrollmentLookupService;
+use App\Services\GeminiPhotoEnhancer;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -73,6 +74,15 @@ class StudentApplicationController extends Controller
             ]);
 
         return response()->json(['slots' => $slots]);
+    }
+
+    public function enhancePhoto(Request $request, GeminiPhotoEnhancer $enhancer): JsonResponse
+    {
+        $request->validate([
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        return response()->json($enhancer->enhanceUploadedFile($request->file('photo')));
     }
 
     public function store(StoreApplicationRequest $request): RedirectResponse
