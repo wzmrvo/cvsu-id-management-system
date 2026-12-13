@@ -1,0 +1,274 @@
+<?php
+
+namespace App\Http\Controllers\Registrar;
+
+use App\Enums\ApplicationStatus;
+use App\Enums\PrintJobDriver;
+use App\Enums\ReviewDecision;
+use App\Enums\SecondVerificationStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Application;
+use App\Models\ClaimingSlot;
+use App\Models\ClaimSchedule;
+use App\Models\PrintJob;
+use App\Services\ClaimingService;
+use App\Services\CsvEnrollmentImportService;
+use App\Services\GdPhotoEnhancer;
+use App\Services\Printing\PrintJobService;
+use App\Services\VerificationService;
+use DomainException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class RegistrarController extends Controller
+{
+    public function overview(): View
+    {
+        return view('registrar.overview', [
+            'pendingCount' => Application::query()->where('status', ApplicationStatus::Submitted->value)->count(),
+            'scheduledCount' => Application::query()->where('status', ApplicationStatus::Scheduled->value)->count(),
+            'claimedCount' => Application::query()->where('status', ApplicationStatus::Claimed->value)->count(),
+            'missedCount' => Application::query()->where('status', ApplicationStatus::Missed->value)->count(),
+            'recentQueue' => Application::query()
+                ->whereIn('status', [ApplicationStatus::Submitted->value, ApplicationStatus::NeedsCorrection->value])
+                ->with('activeSchedule.claimingSlot')
+                ->latest('submitted_at')
+                ->limit(10)
+                ->get(),
+        ]);
+    }
+
+    public function verification(Request $request): View
+    {
+        $query = Application::query()
+            ->whereIn('status', [ApplicationStatus::Submitted->value, ApplicationStatus::NeedsCorrection->value])
+            ->with(['activeSchedule.claimingSlot']);
+
+        if ($search = trim($request->string('q')->toString())) {
+            $query->where(function ($q) use ($search): void {
+                $q->where('student_number', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('first_name', 'like', "%{$search}%");
+            });
+        }
+
+        if ($type = $request->string('type')->toString()) {
+            $query->where('type', $type);
+        }
+
+        $applications = $query->orderBy('submitted_at')->paginate(20)->withQueryString();
+
+        return view('registrar.verification', ['applications' => $applications]);
+    }
+
+    public function review(Request $request): View
+    {
+        $application = null;
+        if ($publicId = $request->string('application')->toString()) {
+            $application = Application::query()
+                ->where('public_id', $publicId)
+                ->with(['documents', 'enrollmentRecord', 'activeSchedule.claimingSlot', 'reviews'])
+                ->first();
+        }
+
+        return view('registrar.review', ['application' => $application]);
+    }
+
+    public function decide(Request $request, Application $application, VerificationService $verificationService): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:approved,needs_correction,rejected'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
+            'checklist' => ['nullable', 'array'],
+        ]);
+
+        try {
+            $verificationService->decide(
+                application: $application,
+                reviewer: $request->user(),
+                decision: ReviewDecision::from($data['decision']),
+                remarks: $data['remarks'] ?? null,
+                checklist: $data['checklist'] ?? [],
+            );
+        } catch (DomainException $e) {
+            return back()->withErrors(['decision' => $e->getMessage()]);
+        }
+
+        return redirect()->route('registrar.verification')->with('status', 'Verification decision recorded.');
+    }
+
+    public function spotEdit(Request $request, Application $application, VerificationService $verificationService): RedirectResponse
+    {
+        $data = $request->validate([
+            'last_name' => ['sometimes', 'string', 'max:100'],
+            'first_name' => ['sometimes', 'string', 'max:100'],
+            'middle_name' => ['nullable', 'string', 'max:100'],
+            'program' => ['sometimes', 'string', 'max:180'],
+            'sex' => ['sometimes', 'in:Male,Female'],
+            'blood_type' => ['sometimes', 'string', 'max:16'],
+            'guardian_name' => ['sometimes', 'string', 'max:120'],
+            'guardian_contact' => ['sometimes', 'string', 'max:32'],
+        ]);
+
+        $verificationService->spotEdit($application, $request->user(), $data);
+
+        return back()->with('status', 'Student details updated on the spot.');
+    }
+
+    public function enhancePhoto(Request $request, Application $application, GdPhotoEnhancer $enhancer): RedirectResponse
+    {
+        $data = $request->validate([
+            'operations' => ['required', 'array'],
+            'instruction' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $source = $application->documents()->where('type', 'photo_submitted')->where('state', 'active')->firstOrFail();
+
+        try {
+            $enhancer->enhance($source, $data['operations'], $request->user(), $data['instruction'] ?? null);
+        } catch (DomainException $e) {
+            return back()->withErrors(['enhance' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Photo enhanced into a new derived version (original preserved).');
+    }
+
+    public function claiming(Request $request, ClaimingService $claimingService): View
+    {
+        $lookup = null;
+        if ($ref = $request->string('ref')->toString()) {
+            $lookup = $claimingService->lookupByReference($ref);
+        }
+
+        return view('registrar.claiming', ['lookup' => $lookup]);
+    }
+
+    public function claimingCalendar(): View
+    {
+        $slots = ClaimingSlot::query()->orderBy('slot_date')->orderBy('starts_at')->get();
+
+        return view('registrar.claiming-calendar', ['slots' => $slots]);
+    }
+
+    public function toggleSlot(Request $request, ClaimingSlot $slot): RedirectResponse
+    {
+        $data = $request->validate([
+            'is_open' => ['required', 'boolean'],
+            'blocked_reason' => ['nullable', 'string', 'max:180'],
+        ]);
+
+        $slot->update([
+            'is_open' => (bool) $data['is_open'],
+            'blocked_reason' => $data['is_open'] ? null : ($data['blocked_reason'] ?? 'Unavailable / Event'),
+        ]);
+
+        return back()->with('status', 'Claiming slot updated.');
+    }
+
+    public function verifySecond(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService): RedirectResponse
+    {
+        $data = $request->validate([
+            'photo_status' => ['required', 'in:photo_valid,photo_invalid'],
+            'info_check_passed' => ['required', 'boolean'],
+            'face_photo' => ['nullable', 'required_if:photo_status,photo_invalid', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        try {
+            $claimingService->recordSecondVerification(
+                schedule: $schedule,
+                staff: $request->user(),
+                photoStatus: SecondVerificationStatus::from($data['photo_status']),
+                infoCheckPassed: (bool) $data['info_check_passed'],
+                facePhoto: $request->file('face_photo'),
+            );
+        } catch (DomainException $e) {
+            return back()->withErrors(['second_verification' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Second verification recorded.');
+    }
+
+    public function captureDeskSignature(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService): RedirectResponse
+    {
+        $data = $request->validate([
+            'signature_data' => ['required', 'string'],
+        ]);
+
+        $claim = $schedule->application->claim;
+        if ($claim === null) {
+            return back()->withErrors(['signature' => 'Complete second verification first.']);
+        }
+
+        try {
+            $claimingService->captureSignature($claim, $request->user(), $data['signature_data']);
+        } catch (DomainException $e) {
+            return back()->withErrors(['signature' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Desk signature captured.');
+    }
+
+    public function createPrintJob(Request $request, Application $application, PrintJobService $printJobService): RedirectResponse
+    {
+        $data = $request->validate([
+            'driver' => ['nullable', 'in:browser,agent,pdf'],
+            'reprint_reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $printJobService->createJob(
+                application: $application,
+                staff: $request->user(),
+                driver: PrintJobDriver::from($data['driver'] ?? 'browser'),
+                reprintReason: $data['reprint_reason'] ?? null,
+            );
+        } catch (DomainException $e) {
+            return back()->withErrors(['print' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Print job created.');
+    }
+
+    public function markJobPrinted(Request $request, PrintJob $job, PrintJobService $printJobService): RedirectResponse
+    {
+        $printJobService->markPrinted($job, $request->user());
+
+        return back()->with('status', 'Print job marked as printed.');
+    }
+
+    public function markClaimed(Request $request, Application $application, ClaimingService $claimingService): RedirectResponse
+    {
+        $claim = $application->claim;
+        if ($claim === null) {
+            return back()->withErrors(['claim' => 'No claim record found.']);
+        }
+
+        try {
+            $claimingService->markClaimed($claim, $request->user());
+        } catch (DomainException $e) {
+            return back()->withErrors(['claim' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'ID marked as claimed.');
+    }
+
+    public function records(): View
+    {
+        $applications = Application::query()->latest('id')->paginate(25);
+
+        return view('registrar.records', ['applications' => $applications]);
+    }
+
+    public function importCsv(Request $request, CsvEnrollmentImportService $importer): RedirectResponse
+    {
+        $data = $request->validate([
+            'csv' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+            'dry_run' => ['nullable', 'boolean'],
+        ]);
+
+        $import = $importer->import($request->file('csv'), $request->user(), (bool) ($data['dry_run'] ?? false));
+
+        return back()->with('status', "CSV import {$import->status}: {$import->rows_ok} ok, {$import->rows_failed} failed.");
+    }
+}

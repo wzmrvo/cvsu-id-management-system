@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Registrar\RegistrarController;
 use App\Http\Controllers\Student\StudentApplicationController;
 use App\Http\Controllers\Student\StudentDashboardController;
 use App\Http\Controllers\Student\StudentDocumentController;
@@ -46,33 +48,52 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->name('student.')
 
 // Registrar / ID Personnel Portal
 Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('registrar.')->group(function (): void {
-    Route::view('/', 'registrar.overview')->name('overview');
-    Route::view('/verification', 'registrar.verification')->name('verification');
-    Route::view('/verification/review', 'registrar.review')->name('verification.review');
+    Route::get('/', [RegistrarController::class, 'overview'])->name('overview');
+    Route::get('/verification', [RegistrarController::class, 'verification'])->name('verification');
+    Route::get('/verification/review', [RegistrarController::class, 'review'])->name('verification.review');
+    Route::post('/verification/{application}/decide', [RegistrarController::class, 'decide'])->name('verification.decide');
+    Route::post('/verification/{application}/spot-edit', [RegistrarController::class, 'spotEdit'])->name('verification.spot-edit');
+    Route::post('/verification/{application}/enhance-photo', [RegistrarController::class, 'enhancePhoto'])->name('verification.enhance-photo');
     Route::view('/verification/approved', 'registrar.approved')->name('verification.approved');
     Route::view('/verification/correction', 'registrar.correction')->name('verification.correction');
     Route::view('/verification/correction-sent', 'registrar.correction-sent')->name('verification.correction-sent');
     Route::view('/verification/reject', 'registrar.reject')->name('verification.reject');
     Route::view('/verification/rejected', 'registrar.rejected')->name('verification.rejected');
-    Route::view('/claiming', 'registrar.claiming')->name('claiming');
-    Route::view('/claiming-calendar', 'registrar.claiming-calendar')->name('claiming-calendar');
+
+    Route::get('/claiming', [RegistrarController::class, 'claiming'])->middleware('throttle:60,1')->name('claiming');
+    Route::get('/claiming-calendar', [RegistrarController::class, 'claimingCalendar'])->name('claiming-calendar');
+    Route::post('/claiming-slots/{slot}/toggle', [RegistrarController::class, 'toggleSlot'])->name('claiming-slots.toggle');
+    Route::post('/claiming/{schedule}/verify', [RegistrarController::class, 'verifySecond'])->name('claiming.verify');
+    Route::post('/claiming/{schedule}/signature', [RegistrarController::class, 'captureDeskSignature'])->name('claiming.signature');
+    Route::post('/printing/{application}/jobs', [RegistrarController::class, 'createPrintJob'])->name('printing.create');
+    Route::post('/printing/jobs/{job}/printed', [RegistrarController::class, 'markJobPrinted'])->name('printing.printed');
+    Route::post('/claiming/{application}/claim', [RegistrarController::class, 'markClaimed'])->name('claiming.mark-claimed');
+
     Route::view('/claiming/student', 'registrar.claiming-student')->name('claiming.student');
     Route::view('/claiming/photo-needed', 'registrar.photo-needed')->name('claiming.photo-needed');
     Route::view('/claiming/ready', 'registrar.ready')->name('claiming.ready');
     Route::view('/claiming/ready-after-photo', 'registrar.ready-after-photo')->name('claiming.ready-after-photo');
     Route::view('/claiming/claimed', 'registrar.claimed')->name('claiming.claimed');
     Route::view('/no-shows', 'registrar.no-shows')->name('no-shows');
-    Route::view('/records', 'registrar.records')->name('records');
+
+    Route::get('/records', [RegistrarController::class, 'records'])->name('records');
+    Route::post('/records/import-csv', [RegistrarController::class, 'importCsv'])->name('records.import-csv');
 });
 
 // System Administrator Portal
 Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->group(function (): void {
-    Route::view('/', 'admin.dashboard')->name('dashboard');
-    Route::view('/users', 'admin.users')->name('users');
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::view('/users/new', 'admin.user-form', ['isNew' => true])->name('users.new');
+    Route::post('/users', [AdminController::class, 'storeStaff'])->name('users.store');
     Route::view('/users/edit', 'admin.user-form', ['isNew' => false])->name('users.edit');
+    Route::post('/users/{user}/approve-staff', [AdminController::class, 'approveStaff'])->name('users.approve-staff');
+    Route::post('/users/{user}/decline-staff', [AdminController::class, 'declineStaff'])->name('users.decline-staff');
+    Route::post('/users/{user}/deactivate-student', [AdminController::class, 'deactivateStudent'])->name('users.deactivate-student');
     Route::view('/roles', 'admin.roles')->name('roles');
-    Route::view('/reports', 'admin.reports')->name('reports');
-    Route::view('/activity', 'admin.activity')->name('activity');
-    Route::view('/settings', 'admin.settings')->name('settings');
+    Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
+    Route::get('/reports/export', [AdminController::class, 'exportCsv'])->name('reports.export');
+    Route::get('/activity', [AdminController::class, 'activity'])->name('activity');
+    Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+    Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
 });
