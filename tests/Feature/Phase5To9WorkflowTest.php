@@ -372,4 +372,41 @@ class Phase5To9WorkflowTest extends TestCase
             'state' => 'active',
         ]);
     }
+
+    public function test_switching_custom_slot_with_schedule_history_to_standard_mode_closes_instead_of_deleting(): void
+    {
+        $registrar = User::factory()->registrar()->create();
+        $slotDate = now()->addDays(5)->toDateString();
+
+        $customSlot = ClaimingSlot::factory()->create([
+            'slot_date' => $slotDate,
+            'starts_at' => '09:00:00',
+            'ends_at' => '11:00:00',
+            'label' => 'Special Morning',
+            'booked_count' => 0,
+            'is_open' => true,
+        ]);
+
+        $app = Application::factory()->create();
+        ClaimSchedule::create([
+            'application_id' => $app->id,
+            'claiming_slot_id' => $customSlot->id,
+            'status' => ClaimScheduleStatus::Released,
+            'active_key' => null,
+            'booked_at' => now(),
+        ]);
+
+        $this->actingAs($registrar)
+            ->post('/registrar/claiming-calendar/date', [
+                'slot_date' => $slotDate,
+                'mode' => 'all_day',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('claiming_slots', [
+            'id' => $customSlot->id,
+            'is_open' => false,
+            'blocked_reason' => 'Replaced by standard schedule',
+        ]);
+    }
 }

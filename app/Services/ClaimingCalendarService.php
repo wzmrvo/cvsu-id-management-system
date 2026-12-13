@@ -50,12 +50,12 @@ class ClaimingCalendarService
                     ->where('slot_date', $slotDate)
                     ->whereNotIn('starts_at', ['08:00:00', '13:00:00'])
                     ->where('booked_count', 0)
+                    ->whereDoesntHave('schedules')
                     ->delete();
 
                 ClaimingSlot::query()
                     ->where('slot_date', $slotDate)
                     ->whereNotIn('starts_at', ['08:00:00', '13:00:00'])
-                    ->where('booked_count', '>', 0)
                     ->update(['is_open' => false, 'blocked_reason' => 'Replaced by standard schedule']);
 
                 $amOpen = in_array($mode, ['all_day', 'am_only'], true);
