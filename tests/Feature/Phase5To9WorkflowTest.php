@@ -27,6 +27,7 @@ use App\Services\ClaimingService;
 use App\Services\ClaimingSlipPdfService;
 use App\Services\EnhancementPolicy;
 use App\Services\GdPhotoEnhancer;
+use App\Services\GeminiPhotoEnhancer;
 use App\Services\Printing\CardRenderer;
 use App\Services\Printing\FakePrintDriver;
 use App\Services\Printing\PrintDriver;
@@ -319,5 +320,37 @@ class Phase5To9WorkflowTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame(0, ClaimingSlot::query()->where('slot_date', $date)->where('is_open', true)->count());
+    }
+
+    public function test_student_can_reschedule_scheduled_appointment_anytime_and_gemini_is_disabled_by_default(): void
+    {
+        $student = User::factory()->create();
+        $oldSlot = ClaimingSlot::factory()->create(['slot_date' => now()->addDays(4)->toDateString(), 'booked_count' => 1]);
+        $newSlot = ClaimingSlot::factory()->create(['slot_date' => now()->addDays(6)->toDateString(), 'booked_count' => 0]);
+
+        $app = Application::factory()->create([
+            'user_id' => $student->id,
+            'status' => ApplicationStatus::Scheduled,
+        ]);
+        ClaimSchedule::factory()->create([
+            'application_id' => $app->id,
+            'claiming_slot_id' => $oldSlot->id,
+            'reference_no' => 'CVSU-261217-001',
+            'status' => ClaimScheduleStatus::Scheduled,
+            'active_key' => $app->id,
+        ]);
+
+        $this->actingAs($student)->post('/student/schedule/reschedule', [
+            'claiming_slot_id' => $newSlot->id,
+            'reason' => 'Family emergency',
+        ])->assertRedirect('/student/schedule');
+
+        $this->assertSame(0, $oldSlot->fresh()->booked_count);
+        $this->assertSame(1, $newSlot->fresh()->booked_count);
+        $this->assertSame(ClaimScheduleStatus::Scheduled, $app->fresh()->activeSchedule->status);
+
+        $doc = ApplicationDocument::factory()->create(['application_id' => $app->id]);
+        $this->expectException(DomainException::class);
+        app(GeminiPhotoEnhancer::class)->enhance($doc, ['brightness'], $student);
     }
 }

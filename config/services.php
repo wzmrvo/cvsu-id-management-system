@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'gemini' => [
+        'photo_enhancement_enabled' => (bool) env('GEMINI_PHOTO_ENHANCEMENT_ENABLED', false),
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_PHOTO_MODEL', 'gemini-2.0-flash-exp-image-generation'),
+        'prompt' => 'enhance this photo; lessen contrast; lessen saturation; retain facial structure; white background; color correction; lighting correction; change to white polo; change the size to 1x1',
+    ],
+
 ];

@@ -93,7 +93,7 @@ class BookingService
     }
 
     /**
-     * Reschedule a missed claiming appointment within the reschedule_limit (or via registrar override).
+     * Reschedule a scheduled or missed claiming appointment within the reschedule_limit (or via registrar override).
      */
     public function reschedule(
         Application $application,
@@ -101,9 +101,11 @@ class BookingService
         User $actor,
         bool $registrarOverride = false,
         ?string $overrideReason = null,
+        ?string $studentReason = null,
     ): ClaimSchedule {
-        if ($application->status !== ApplicationStatus::Missed && ! $registrarOverride) {
-            throw new DomainException('Only missed appointments can be rescheduled.');
+        $canRescheduleStatus = in_array($application->status, [ApplicationStatus::Missed, ApplicationStatus::Scheduled], true);
+        if (! $canRescheduleStatus && ! $registrarOverride) {
+            throw new DomainException('Only scheduled or missed appointments can be rescheduled.');
         }
 
         if ($registrarOverride && trim((string) $overrideReason) === '') {
@@ -118,7 +120,7 @@ class BookingService
             throw new DomainException('Reschedule limit reached.');
         }
 
-        return DB::transaction(function () use ($application, $newSlotId, $actor, $registrarOverride, $overrideReason, $priorCount): ClaimSchedule {
+        return DB::transaction(function () use ($application, $newSlotId, $actor, $registrarOverride, $overrideReason, $studentReason, $priorCount): ClaimSchedule {
             /** @var ClaimingSlot $newSlot */
             $newSlot = ClaimingSlot::query()->whereKey($newSlotId)->lockForUpdate()->firstOrFail();
 
@@ -138,11 +140,20 @@ class BookingService
                 ->first();
 
             if ($previous !== null) {
+                if ($previous->status === ClaimScheduleStatus::Scheduled) {
+                    $oldSlot = ClaimingSlot::query()->whereKey($previous->claiming_slot_id)->lockForUpdate()->first();
+                    if ($oldSlot !== null && $oldSlot->booked_count > 0) {
+                        $oldSlot->decrement('booked_count');
+                    }
+                }
+
                 $previous->update([
                     'status' => ClaimScheduleStatus::Revoked,
                     'active_key' => null,
                     'revoked_at' => now(),
-                    'revoked_reason' => $registrarOverride ? "Override: {$overrideReason}" : 'Rescheduled by student',
+                    'revoked_reason' => $registrarOverride
+                        ? "Override: {$overrideReason}"
+                        : ($studentReason ? "Rescheduled: {$studentReason}" : 'Rescheduled by student'),
                 ]);
             }
 
@@ -162,12 +173,19 @@ class BookingService
             $newSchedule = $this->assignUniqueReference($newSchedule);
             $newSchedule->save();
 
-            $this->stateMachine->transition($application, ApplicationStatus::Scheduled, $actor, [
-                'reference_no' => $newSchedule->reference_no,
-                'reschedule' => true,
-                'override' => $registrarOverride,
-                'override_reason' => $overrideReason,
-            ]);
+            if ($application->status !== ApplicationStatus::Scheduled) {
+                $this->stateMachine->transition($application, ApplicationStatus::Scheduled, $actor, [
+                    'reference_no' => $newSchedule->reference_no,
+                    'reschedule' => true,
+                    'override' => $registrarOverride,
+                    'override_reason' => $overrideReason,
+                ]);
+            } else {
+                $this->activityLogger->log('schedule.rescheduled', $actor, $application, [
+                    'reference_no' => $newSchedule->reference_no,
+                    'reason' => $studentReason,
+                ]);
+            }
 
             return $newSchedule;
         });

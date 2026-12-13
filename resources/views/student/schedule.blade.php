@@ -56,9 +56,9 @@
                             <x-ui.icon name="download" /> Download PDF slip
                         </x-ui.button>
                     @endif
-                    @if ($isMissed)
+                    @if ($isConfirmed || $isMissed)
                         <x-ui.button variant="outline" x-on:click="rescheduleOpen = true">
-                            <x-ui.icon name="rotate" /> Reschedule
+                            <x-ui.icon name="rotate" /> Request reschedule
                         </x-ui.button>
                     @endif
                 </div>
@@ -73,7 +73,7 @@
             </x-ui.card>
         </div>
 
-        @if ($isMissed)
+        @if ($isConfirmed || $isMissed)
             <div x-show="rescheduleOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">
                 <div class="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
                     <div class="flex items-center justify-between border-b border-gray-100 pb-3">
@@ -90,6 +90,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        <x-ui.field label="Reason for reschedule (optional)" name="reason" placeholder="e.g., Emergency, Class conflict, Illness" />
                         <div class="flex justify-end gap-2">
                             <x-ui.button type="button" variant="outline" x-on:click="rescheduleOpen = false">Cancel</x-ui.button>
                             <x-ui.button type="submit">Confirm reschedule</x-ui.button>

@@ -61,6 +61,7 @@ class StudentScheduleController extends Controller
     {
         $data = $request->validate([
             'claiming_slot_id' => ['required', 'integer', 'exists:claiming_slots,id'],
+            'reason' => ['nullable', 'string', 'max:255'],
         ]);
 
         $application = Application::query()
@@ -69,7 +70,12 @@ class StudentScheduleController extends Controller
             ->firstOrFail();
 
         try {
-            $bookingService->reschedule($application, (int) $data['claiming_slot_id'], $request->user());
+            $bookingService->reschedule(
+                application: $application,
+                newSlotId: (int) $data['claiming_slot_id'],
+                actor: $request->user(),
+                studentReason: $data['reason'] ?? null,
+            );
         } catch (DomainException $e) {
             return back()->withErrors(['reschedule' => $e->getMessage()]);
         }

@@ -91,13 +91,17 @@
         </ul>
     </div>
 
-    <details class="rounded-lg border border-gray-200 bg-white p-4">
-        <summary class="cursor-pointer text-sm font-medium text-cvsu-green">Optional prompt for an external photo editor</summary>
-        <p class="mt-3 text-sm text-gray-600">The portal does not run AI or send your photo to an editing service. External tools may change facial details; compare their result with your original before uploading.</p>
-        <p class="mt-3 rounded-md bg-gray-50 p-3 text-sm text-gray-700" x-text="prompt"></p>
-        <button type="button" x-on:click="copyPrompt()" class="mt-3 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-cvsu-green/40">Copy prompt</button>
-        <p x-show="copyMessage" x-cloak role="status" class="mt-2 text-xs text-cvsu-muted" x-text="copyMessage"></p>
-    </details>
+    <div class="rounded-xl border border-cvsu-green/20 bg-white p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <p class="text-sm font-semibold text-cvsu-green-dark">AI Photo Prompt (for Gemini / Consistent 1x1 Output)</p>
+                <p class="text-xs text-gray-500">Use this exact prompt before uploading so your 1x1 photo has a clean white background, white polo, and balanced lighting while keeping your facial structure.</p>
+            </div>
+            <button type="button" x-on:click="copyPrompt()" class="rounded-lg border border-cvsu-green bg-cvsu-green-50 px-3 py-1.5 text-xs font-semibold text-cvsu-green hover:bg-cvsu-green hover:text-white transition">Copy Gemini prompt</button>
+        </div>
+        <p class="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs text-gray-800 select-all" x-text="prompt"></p>
+        <p x-show="copyMessage" x-cloak role="status" class="mt-2 text-xs font-medium text-cvsu-green" x-text="copyMessage"></p>
+    </div>
 
     <div class="grid gap-4 sm:grid-cols-2">
         <div>
@@ -137,5 +141,4 @@
         </figure>
     </div>
 
-    <p class="text-xs text-gray-500">This frontend demo keeps previews in the current browser only; it does not upload or save photo files.</p>
 </div>
