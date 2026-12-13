@@ -24,11 +24,20 @@ class Phase4StudentApplicationTest extends TestCase
 
     private function makeSquareJpeg(int $size = 400): UploadedFile
     {
-        // Minimal valid JPEG (SOI + APP0 JFIF + SOF0 with exact $size x $size + EOI)
-        $sof0 = pack('CCnCnnCCCC', 0xFF, 0xC0, 11, 8, $size, $size, 1, 1, 0x11, 0);
-        $jpeg = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00".$sof0."\xFF\xD9";
         $tmp = tempnam(sys_get_temp_dir(), 'idphoto').'.jpg';
-        file_put_contents($tmp, $jpeg);
+
+        if (function_exists('imagejpeg')) {
+            $img = imagecreatetruecolor($size, $size);
+            $white = imagecolorallocate($img, 255, 255, 255);
+            imagefill($img, 0, 0, $white);
+            imagejpeg($img, $tmp, 90);
+            imagedestroy($img);
+        } else {
+            // Minimal valid JPEG (SOI + APP0 JFIF + SOF0 with exact $size x $size + EOI)
+            $sof0 = pack('CCnCnnCCCC', 0xFF, 0xC0, 11, 8, $size, $size, 1, 1, 0x11, 0);
+            $jpeg = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00".$sof0."\xFF\xD9";
+            file_put_contents($tmp, $jpeg);
+        }
 
         return new UploadedFile($tmp, 'photo.jpg', 'image/jpeg', null, true);
     }
