@@ -36,26 +36,6 @@
     </form>
 
     <div class="mt-6 max-w-5xl space-y-6">
-        <x-ui.card title="Gemini AI Photo Enhancement Status">
-            @php
-                $geminiEnabled = (bool) config('services.gemini.photo_enhancement_enabled', false);
-                $geminiHasKey = ! empty(config('services.gemini.key'));
-            @endphp
-            <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <div>
-                    <p class="font-medium text-cvsu-ink">
-                        Status:
-                        @if ($geminiEnabled && $geminiHasKey)
-                            <span class="text-cvsu-green font-semibold">Active (Model: {{ config('services.gemini.model') }})</span>
-                        @else
-                            <span class="text-amber-700 font-semibold">Disabled / Missing API Key (Fallback prompt active)</span>
-                        @endif
-                    </p>
-                    <p class="mt-1 text-xs text-gray-500">To enable automated Gemini 1x1 photo enhancement, set <code>GEMINI_PHOTO_ENHANCEMENT_ENABLED=true</code> and <code>GEMINI_API_KEY=...</code> in your server <code>.env</code> file.</p>
-                </div>
-            </div>
-        </x-ui.card>
-
         <x-ui.card title="Monthly Claiming Calendar &amp; Date Availability Editor">
             <x-ui.calendar-editor :slots="$slots" :action="route('admin.claiming-calendar.date')" />
         </x-ui.card>
