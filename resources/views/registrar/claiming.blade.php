@@ -24,12 +24,14 @@
     </x-ui.card>
 
     @if ($lookup)
-        <x-ui.card title="Lookup result">
+        <x-ui.card title="Lookup result" class="mb-6">
             <x-ui.alert :variant="$lookup['valid'] ? 'info' : 'danger'" class="mb-4">{{ $lookup['message'] }}</x-ui.alert>
             @if ($lookup['schedule'])
                 @php
                     $sched = $lookup['schedule'];
                     $app = $sched->application;
+                    $claim = $app->claim;
+                    $latestJob = $app->printJobs()->latest('id')->first();
                 @endphp
                 <dl class="grid gap-3 text-sm sm:grid-cols-3">
                     <div><dt class="text-xs text-gray-500">Student</dt><dd class="font-semibold">{{ $app->first_name }} {{ $app->last_name }}</dd></div>
@@ -38,6 +40,92 @@
                     <div><dt class="text-xs text-gray-500">Slot</dt><dd>{{ $sched->claimingSlot->slot_date }} · {{ $sched->claimingSlot->label }}</dd></div>
                     <div><dt class="text-xs text-gray-500">Application Status</dt><dd class="font-medium">{{ ucfirst($app->status->value) }}</dd></div>
                 </dl>
+
+                @if ($lookup['valid'])
+                    <div class="mt-6 grid gap-4 border-t border-gray-100 pt-6 lg:grid-cols-2">
+                        {{-- Step 1: Second Verification --}}
+                        <div class="rounded-xl border border-gray-200 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">1. Second Verification</p>
+                            @if ($claim && $claim->info_check_passed)
+                                <p class="mt-2 text-sm font-medium text-cvsu-green">Completed ({{ $claim->second_verification->value }})</p>
+                            @else
+                                <form method="POST" action="{{ route('registrar.claiming.verify', $sched) }}" enctype="multipart/form-data" class="mt-3 space-y-3">
+                                    @csrf
+                                    <input type="hidden" name="info_check_passed" value="1">
+                                    <select name="photo_status" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                                        <option value="photo_valid">Submitted Photo Valid</option>
+                                        <option value="photo_invalid">Photo Invalid (Upload Face-to-Face)</option>
+                                    </select>
+                                    <input type="file" name="face_photo" accept="image/jpeg,image/png" class="block w-full text-xs text-gray-600">
+                                    <x-ui.button type="submit" size="sm">Confirm 2nd verification</x-ui.button>
+                                </form>
+                            @endif
+                        </div>
+
+                        {{-- Step 2: Desk Signature --}}
+                        <div class="rounded-xl border border-gray-200 p-4" x-data="{ sigData: '' }">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">2. Desk Signature</p>
+                            @if ($claim && $claim->signature_document_id)
+                                <p class="mt-2 text-sm font-medium text-cvsu-green">Signature captured ({{ $claim->signature_attempts }} attempt(s))</p>
+                            @elseif ($claim)
+                                <div class="mt-2" x-on:signature-change="sigData = ($event.detail && $event.detail.ok) ? $event.detail.src : ''">
+                                    <canvas x-ref="deskPad" width="400" height="120" class="h-28 w-full rounded-lg border border-dashed border-gray-300 bg-white"
+                                        x-data="{ d: false }"
+                                        x-on:mousedown="d = true; $el.getContext('2d').beginPath(); $el.getContext('2d').moveTo($event.offsetX, $event.offsetY)"
+                                        x-on:mousemove="if(d){ const c=$el.getContext('2d'); c.lineWidth=2; c.lineTo($event.offsetX, $event.offsetY); c.stroke(); }"
+                                        x-on:mouseup="d = false; sigData = $el.toDataURL('image/png')"></canvas>
+                                </div>
+                                <form method="POST" action="{{ route('registrar.claiming.signature', $sched) }}" class="mt-2">
+                                    @csrf
+                                    <input type="hidden" name="signature_data" x-bind:value="sigData">
+                                    <x-ui.button type="submit" size="sm" x-bind:disabled="!sigData">Save desk signature</x-ui.button>
+                                </form>
+                            @else
+                                <p class="mt-2 text-xs text-gray-500">Complete step 1 first.</p>
+                            @endif
+                        </div>
+
+                        {{-- Step 3: Print Card (CR80 PDF / HID FARGO HDP6600) --}}
+                        <div class="rounded-xl border border-gray-200 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">3. Print CR80 ID Card</p>
+                            @if ($claim && $claim->signature_document_id)
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    <form method="POST" action="{{ route('registrar.printing.create', $app) }}">
+                                        @csrf
+                                        <input type="hidden" name="driver" value="browser">
+                                        <x-ui.button type="submit" size="sm" variant="outline">Generate CR80 Print PDF</x-ui.button>
+                                    </form>
+                                    @if ($latestJob)
+                                        <x-ui.button size="sm" href="{{ route('registrar.printing.pdf', $latestJob) }}" target="_blank">Open Print PDF</x-ui.button>
+                                        @if ($latestJob->status->value !== 'printed')
+                                            <form method="POST" action="{{ route('registrar.printing.printed', $latestJob) }}">
+                                                @csrf
+                                                <x-ui.button type="submit" size="sm" variant="gold">Mark Printed OK</x-ui.button>
+                                            </form>
+                                        @else
+                                            <span class="inline-flex items-center rounded-full bg-cvsu-green-50 px-2.5 py-1 text-xs font-semibold text-cvsu-green">Printed</span>
+                                        @endif
+                                    @endif
+                                </div>
+                            @else
+                                <p class="mt-2 text-xs text-gray-500">Complete step 2 first.</p>
+                            @endif
+                        </div>
+
+                        {{-- Step 4: Mark as Claimed --}}
+                        <div class="rounded-xl border border-gray-200 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">4. Release &amp; Mark Claimed</p>
+                            @if ($latestJob && $latestJob->status->value === 'printed')
+                                <form method="POST" action="{{ route('registrar.claiming.mark-claimed', $app) }}" class="mt-3">
+                                    @csrf
+                                    <x-ui.button type="submit" size="sm">Mark as Claimed</x-ui.button>
+                                </form>
+                            @else
+                                <p class="mt-2 text-xs text-gray-500">Available after print job reaches Printed status.</p>
+                            @endif
+                        </div>
+                    </div>
+                @endif
             @endif
         </x-ui.card>
     @else
