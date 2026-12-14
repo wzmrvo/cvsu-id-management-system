@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\EnrollmentRecord;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -51,14 +52,22 @@ class MobileCompatibilityTest extends TestCase
 
     public function test_student_number_normalizes_spaces_and_dashes_on_registration(): void
     {
+        EnrollmentRecord::factory()->create([
+            'student_number' => '202400059',
+            'first_name' => 'Test',
+            'last_name' => 'Student',
+        ]);
+
         $response = $this->post('/create-account', [
             'account_type' => 'student',
             'student_number' => '2024 000-59',
+            'student_type_code' => 'regular',
             'name' => 'Test Student',
             'email' => 'test.normalize@cvsu.edu.ph',
             'password' => 'StrongPass123!',
             'password_confirmation' => 'StrongPass123!',
             'agreed' => '1',
+            'identity_declaration' => '1',
         ]);
 
         $response->assertRedirect('/student/dashboard');

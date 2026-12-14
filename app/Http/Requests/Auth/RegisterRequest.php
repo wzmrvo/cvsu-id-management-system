@@ -31,7 +31,9 @@ class RegisterRequest extends FormRequest
 
         return [
             'account_type' => ['required', 'in:student,staff'],
-            'student_number' => ['nullable', 'required_if:account_type,student', 'string', 'max:32', 'unique:users,student_number'],
+            'student_number' => ['nullable', 'required_if:account_type,student', 'string', 'max:32'],
+            'student_type_code' => ['nullable', 'required_if:account_type,student', 'string', 'max:64'],
+            'irregular_reason_code' => ['nullable', 'exclude_unless:account_type,student', 'required_if:student_type_code,irregular', 'string', 'max:64'],
             'employee_id' => ['nullable', 'required_if:account_type,staff', 'string', 'max:32', 'unique:users,employee_id'],
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -49,6 +51,7 @@ class RegisterRequest extends FormRequest
             ],
             'password' => ['required', 'confirmed', Password::min(8)],
             'agreed' => ['accepted'],
+            'identity_declaration' => ['exclude_unless:account_type,student', 'accepted'],
             'consents.acceptable_use' => ['exclude_unless:account_type,staff', 'required_if:account_type,staff', 'accepted'],
             'consents.email_notifications' => ['nullable', 'boolean'],
             'consent_documents' => ['nullable', 'array'],

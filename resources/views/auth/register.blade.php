@@ -2,6 +2,7 @@
 <div x-data="{
         accountSelected: {{ $errors->any() || old('account_type') ? 'true' : 'false' }},
         accountType: '{{ old('account_type', 'student') }}',
+        studentTypeCode: '{{ old('student_type_code', 'new_freshman') }}',
         selectRole(type) {
             this.accountType = type;
             this.accountSelected = true;
@@ -92,8 +93,30 @@
                 @csrf
                 <input type="hidden" name="account_type" x-bind:value="accountType">
 
-                <div x-show="accountType === 'student'">
+                <div x-show="accountType === 'student'" class="space-y-4">
                     <x-ui.field label="Student number *" name="student_number" value="{{ old('student_number') }}" placeholder="Enter your student number" hint="Digits only, no dashes or spaces." inputmode="numeric" autocomplete="off" />
+
+                    <div>
+                        <label for="student_type_code" class="mb-1.5 block text-sm font-medium text-gray-700">Student classification *</label>
+                        <select id="student_type_code" name="student_type_code" x-model="studentTypeCode"
+                            class="block min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25 sm:text-sm">
+                            @foreach ($studentTypes ?? collect() as $opt)
+                                <option value="{{ $opt->code }}" @selected(old('student_type_code', 'new_freshman') === $opt->code)>{{ $opt->label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Subject to Registrar verification (owner's reading, to be confirmed by the registrar).</p>
+                    </div>
+
+                    <div x-show="studentTypeCode === 'irregular'" x-cloak>
+                        <label for="irregular_reason_code" class="mb-1.5 block text-sm font-medium text-gray-700">Irregular reason *</label>
+                        <select id="irregular_reason_code" name="irregular_reason_code"
+                            class="block min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25 sm:text-sm">
+                            <option value="">Select reason...</option>
+                            @foreach ($irregularReasons ?? collect() as $reason)
+                                <option value="{{ $reason->code }}" @selected(old('irregular_reason_code') === $reason->code)>{{ $reason->label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
                 <div x-show="accountType === 'staff'" x-cloak>
                     <x-ui.field label="Employee / Staff ID *" name="employee_id" value="{{ old('employee_id') }}" placeholder="Enter your employee or staff ID" hint="Issued by CvSU Human Resources / Registrar." autocomplete="off" />
@@ -105,6 +128,13 @@
                 <x-ui.field label="Confirm password *" name="password_confirmation" type="password" autocomplete="new-password" required />
 
                 <x-legal.consent-checkbox purpose="account_registration" name="agreed" :required="true" />
+
+                <div x-show="accountType === 'student'">
+                    <label class="flex items-start gap-2.5 rounded-lg border border-gray-200 bg-gray-50/70 p-3 text-xs text-gray-700">
+                        <input type="checkbox" name="identity_declaration" value="1" @checked(old('identity_declaration')) class="mt-0.5 h-4 w-4 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green">
+                        <span>{{ $declarationText ?? \App\Enums\ConsentPurpose::IdentityDeclaration->checkboxText() }} *</span>
+                    </label>
+                </div>
 
                 <div x-show="accountType === 'staff'" x-cloak>
                     <x-legal.consent-checkbox purpose="acceptable_use" :required="false" />

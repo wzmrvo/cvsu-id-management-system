@@ -13,6 +13,22 @@
                 <div><dt class="text-xs text-gray-500">Student number</dt><dd class="font-mono font-medium">{{ $user->student_number ?? '—' }}</dd></div>
                 <div><dt class="text-xs text-gray-500">CvSU email address</dt><dd class="font-medium">{{ $user->email }}</dd></div>
                 <div><dt class="text-xs text-gray-500">Account status</dt><dd class="font-medium text-cvsu-green">{{ $user->is_active ? 'Active' : 'Inactive' }}</dd></div>
+                @php
+                    $accountSetting = $user->student_number
+                        ? \App\Models\StudentAccountSetting::query()->where('student_number', $user->student_number)->first()
+                        : null;
+                    $typeLabel = $accountSetting?->student_type_code
+                        ? (\App\Models\StudentTypeOption::query()->where('group', 'student_type')->where('code', $accountSetting->student_type_code)->value('label') ?? $accountSetting->student_type_code)
+                        : '—';
+                @endphp
+                <div><dt class="text-xs text-gray-500">Student classification</dt><dd class="font-medium">{{ $typeLabel }}</dd></div>
+                <div>
+                    <dt class="text-xs text-gray-500">Expected graduation year</dt>
+                    <dd class="font-medium">
+                        {{ $accountSetting?->expected_graduation_year ?? 'TBD' }}
+                        <a href="{{ route('student.messages.create', ['category' => 'account']) }}" class="ml-2 text-xs font-semibold text-cvsu-green hover:underline">Ask the ID Office to change</a>
+                    </dd>
+                </div>
             </dl>
         </x-ui.card>
 

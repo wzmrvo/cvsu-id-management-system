@@ -71,12 +71,14 @@ class Phase3AuthAndRolesTest extends TestCase
     {
         $this->post('/create-account', [
             'account_type' => 'student',
-            'student_number' => '2026-0001',
+            'student_number' => '20260001',
+            'student_type_code' => 'new_freshman',
             'name' => 'Outside User',
             'email' => 'user@gmail.com',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'agreed' => '1',
+            'identity_declaration' => '1',
         ])->assertSessionHasErrors('email');
 
         $this->post('/create-account', [

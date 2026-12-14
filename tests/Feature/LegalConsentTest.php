@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use App\Models\Application;
 use App\Models\ClaimingSlot;
 use App\Models\DataSubjectRequest;
+use App\Models\EnrollmentRecord;
 use App\Models\LegalDocument;
 use App\Models\Setting;
 use App\Models\User;
@@ -55,9 +56,16 @@ class LegalConsentTest extends TestCase
 
     public function test_registration_requires_consent_and_records_document_version(): void
     {
+        EnrollmentRecord::factory()->create([
+            'student_number' => '20268802',
+            'first_name' => 'Valid',
+            'last_name' => 'Student',
+        ]);
+
         $this->post('/create-account', [
             'account_type' => 'student',
             'student_number' => '2026-8801',
+            'student_type_code' => 'new_freshman',
             'name' => 'No Consent Student',
             'email' => 'noconsent@cvsu.edu.ph',
             'password' => 'Password123!',
@@ -69,11 +77,13 @@ class LegalConsentTest extends TestCase
         $this->post('/create-account', [
             'account_type' => 'student',
             'student_number' => '2026-8802',
+            'student_type_code' => 'new_freshman',
             'name' => 'Valid Student',
             'email' => 'valid.student@cvsu.edu.ph',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'agreed' => '1',
+            'identity_declaration' => '1',
         ])->assertRedirect('/student/dashboard');
 
         $user = User::query()->where('email', 'valid.student@cvsu.edu.ph')->firstOrFail();
