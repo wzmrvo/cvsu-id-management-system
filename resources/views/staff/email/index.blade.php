@@ -49,8 +49,11 @@
                         loading: false,
                         selectedId: '{{ old('recipient_public_id', '') }}',
                         selectedLabel: '',
+                        selectedEmail: '',
+                        typedEmail: @js(old('typed_email', '')),
                         subject: @js(old('subject', '')),
                         body: @js(old('body', '')),
+                        gmailError: '',
                         async fetchUsers() {
                             this.loading = true;
                             try {
@@ -66,11 +69,27 @@
                         selectUser(user) {
                             this.selectedId = user.public_id;
                             this.selectedLabel = user.name + ' (' + user.email + ' · ' + user.role + ')';
+                            this.selectedEmail = user.email;
+                            this.gmailError = '';
                             this.results = [];
                         },
                         clearUser() {
                             this.selectedId = '';
                             this.selectedLabel = '';
+                            this.selectedEmail = '';
+                        },
+                        openInGmail() {
+                            const to = (this.selectedEmail || this.typedEmail || '').trim();
+                            if (!to) {
+                                this.gmailError = 'Please select a recipient or enter an email address first.';
+                                return;
+                            }
+                            this.gmailError = '';
+                            const url = 'https://mail.google.com/mail/?view=cm&fs=1'
+                                + '&to=' + encodeURIComponent(to)
+                                + '&su=' + encodeURIComponent(this.subject || '')
+                                + '&body=' + encodeURIComponent(this.body || '');
+                            window.open(url, '_blank', 'noopener,noreferrer');
                         },
                         applyPreset(sub, msg) {
                             this.subject = sub;
@@ -125,7 +144,7 @@
                                     id="typed_email"
                                     name="typed_email"
                                     type="email"
-                                    value="{{ old('typed_email') }}"
+                                    x-model="typedEmail"
                                     placeholder="name@cvsu.edu.ph"
                                     class="mt-1 w-full rounded-xl border border-cvsu-line px-3.5 py-2 text-sm focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/15"
                                 >
@@ -179,15 +198,26 @@
                         ></textarea>
                     </div>
 
-                    <div class="flex items-center justify-between gap-4 border-t border-cvsu-line pt-4">
+                    <p x-show="gmailError !== ''" x-text="gmailError" class="text-xs font-medium text-red-700"></p>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-cvsu-line pt-4">
                         <label class="inline-flex items-center gap-2 text-sm text-cvsu-ink">
                             <input type="checkbox" name="include_sign_in_button" value="1" checked class="h-4 w-4 rounded border-cvsu-line text-cvsu-green focus:ring-cvsu-green">
                             Include "Open CvSU ID Portal" button
                         </label>
 
-                        <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-cvsu-green px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-cvsu-green-dark">
-                            Send formal email
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                @click="openInGmail()"
+                                class="inline-flex items-center gap-2 rounded-xl border border-cvsu-green bg-white px-4 py-2.5 text-sm font-medium text-cvsu-green hover:bg-emerald-50"
+                            >
+                                Open in Gmail ↗
+                            </button>
+                            <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-cvsu-green px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-cvsu-green-dark">
+                                Send via portal SMTP
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
