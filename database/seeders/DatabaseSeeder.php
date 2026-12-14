@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             SettingsSeeder::class,
             LegalDocumentSeeder::class,
+            MessagingSettingsSeeder::class,
             InitialAdminSeeder::class,
             CardTemplateSeeder::class,
         ]);
