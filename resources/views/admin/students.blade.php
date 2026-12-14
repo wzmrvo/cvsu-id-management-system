@@ -55,7 +55,10 @@
     @else
         <div class="space-y-4">
             @foreach ($students as $student)
-                @php $rec = $recordsByNumber->get($student->student_number); @endphp
+                @php
+                    $rec = $recordsByNumber->get($student->student_number);
+                    $latestApp = ($applicationsByNumber ?? collect())->get($student->student_number);
+                @endphp
                 <x-ui.card :title="($student->user?->name ?? trim(($rec?->first_name ?? '').' '.($rec?->last_name ?? ''))) ?: $student->student_number">
                     <x-slot:actions>
                         <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $student->academic_status->blocksIdIssuance() ? 'bg-red-100 text-red-800' : 'bg-cvsu-green-50 text-cvsu-green-dark' }}">
@@ -68,9 +71,13 @@
 
                     <dl class="mb-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                         <div><dt class="text-xs text-gray-500">Student number</dt><dd class="font-mono font-medium">{{ $student->student_number }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">CvSU email</dt><dd class="break-all font-medium">{{ $student->user?->email ?? $rec?->email ?? '—' }}</dd></div>
                         <div><dt class="text-xs text-gray-500">Program</dt><dd class="font-medium">{{ $rec?->program ?? '—' }}</dd></div>
                         <div><dt class="text-xs text-gray-500">Expected graduation</dt><dd class="font-medium">{{ $student->expected_graduation_year ?? 'TBD' }} ({{ $student->expected_graduation_source }})</dd></div>
                         <div><dt class="text-xs text-gray-500">Portal account</dt><dd class="font-medium">{{ $student->user ? ($student->user->is_active ? 'Active' : 'Deactivated') : 'No portal account' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Last sign-in</dt><dd class="font-medium">{{ $student->user?->last_login_at?->format('M j, Y · g:i A') ?? 'Never' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Registered</dt><dd class="font-medium">{{ $student->user?->created_at?->format('M j, Y') ?? '—' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">ID application</dt><dd class="font-medium">{{ $latestApp ? ucfirst(str_replace('_', ' ', $latestApp->status->value)) : 'None yet' }}</dd></div>
                     </dl>
 
                     <form method="POST" action="{{ route($prefix.'.students.update', $student) }}" class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">

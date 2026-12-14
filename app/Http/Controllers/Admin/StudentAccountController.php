@@ -77,10 +77,18 @@ class StudentAccountController extends Controller
             ->get()
             ->keyBy('student_number');
 
+        $applicationsByNumber = Application::query()
+            ->whereIn('student_number', $numbers)
+            ->latest('id')
+            ->get()
+            ->unique('student_number')
+            ->keyBy('student_number');
+
         return view('admin.students', [
             'role' => $role,
             'students' => $students,
             'recordsByNumber' => $recordsByNumber,
+            'applicationsByNumber' => $applicationsByNumber,
             'studentTypes' => StudentTypeOption::query()->where('group', 'student_type')->orderBy('sort_order')->get(),
             'irregularReasons' => StudentTypeOption::query()->where('group', 'irregular_reason')->orderBy('sort_order')->get(),
             'freshness' => $this->importService->freshnessInfo(),
