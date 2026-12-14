@@ -35,7 +35,6 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/privacy/reconsent', [LegalController::class, 'storeReconsent'])->name('legal.reconsent.store');
     Route::post('/privacy/requests', [PrivacyRequestController::class, 'store'])->name('privacy.requests.store');
     Route::post('/privacy/consents/withdraw', [PrivacyRequestController::class, 'withdrawConsent'])->name('privacy.consents.withdraw');
-    Route::get('/privacy/download-my-data', [PrivacyRequestController::class, 'downloadMyData'])->name('privacy.download-my-data');
 });
 
 Route::post('/academic-year', AcademicYearController::class)

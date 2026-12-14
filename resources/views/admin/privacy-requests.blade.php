@@ -1,5 +1,5 @@
 <x-layouts.portal role="admin" active="privacy_requests" title="Privacy requests">
-    <x-ui.page-header title="Data Subject Requests" subtitle="Review student access, correction, portability, and erasure/blocking requests under RA 10173." :crumbs="[['System administration', route('admin.dashboard')], ['Privacy requests', null]]" />
+    <x-ui.page-header title="Data Subject Requests" subtitle="Review student access, correction, and erasure/blocking requests under RA 10173." :crumbs="[['System administration', route('admin.dashboard')], ['Privacy requests', null]]" />
 
     @if (session('status'))
         <x-ui.alert variant="success" class="mb-6">{{ session('status') }}</x-ui.alert>

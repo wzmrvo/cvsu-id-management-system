@@ -3,7 +3,7 @@
         <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs sm:p-8">
             <h1 class="text-2xl font-bold text-cvsu-ink">Your Data Privacy Rights</h1>
             <p class="mt-2 text-sm text-gray-600">
-                Under Republic Act No. 10173 (Data Privacy Act of 2012), you may request access to, correction of, portability of, or erasure/blocking of your personal data.
+                Under Republic Act No. 10173 (Data Privacy Act of 2012), you may submit an access request (view a copy of your data), or request correction, erasure/blocking, or raise an objection or complaint.
                 Note that records required for university identity issuance, audit logging, and legal duties may be retained per university policy.
             </p>
 
@@ -21,6 +21,7 @@
                         <label for="dsr_type" class="mb-1.5 block text-sm font-medium text-gray-700">Request type *</label>
                         <select id="dsr_type" name="type" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
                             @foreach (\App\Enums\DataSubjectRequestType::cases() as $case)
+                                @continue($case === \App\Enums\DataSubjectRequestType::Portability)
                                 <option value="{{ $case->value }}">{{ $case->label() }}</option>
                             @endforeach
                         </select>

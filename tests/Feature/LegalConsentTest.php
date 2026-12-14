@@ -225,11 +225,12 @@ class LegalConsentTest extends TestCase
 
         $this->assertDatabaseHas('activity_logs', ['action' => 'dsr.decided']);
 
-        $download = $this->actingAs($studentA)->get('/privacy/download-my-data');
-        $download->assertOk();
-        $content = $download->streamedContent();
-        $this->assertStringContainsString('AlphaOnly', $content);
-        $this->assertStringNotContainsString('SecretBeta', $content);
+        $this->actingAs($studentA)->get('/privacy/download-my-data')->assertNotFound();
+
+        $profile = $this->actingAs($studentA)->get('/student/profile');
+        $profile->assertOk();
+        $profile->assertSee('Privacy request');
+        $profile->assertDontSee('Download my data (JSON)');
     }
 
     public function test_purge_expired_refuses_placeholder_retention_and_runs_when_confirmed(): void

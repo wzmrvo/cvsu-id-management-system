@@ -37,7 +37,8 @@ class LegalDocumentSeeder extends Seeder
         $documents = [
             [
                 'type' => LegalDocumentType::PrivacyPolicy,
-                'version' => '1.0.0',
+                'version' => '1.1.0',
+                'is_material' => true,
                 'title' => 'Privacy Policy — CvSU Student ID Portal',
                 'summary' => 'The short version: Cavite State University collects only the student, emergency contact, photo, and signature details needed to verify your identity, print your CvSU Student ID, and notify you about your claiming schedule.',
                 'body' => $this->privacyBody(),
@@ -65,15 +66,12 @@ class LegalDocumentSeeder extends Seeder
                 ->where('locale', 'en')
                 ->first();
 
-            if ($existing !== null) {
+            if ($existing === null) {
                 DB::table('legal_documents')
-                    ->where('id', $existing->id)
-                    ->update([
-                        'title' => $doc['title'],
-                        'summary' => $doc['summary'],
-                        'body' => $doc['body'],
-                    ]);
-            } else {
+                    ->where('type', $doc['type']->value)
+                    ->where('locale', 'en')
+                    ->update(['is_current' => false]);
+
                 LegalDocument::query()->create([
                     'type' => $doc['type']->value,
                     'version' => $doc['version'],
@@ -81,7 +79,7 @@ class LegalDocumentSeeder extends Seeder
                     'title' => $doc['title'],
                     'summary' => $doc['summary'],
                     'body' => $doc['body'],
-                    'is_material' => false,
+                    'is_material' => (bool) ($doc['is_material'] ?? false),
                     'effective_at' => now(),
                     'is_current' => true,
                 ]);
@@ -143,7 +141,7 @@ Personal data is kept confidential and shared only as necessary for ID issuance 
 ## 9. Your Rights Under the Data Privacy Act
 You have the right to:
 - **Be informed** about how your data is used;
-- **Access** your personal data and **download a copy** from your Profile ("My privacy");
+- **Access** your personal data by submitting an access request from your Profile ("My privacy" → **Privacy request**);
 - **Rectify / correct** inaccurate data;
 - **Object** or **withdraw optional consent** at any time;
 - **Request erasure or blocking** where allowed by law (records required for identity issuance, audit, and university duties may be retained per University policy);

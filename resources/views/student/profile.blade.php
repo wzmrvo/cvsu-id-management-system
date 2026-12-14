@@ -18,14 +18,11 @@
 
         <x-ui.card title="My privacy">
             <x-slot:actions>
-                <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('privacy.download-my-data') }}" class="rounded-lg border border-cvsu-green bg-cvsu-green-50 px-3 py-1.5 text-xs font-semibold text-cvsu-green-dark hover:bg-cvsu-green hover:text-white">Download my data (JSON)</a>
-                    <a href="{{ route('legal.rights') }}" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Request correction / deletion</a>
-                </div>
+                <a href="{{ route('legal.rights') }}" class="inline-flex min-h-[44px] items-center rounded-lg border border-cvsu-green bg-cvsu-green-50 px-3.5 py-2 text-xs font-semibold text-cvsu-green-dark hover:bg-cvsu-green hover:text-white">Privacy request</a>
             </x-slot:actions>
 
-            <p class="mb-4 text-xs text-gray-600">
-                Manage your consents below. Withdrawing an optional consent (such as external Gemini tool acknowledgment or optional notifications) does not block your ID application.
+            <p class="mb-4 text-sm text-gray-600">
+                Manage your consents below or submit an access, correction, or deletion request using <strong>Privacy request</strong>. Withdrawing an optional consent (such as external Gemini tool acknowledgment or optional notifications) does not block your ID application.
                 Required consents are needed to process, verify, and print your student ID card.
             </p>
 
