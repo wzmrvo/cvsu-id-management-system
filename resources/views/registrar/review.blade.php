@@ -44,7 +44,10 @@
 
                 <x-ui.card title="Submitted details vs Official Enrollment Record">
                     <x-slot:actions>
-                        <button type="button" x-on:click="editOpen = true" class="text-xs font-semibold text-cvsu-green hover:underline">Edit on the spot</button>
+                        <div class="flex items-center gap-3">
+                            <a href="{{ route('registrar.messages.create', ['student' => $application->user?->public_id, 'application' => $application->public_id]) }}" class="text-xs font-semibold text-cvsu-green hover:underline">Message student</a>
+                            <button type="button" x-on:click="editOpen = true" class="text-xs font-semibold text-cvsu-green hover:underline">Edit on the spot</button>
+                        </div>
                     </x-slot:actions>
                     <x-ui.table :headers="['Field', 'Submitted by student', 'Enrollment record']">
                         <tr><td class="px-4 py-2.5 text-gray-500">Student number</td><td class="px-4 py-2.5 font-mono font-medium">{{ $application->student_number }}</td><td class="px-4 py-2.5 font-mono">{{ $application->enrollmentRecord?->student_number ?? 'Not linked' }}</td></tr>

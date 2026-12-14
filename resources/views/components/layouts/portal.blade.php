@@ -8,6 +8,7 @@
             'status' => ['My application', 'Status', '/student/status', 'clipboard', false],
             'schedule' => ['Claiming schedule', 'Schedule', '/student/schedule', 'calendar', true],
             'notifications' => ['Notifications', 'Updates', '/student/notifications', 'bell', true],
+            'messages' => ['Messages', 'Messages', '/student/messages', 'mail', false],
             'profile' => ['Profile', 'Profile', '/student/profile', 'user', false],
         ],
         'registrar' => [
@@ -17,6 +18,7 @@
             'claiming_calendar' => ['Claiming calendar', 'Calendar', '/registrar/claiming-calendar', 'calendar', false],
             'noshows' => ['No-shows & reschedules', 'No-shows', '/registrar/no-shows', 'user-x', false],
             'records' => ['Records', 'Records', '/registrar/records', 'folder', false],
+            'messages' => ['Messages', 'Messages', '/registrar/messages', 'mail', false],
         ],
         'admin' => [
             'dashboard' => ['Dashboard', 'Home', '/admin', 'dashboard', false],
@@ -24,6 +26,7 @@
             'roles' => ['Roles & permissions', 'Roles', '/admin/roles', 'lock', false],
             'reports' => ['Reports & exports', 'Reports', '/admin/reports', 'chart', false],
             'notifications' => ['Email delivery', 'Delivery', '/admin/notifications', 'bell', true],
+            'messages' => ['Messages', 'Messages', '/admin/messages', 'mail', false],
             'privacy_requests' => ['Privacy requests', 'Privacy', '/admin/privacy-requests', 'shield', false],
             'activity' => ['Activity log', 'Activity', '/admin/activity', 'clock', false],
             'settings' => ['Settings', 'Settings', '/admin/settings', 'settings', false],
@@ -89,6 +92,14 @@
                             <span :class="collapsed && 'md:hidden'" class="rounded-full bg-cvsu-gold px-2 py-0.5 text-[11px] font-bold text-cvsu-green-dark">{{ $studentUnreadNav }}</span>
                         @endif
                     @endif
+                    @if($key === 'messages')
+                        @php
+                            $unreadMessagesNav = once(fn () => \App\Models\MessageRecipient::query()->where('user_id', auth()->id())->whereNull('read_at')->count());
+                        @endphp
+                        @if($unreadMessagesNav > 0)
+                            <span :class="collapsed && 'md:hidden'" class="rounded-full bg-cvsu-gold px-2 py-0.5 text-[11px] font-bold text-cvsu-green-dark">{{ $unreadMessagesNav }}</span>
+                        @endif
+                    @endif
                 </a>
             @endforeach
         </nav>
@@ -108,7 +119,6 @@
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
-        <x-legal.draft-banner />
         <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b-2 border-cvsu-gold/70 bg-white px-3 md:px-6">
             <button type="button" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 md:hidden" x-on:click="open = true" aria-label="Open menu"><x-ui.icon name="menu" class="h-5 w-5" /></button>
             <button type="button" class="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 md:block" x-on:click="collapsed = !collapsed" aria-label="Collapse sidebar"><x-ui.icon name="panel" class="h-5 w-5" /></button>

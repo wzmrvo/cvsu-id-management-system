@@ -1,15 +1,18 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PrivacyRequestController;
 use App\Http\Controllers\Registrar\RegistrarController;
+use App\Http\Controllers\Registrar\RegistrarMessageController;
 use App\Http\Controllers\Student\StudentApplicationController;
 use App\Http\Controllers\Student\StudentDashboardController;
 use App\Http\Controllers\Student\StudentDocumentController;
+use App\Http\Controllers\Student\StudentMessageController;
 use App\Http\Controllers\Student\StudentProfileController;
 use App\Http\Controllers\Student\StudentScheduleController;
 use App\Http\Controllers\Student\StudentStatusController;
@@ -66,6 +69,11 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->name('student.')
     Route::get('/notifications', [StudentProfileController::class, 'notifications'])->name('notifications');
     Route::post('/notifications/read-all', [StudentProfileController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
     Route::post('/notifications/{id}/read', [StudentProfileController::class, 'markNotificationRead'])->name('notifications.read');
+    Route::get('/messages', [StudentMessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/create', [StudentMessageController::class, 'create'])->name('messages.create');
+    Route::post('/messages', [StudentMessageController::class, 'store'])->middleware('throttle:10,1')->name('messages.store');
+    Route::get('/messages/{thread}', [StudentMessageController::class, 'show'])->name('messages.show');
+    Route::post('/messages/{thread}/reply', [StudentMessageController::class, 'reply'])->middleware('throttle:15,1')->name('messages.reply');
     Route::get('/profile', [StudentProfileController::class, 'show'])->name('profile');
 });
 
@@ -105,6 +113,18 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/records', [RegistrarController::class, 'records'])->name('records');
     Route::post('/records/import-csv', [RegistrarController::class, 'importCsv'])->name('records.import-csv');
     Route::get('/documents/{document}', [RegistrarController::class, 'document'])->name('documents.show');
+
+    Route::get('/messages', [RegistrarMessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/create', [RegistrarMessageController::class, 'create'])->name('messages.create');
+    Route::post('/messages', [RegistrarMessageController::class, 'store'])->middleware('throttle:20,1')->name('messages.store');
+    Route::get('/messages/announcements', [RegistrarMessageController::class, 'announcements'])->name('messages.announcements');
+    Route::post('/messages/announcements/preview', [RegistrarMessageController::class, 'previewAnnouncement'])->name('messages.announcements.preview');
+    Route::post('/messages/announcements', [RegistrarMessageController::class, 'storeAnnouncementDraft'])->middleware('throttle:10,1')->name('messages.announcements.store');
+    Route::post('/messages/announcements/{announcement}/confirm', [RegistrarMessageController::class, 'confirmAnnouncement'])->middleware('throttle:10,1')->name('messages.announcements.confirm');
+    Route::post('/messages/announcements/{announcement}/cancel', [RegistrarMessageController::class, 'cancelAnnouncement'])->name('messages.announcements.cancel');
+    Route::get('/messages/{thread}', [RegistrarMessageController::class, 'show'])->name('messages.show');
+    Route::post('/messages/{thread}/reply', [RegistrarMessageController::class, 'reply'])->middleware('throttle:20,1')->name('messages.reply');
+    Route::post('/messages/{thread}/status', [RegistrarMessageController::class, 'updateStatus'])->name('messages.status');
 });
 
 // System Administrator Portal
@@ -130,6 +150,14 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
     Route::post('/settings/test-email', [AdminController::class, 'sendTestEmail'])->middleware('throttle:5,1')->name('settings.test-email');
     Route::post('/claiming-calendar/date', [AdminController::class, 'updateCalendarDate'])->name('claiming-calendar.date');
+
+    Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/create', [AdminMessageController::class, 'create'])->name('messages.create');
+    Route::post('/messages', [AdminMessageController::class, 'store'])->middleware('throttle:20,1')->name('messages.store');
+    Route::get('/messages/{thread}', [AdminMessageController::class, 'show'])->name('messages.show');
+    Route::post('/messages/{thread}/inspect', [AdminMessageController::class, 'inspectWithReason'])->name('messages.inspect');
+    Route::post('/messages/{thread}/export', [AdminMessageController::class, 'exportThread'])->name('messages.export');
+    Route::post('/messages/items/{message}/hide', [AdminMessageController::class, 'hideMessage'])->name('messages.hide');
 });
 
 Route::middleware('auth')->get('/dev/mail-preview/{template}', function (string $template) {
