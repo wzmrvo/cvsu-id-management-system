@@ -14,3 +14,6 @@ Items below are currently using `[TO BE CONFIRMED BY THE UNIVERSITY]` placeholde
 10. **Hosting & Sub-processors (`legal.hosting_location`, `legal.email_provider`, `legal.sms_provider`):** Confirm campus/cloud hosting location and third-party email/SMS providers.
 11. **DPO & Counsel Legal Review (`legal.reviewed`):** Review and approve the draft Privacy Policy, Terms and Conditions, Cookie Policy, minor/guardian consent rules, and Lost ID fee notice (`legal.lost_id_fee_note`), then set `legal.reviewed` to `true` to remove the DRAFT banner.
 12. **Data Subject Request SLA (`legal.dsr_due_days`):** Confirm internal response deadline (days) for student privacy requests.
+13. **Messaging Allowed Domains (`mail.allowed_domains`):** Confirm exact production university mail domain(s) (default `cvsu.edu.ph`).
+14. **Messaging Sender Mailbox Owner & Quotas:** Confirm who owns the institutional sender mailbox and its daily sending quota.
+15. **Messaging Operations & Retention (`messaging.retention_days`):** Confirm which Registrar/ID staff answer student inbox threads, how long message threads are retained, and whether students under 18 require guardian rules for messaging.
