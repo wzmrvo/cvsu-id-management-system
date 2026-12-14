@@ -10,6 +10,7 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PrivacyRequestController;
 use App\Http\Controllers\Registrar\RegistrarController;
 use App\Http\Controllers\Registrar\RegistrarMessageController;
+use App\Http\Controllers\Staff\DirectEmailController;
 use App\Http\Controllers\Student\StudentApplicationController;
 use App\Http\Controllers\Student\StudentDashboardController;
 use App\Http\Controllers\Student\StudentDocumentController;
@@ -131,6 +132,10 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/messages/{thread}', [RegistrarMessageController::class, 'show'])->name('messages.show');
     Route::post('/messages/{thread}/reply', [RegistrarMessageController::class, 'reply'])->middleware('throttle:20,1')->name('messages.reply');
     Route::post('/messages/{thread}/status', [RegistrarMessageController::class, 'updateStatus'])->name('messages.status');
+
+    Route::get('/email', [DirectEmailController::class, 'index'])->name('email.index');
+    Route::get('/email/users/search', [DirectEmailController::class, 'searchUsers'])->name('email.users.search');
+    Route::post('/email', [DirectEmailController::class, 'send'])->middleware('throttle:20,1')->name('email.send');
 });
 
 // System Administrator Portal
@@ -166,6 +171,10 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/messages/{thread}/inspect', [AdminMessageController::class, 'inspectWithReason'])->name('messages.inspect');
     Route::post('/messages/{thread}/export', [AdminMessageController::class, 'exportThread'])->name('messages.export');
     Route::post('/messages/items/{message}/hide', [AdminMessageController::class, 'hideMessage'])->name('messages.hide');
+
+    Route::get('/email', [DirectEmailController::class, 'index'])->name('email.index');
+    Route::get('/email/users/search', [DirectEmailController::class, 'searchUsers'])->name('email.users.search');
+    Route::post('/email', [DirectEmailController::class, 'send'])->middleware('throttle:20,1')->name('email.send');
 });
 
 Route::middleware('auth')

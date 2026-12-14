@@ -16,12 +16,10 @@ use App\Services\Messaging\AnnouncementService;
 use App\Services\Messaging\Inbound\InboundEmailProcessor;
 use App\Services\Messaging\MessageService;
 use App\Services\Messaging\RecipientResolver;
-use App\Services\Notifications\NotificationDispatcher;
 use Database\Seeders\MessagingSettingsSeeder;
 use DomainException;
 use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -97,21 +95,10 @@ class MessagingModuleTest extends TestCase
             ])
             ->assertRedirect();
 
-        Queue::assertPushedOn('notifications-high', SendMessageEmailJob::class);
+        Queue::assertNothingPushed();
 
         $rec = MessageRecipient::query()->where('user_id', $student->id)->firstOrFail();
-
-        Mail::fake();
-        $dispatcher = app(NotificationDispatcher::class);
-        $before = $dispatcher->currentDailySendCount();
-        app()->call([new SendMessageEmailJob($rec->id), 'handle']);
-
-        $this->assertSame($before + 1, $dispatcher->currentDailySendCount());
-        $this->assertNotNull($rec->fresh()->emailed_at);
-
-        // Retry with same job must dedupe (not send again)
-        app()->call([new SendMessageEmailJob($rec->id), 'handle']);
-        $this->assertSame($before + 1, $dispatcher->currentDailySendCount());
+        $this->assertSame('in_app', $rec->delivery);
 
         // Check student sees message in-app and unread count is 1
         $this->assertSame(1, MessageRecipient::query()->where('user_id', $student->id)->whereNull('read_at')->count());
@@ -168,7 +155,7 @@ class MessagingModuleTest extends TestCase
             ])
             ->assertSessionHasErrors('body');
 
-        // Allowed on cvsu.edu.ph even without an account
+        // Unlisted external/typed emails belong in the Formal Email module rather than casual Messages
         $this->actingAs($admin)
             ->post('/admin/messages', [
                 'mode' => 'direct',
@@ -176,9 +163,7 @@ class MessagingModuleTest extends TestCase
                 'subject' => 'Office Notice',
                 'body' => 'Please check the portal.',
             ])
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('message_recipients', ['recipient_email' => 'unregistered.office@cvsu.edu.ph']);
+            ->assertSessionHasErrors('body');
 
         // Admin cannot view private student-registrar thread without logged reason
         $privateThread = app(MessageService::class)->createDirectThread($student, null, MessageCategory::Application, 'Private', 'Private details');

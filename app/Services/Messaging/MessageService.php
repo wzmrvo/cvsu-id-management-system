@@ -9,7 +9,6 @@ use App\Enums\MessageSource;
 use App\Enums\MessageThreadKind;
 use App\Enums\MessageThreadStatus;
 use App\Enums\UserRole;
-use App\Jobs\SendMessageEmailJob;
 use App\Models\Application;
 use App\Models\Message;
 use App\Models\MessageRecipient;
@@ -88,15 +87,13 @@ class MessageService
                 'last_message_at' => now(),
             ]);
 
-            $shouldQueueEmail = $recipient !== null || $targetEmail !== null;
-
             $message = Message::query()->create([
                 'thread_id' => $thread->id,
                 'sender_id' => $sender->id,
                 'sender_role' => $sender->role->value,
                 'body' => $body,
                 'is_system' => false,
-                'email_status' => $shouldQueueEmail ? MessageEmailStatus::Queued : MessageEmailStatus::NotApplicable,
+                'email_status' => MessageEmailStatus::NotApplicable,
                 'source' => MessageSource::Web,
             ]);
 
@@ -110,30 +107,20 @@ class MessageService
                 ]);
                 $this->notifyRegistrarsInApp($message);
             } elseif ($recipient !== null) {
-                $rec = MessageRecipient::query()->create([
+                MessageRecipient::query()->create([
                     'message_id' => $message->id,
                     'user_id' => $recipient->id,
                     'recipient_email' => $recipient->email,
-                    'delivery' => 'both',
+                    'delivery' => 'in_app',
                     'dedupe_key' => "msg:{$message->id}:user:{$recipient->id}",
                 ]);
-
-                SendMessageEmailJob::dispatch($rec->id)->onQueue('notifications-high')->afterCommit();
             } elseif ($targetEmail !== null) {
-                $rec = MessageRecipient::query()->create([
-                    'message_id' => $message->id,
-                    'user_id' => null,
-                    'recipient_email' => $targetEmail,
-                    'delivery' => 'email',
-                    'dedupe_key' => "msg:{$message->id}:email:".sha1($targetEmail),
-                ]);
-
-                SendMessageEmailJob::dispatch($rec->id)->onQueue('notifications-high')->afterCommit();
+                throw new DomainException('Unregistered email addresses should be contacted via the Send Email module.');
             }
 
             $this->activityLogger->log('messaging.thread_created', $sender, $thread, [
                 'category' => $category->value,
-                'recipient_count' => $shouldQueueEmail ? 1 : 0,
+                'recipient_count' => $recipient !== null ? 1 : 0,
             ], $ip, $userAgent);
 
             return $thread->fresh();
@@ -168,7 +155,7 @@ class MessageService
             $locked = MessageThread::query()->whereKey($thread->id)->lockForUpdate()->firstOrFail();
 
             $targetUser = $sender->isStudent() ? null : $locked->creator;
-            $shouldEmail = $targetUser !== null && $targetUser->id !== $sender->id;
+            $hasRecipient = $targetUser !== null && $targetUser->id !== $sender->id;
 
             $message = Message::query()->create([
                 'thread_id' => $locked->id,
@@ -176,21 +163,20 @@ class MessageService
                 'sender_role' => $sender->role->value,
                 'body' => $body,
                 'is_system' => false,
-                'email_status' => $shouldEmail ? MessageEmailStatus::Queued : MessageEmailStatus::NotApplicable,
+                'email_status' => MessageEmailStatus::NotApplicable,
                 'source' => $source,
             ]);
 
             if ($sender->isStudent()) {
                 $this->notifyRegistrarsInApp($message);
-            } elseif ($shouldEmail) {
-                $rec = MessageRecipient::query()->create([
+            } elseif ($hasRecipient) {
+                MessageRecipient::query()->create([
                     'message_id' => $message->id,
                     'user_id' => $targetUser->id,
                     'recipient_email' => $targetUser->email,
-                    'delivery' => 'both',
+                    'delivery' => 'in_app',
                     'dedupe_key' => "msg:{$message->id}:user:{$targetUser->id}",
                 ]);
-                SendMessageEmailJob::dispatch($rec->id)->onQueue('notifications-high')->afterCommit();
             }
 
             $locked->update([
@@ -201,7 +187,7 @@ class MessageService
 
             $this->activityLogger->log('messaging.replied', $sender, $locked, [
                 'source' => $source->value,
-                'recipient_count' => $shouldEmail ? 1 : 0,
+                'recipient_count' => $hasRecipient ? 1 : 0,
             ], $ip, $userAgent);
 
             return $message;

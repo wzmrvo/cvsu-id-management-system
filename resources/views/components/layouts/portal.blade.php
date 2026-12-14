@@ -19,6 +19,7 @@
             'noshows' => ['No-shows & reschedules', 'No-shows', '/registrar/no-shows', 'user-x', false],
             'records' => ['Records', 'Records', '/registrar/records', 'folder', false],
             'messages' => ['Messages', 'Messages', '/registrar/messages', 'mail', false],
+            'email' => ['Send email', 'Email', '/registrar/email', 'bell', false],
         ],
         'admin' => [
             'dashboard' => ['Dashboard', 'Home', '/admin', 'dashboard', false],
@@ -27,6 +28,7 @@
             'reports' => ['Reports & exports', 'Reports', '/admin/reports', 'chart', false],
             'notifications' => ['Email delivery', 'Delivery', '/admin/notifications', 'bell', true],
             'messages' => ['Messages', 'Messages', '/admin/messages', 'mail', false],
+            'email' => ['Send email', 'Email', '/admin/email', 'mail', false],
             'privacy_requests' => ['Privacy requests', 'Privacy', '/admin/privacy-requests', 'shield', false],
             'activity' => ['Activity log', 'Activity', '/admin/activity', 'clock', false],
             'settings' => ['Settings', 'Settings', '/admin/settings', 'settings', false],
