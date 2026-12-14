@@ -22,3 +22,6 @@ Items below are currently using `[TO BE CONFIRMED BY THE UNIVERSITY]` placeholde
 18. **Staff Remember-Me & MFA Policy:** Confirm whether Registrar/Admin accounts should disable "remember me" or require MFA for production.
 19. **72-Hour Breach Notification & DPO Incident SOP:** Confirm internal escalation path and NPC reporting contact for security incidents.
 20. **Under-18 Student Consent Rules:** Confirm with DPO/counsel whether minor applicants require additional guardian sign-off beyond emergency contact collection.
+21. **Sign-Up Identity Declaration Wording (`legal.declaration_text`):** Confirm exact wording and disciplinary/administrative consequences of false declarations with DPO and counsel.
+22. **Retention for Graduates & Stopped Students (`records.import_file_retention_days`, `students:minimize`):** Confirm retention schedules before enabling automated minimization or import file purging.
+23. **Registrar Approval of Every New Student Account:** Confirm whether automatic record-matched registration should remain active or require manual Registrar approval.
