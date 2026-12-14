@@ -17,3 +17,8 @@ Items below are currently using `[TO BE CONFIRMED BY THE UNIVERSITY]` placeholde
 13. **Messaging Allowed Domains (`mail.allowed_domains`):** Confirm exact production university mail domain(s) (default `cvsu.edu.ph`).
 14. **Messaging Sender Mailbox Owner & Quotas:** Confirm who owns the institutional sender mailbox and its daily sending quota.
 15. **Messaging Operations & Retention (`messaging.retention_days`):** Confirm which Registrar/ID staff answer student inbox threads, how long message threads are retained, and whether students under 18 require guardian rules for messaging.
+16. **Production Domain, Host & Proxy IPs (`APP_URL`, `TRUSTED_PROXIES`):** Confirm final `.com` domain, hosting provider, TLS termination, and trusted proxy IPs.
+17. **Dependency Security Updates (`composer audit`):** Approve maintenance window to run `composer update` and clear the 26 reported PHP package advisories before go-live.
+18. **Staff Remember-Me & MFA Policy:** Confirm whether Registrar/Admin accounts should disable "remember me" or require MFA for production.
+19. **72-Hour Breach Notification & DPO Incident SOP:** Confirm internal escalation path and NPC reporting contact for security incidents.
+20. **Under-18 Student Consent Rules:** Confirm with DPO/counsel whether minor applicants require additional guardian sign-off beyond emergency contact collection.
