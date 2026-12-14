@@ -42,7 +42,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(MailConfigGuard $mailGuard): void
     {
         if ($this->app->isProduction()) {
-            if (config('app.debug') === true || empty(config('app.key'))) {
+            $isBuildCommand = $this->app->runningInConsole()
+                && isset($_SERVER['argv'][1])
+                && in_array($_SERVER['argv'][1], ['package:discover', 'vendor:publish', 'config:clear', 'route:clear', 'view:clear'], true);
+
+            if (! $isBuildCommand && (config('app.debug') === true || empty(config('app.key')))) {
                 throw new RuntimeException('Refusing to boot in production with APP_DEBUG=true or missing APP_KEY.');
             }
             URL::forceScheme('https');
