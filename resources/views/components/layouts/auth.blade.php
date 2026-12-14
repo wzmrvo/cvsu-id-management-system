@@ -24,6 +24,7 @@
     </style>
 </head>
 <body class="bg-white font-sans text-cvsu-ink antialiased">
+<x-legal.draft-banner />
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
 
 {{-- photo takes all remaining width, form side is a fixed 30rem (480px) --}}
@@ -103,12 +104,16 @@
                 <div class="p-7 sm:p-8">{{ $slot }}</div>
             </div>
         </div>
-        <p class="relative flex items-center justify-center gap-2 text-center text-[11px] leading-snug text-gray-500">
-            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-cvsu-gold"></span>
-            Web-Based Student ID Application and Information Verification System · Cavite State University
-        </p>
+        <div class="relative space-y-2 text-center">
+            <x-legal.footer-links />
+            <p class="flex items-center justify-center gap-2 text-[11px] leading-snug text-gray-500">
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-cvsu-gold"></span>
+                Web-Based Student ID Application and Information Verification System · Cavite State University
+            </p>
+        </div>
     </main>
 </div>
+<x-legal.cookie-notice />
 <x-ui.toasts />
 </body>
 </html>

@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\LegalController;
+use App\Http\Controllers\PrivacyRequestController;
 use App\Http\Controllers\Registrar\RegistrarController;
 use App\Http\Controllers\Student\StudentApplicationController;
 use App\Http\Controllers\Student\StudentDashboardController;
@@ -14,6 +16,22 @@ use App\Http\Controllers\Student\StudentStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/sign-in');
+
+// Public Legal Pages
+Route::get('/privacy', [LegalController::class, 'privacy'])->name('legal.privacy');
+Route::get('/terms', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('/cookies', [LegalController::class, 'cookies'])->name('legal.cookies');
+Route::get('/privacy/versions/{version}', [LegalController::class, 'version'])->name('legal.privacy.version');
+Route::get('/legal/versions/{type}/{version}', [LegalController::class, 'version'])->name('legal.version');
+Route::get('/privacy/rights', [LegalController::class, 'rights'])->name('legal.rights');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/privacy/reconsent', [LegalController::class, 'reconsent'])->name('legal.reconsent');
+    Route::post('/privacy/reconsent', [LegalController::class, 'storeReconsent'])->name('legal.reconsent.store');
+    Route::post('/privacy/requests', [PrivacyRequestController::class, 'store'])->name('privacy.requests.store');
+    Route::post('/privacy/consents/withdraw', [PrivacyRequestController::class, 'withdrawConsent'])->name('privacy.consents.withdraw');
+    Route::get('/privacy/download-my-data', [PrivacyRequestController::class, 'downloadMyData'])->name('privacy.download-my-data');
+});
 
 // Authentication
 Route::middleware('guest')->group(function (): void {

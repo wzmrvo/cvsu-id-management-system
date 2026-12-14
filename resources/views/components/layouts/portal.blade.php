@@ -107,6 +107,7 @@
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
+        <x-legal.draft-banner />
         <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b-2 border-cvsu-gold/70 bg-white px-3 md:px-6">
             <button type="button" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 md:hidden" x-on:click="open = true" aria-label="Open menu"><x-ui.icon name="menu" class="h-5 w-5" /></button>
             <button type="button" class="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 md:block" x-on:click="collapsed = !collapsed" aria-label="Collapse sidebar"><x-ui.icon name="panel" class="h-5 w-5" /></button>
@@ -176,7 +177,10 @@
             {{ $slot }}
         </main>
         <footer class="border-t border-gray-200 bg-white px-6 py-3 text-center text-[11px] text-gray-400 @if($role === 'student') mb-14 md:mb-0 @endif">
-            &copy; {{ date('Y') }} Cavite State University · Student ID Application &amp; Verification System
+            <div class="space-y-1.5">
+                <x-legal.footer-links />
+                <p>&copy; {{ date('Y') }} Cavite State University · Student ID Application &amp; Verification System</p>
+            </div>
         </footer>
     </div>
 
@@ -190,6 +194,7 @@
         </nav>
     @endif
 </div>
+<x-legal.cookie-notice />
 <x-ui.toasts />
 </body>
 </html>
