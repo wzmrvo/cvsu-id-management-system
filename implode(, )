@@ -1,0 +1,8 @@
+
+Fatal error: Uncaught RuntimeException: Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.4.1". You are running 8.3.30. in C:\laragon\www\cvsu-id-management-system\vendor\composer\platform_check.php:22
+Stack trace:
+#0 C:\laragon\www\cvsu-id-management-system\vendor\composer\autoload_real.php(25): require()
+#1 C:\laragon\www\cvsu-id-management-system\vendor\autoload.php(22): ComposerAutoloaderInitcda2add6397422fb1a2eb5b9207f1575::getLoader()
+#2 C:\laragon\www\cvsu-id-management-system\artisan(10): require('C:\\laragon\\www\\...')
+#3 {main}
+  thrown in C:\laragon\www\cvsu-id-management-system\vendor\composer\platform_check.php on line 22
