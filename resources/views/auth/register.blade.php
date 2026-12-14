@@ -104,7 +104,7 @@
                                 <option value="{{ $opt->code }}" @selected(old('student_type_code', 'new_freshman') === $opt->code)>{{ $opt->label }}</option>
                             @endforeach
                         </select>
-                        <p class="mt-1 text-xs text-gray-500">Subject to Registrar verification (owner's reading, to be confirmed by the registrar).</p>
+                        <p class="mt-1 text-xs text-gray-500">Subject to Office of the University Registrar verification.</p>
                     </div>
 
                     <div x-show="studentTypeCode === 'irregular'" x-cloak>

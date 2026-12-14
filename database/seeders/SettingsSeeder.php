@@ -42,7 +42,7 @@ class SettingsSeeder extends Seeder
             'eligibility.use_duration_hint' => ['enabled' => false],
             'printing.max_reprints_per_student' => ['value' => 1, 'note' => 'PLACEHOLDER'],
             'printing.require_eligibility_checklist' => ['enabled' => true],
-            'legal.declaration_text' => ['value' => 'I confirm that all information I entered is true and matches my CvSU records. False or misleading declarations may delay or void ID issuance under University Registrar policy [TO BE CONFIRMED BY THE UNIVERSITY].'],
+            'legal.declaration_text' => ['value' => 'I confirm that all information I entered is true, complete, and matches my official Cavite State University records, and I understand that inaccurate declarations may delay or invalidate ID issuance under University Registrar guidelines.'],
         ];
 
         foreach ($defaults as $key => $value) {
