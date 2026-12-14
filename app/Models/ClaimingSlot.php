@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'slot_date',
+    'academic_year',
+    'semester',
     'starts_at',
     'ends_at',
     'label',

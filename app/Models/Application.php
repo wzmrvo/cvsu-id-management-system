@@ -28,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'last_name',
     'first_name',
     'middle_name',
+    'academic_year',
+    'semester',
     'program',
     'year_level',
     'sex',

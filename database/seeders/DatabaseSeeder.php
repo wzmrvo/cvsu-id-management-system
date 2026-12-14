@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             SettingsSeeder::class,
             LegalDocumentSeeder::class,
             MessagingSettingsSeeder::class,
+            StudentTypeOptionSeeder::class,
             InitialAdminSeeder::class,
             CardTemplateSeeder::class,
         ]);

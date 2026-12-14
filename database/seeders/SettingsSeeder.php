@@ -24,6 +24,25 @@ class SettingsSeeder extends Seeder
                 'title' => 'University Registrar',
                 'signature_path' => null,
             ],
+            'academic.current_year' => ['value' => '2026-2027'],
+            'academic.current_semester' => ['value' => '1st'],
+            'academic.previous_year' => ['value' => null],
+            'academic.previous_semester' => ['value' => null],
+            'academic.undo_window_hours' => ['value' => 24, 'note' => 'PLACEHOLDER'],
+            'records.stale_after_days' => ['value' => 30, 'note' => 'PLACEHOLDER'],
+            'records.max_rows' => ['value' => 20000],
+            'records.max_file_mb' => ['value' => 10],
+            'records.import_file_retention_days' => ['value' => 'PLACEHOLDER'],
+            'records.sync_missing_block_percent' => ['value' => 30, 'note' => 'PLACEHOLDER'],
+            'enrollment.student_number_patterns' => [
+                ['label' => '9-digit 4-digit year prefix (e.g. 202400059)', 'regex' => '^20\\d{2}\\d{5}$', 'placeholder' => true, 'active' => true],
+                ['label' => '9-digit 2-digit prefix (e.g. 26xxxxxxx)', 'regex' => '^\\d{2}\\d{7}$', 'placeholder' => true, 'active' => true],
+            ],
+            'eligibility.allow_unenrolled_applications' => ['enabled' => false],
+            'eligibility.use_duration_hint' => ['enabled' => false],
+            'printing.max_reprints_per_student' => ['value' => 1, 'note' => 'PLACEHOLDER'],
+            'printing.require_eligibility_checklist' => ['enabled' => true],
+            'legal.declaration_text' => ['value' => 'I confirm that all information I entered is true and matches my CvSU records. False or misleading declarations may delay or void ID issuance under University Registrar policy [TO BE CONFIRMED BY THE UNIVERSITY].'],
         ];
 
         foreach ($defaults as $key => $value) {

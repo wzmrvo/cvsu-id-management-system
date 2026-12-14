@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'student_number',
@@ -27,6 +28,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'guardian_contact',
     'import_id',
     'source_hash',
+    'source',
+    'manual_fields',
+    'last_import_id',
+    'last_seen_at',
+    'first_seen_import_id',
+    'minimized_at',
 ])]
 class EnrollmentRecord extends Model
 {
@@ -42,7 +49,20 @@ class EnrollmentRecord extends Model
             'address' => 'encrypted',
             'guardian_name' => 'encrypted',
             'guardian_contact' => 'encrypted',
+            'manual_fields' => 'array',
+            'last_seen_at' => 'datetime',
+            'minimized_at' => 'datetime',
         ];
+    }
+
+    public function accountSetting(): HasOne
+    {
+        return $this->hasOne(StudentAccountSetting::class, 'student_number', 'student_number');
+    }
+
+    public function changes(): HasMany
+    {
+        return $this->hasMany(EnrollmentRecordChange::class);
     }
 
     public function import(): BelongsTo

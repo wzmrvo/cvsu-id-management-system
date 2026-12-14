@@ -15,6 +15,7 @@ enum ConsentPurpose: string
     case ClaimingAndPrinting = 'claiming_and_printing';
     case AcceptableUse = 'acceptable_use';
     case LostIdAffidavit = 'lost_id_affidavit';
+    case IdentityDeclaration = 'identity_declaration';
 
     public function label(): string
     {
@@ -30,6 +31,7 @@ enum ConsentPurpose: string
             self::ClaimingAndPrinting => 'Claiming Desk Photo, Signature & Printing',
             self::AcceptableUse => 'Staff Confidentiality & Acceptable Use',
             self::LostIdAffidavit => 'Lost ID Affidavit & Cashier OR Processing',
+            self::IdentityDeclaration => 'Student Identity & Record Declaration',
         };
     }
 
@@ -47,6 +49,7 @@ enum ConsentPurpose: string
             self::ClaimingAndPrinting => 'I acknowledge that my claiming reference is personal and consent to desk verification, face-to-face photo/signature capture if needed, and ID card printing.',
             self::AcceptableUse => 'I acknowledge my duty of confidentiality and acceptable use when handling student personal data in the Registrar / Admin workspace.',
             self::LostIdAffidavit => 'I consent to the processing of my Affidavit of Loss and Cashier Official Receipt (OR) number for Lost ID replacement (payment is made at the Cashier outside this system).',
+            self::IdentityDeclaration => 'I confirm that all information I entered is true and matches my CvSU records.',
         };
     }
 
@@ -64,6 +67,7 @@ enum ConsentPurpose: string
             self::ClaimingAndPrinting => 'When you tick this box, you allow desk verification, face-to-face capture if needed, and printing on the HID FARGO printer.',
             self::AcceptableUse => 'When you tick this box, you agree not to misuse, export without authorization, or share student personal data.',
             self::LostIdAffidavit => 'When you tick this box, you allow the Registrar to verify your Affidavit of Loss and Cashier OR number for ID replacement.',
+            self::IdentityDeclaration => 'When you tick this box, you confirm your name, student number, and student classification match your official CvSU records.',
         };
     }
 
