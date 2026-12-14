@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             SettingsSeeder::class,
+            LegalDocumentSeeder::class,
             InitialAdminSeeder::class,
             CardTemplateSeeder::class,
         ]);
