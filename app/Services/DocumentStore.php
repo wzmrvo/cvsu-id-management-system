@@ -112,18 +112,27 @@ class DocumentStore
             throw new RuntimeException('Unable to decode image.');
         }
 
-        $gd = @imagecreatefromstring($decoded);
-        if ($gd === false) {
+        $info = @getimagesizefromstring($decoded);
+        if ($info === false) {
             throw new RuntimeException('Data URL is not a valid image.');
         }
 
-        $width = imagesx($gd);
-        $height = imagesy($gd);
-        ob_start();
-        imagesavealpha($gd, true);
-        imagepng($gd);
-        $contents = (string) ob_get_clean();
-        imagedestroy($gd);
+        $width = (int) $info[0];
+        $height = (int) $info[1];
+        $contents = $decoded;
+
+        if (function_exists('imagecreatefromstring') && function_exists('imagepng')) {
+            $gd = @imagecreatefromstring($decoded);
+            if ($gd !== false) {
+                $width = imagesx($gd);
+                $height = imagesy($gd);
+                ob_start();
+                imagesavealpha($gd, true);
+                imagepng($gd);
+                $contents = (string) ob_get_clean();
+                imagedestroy($gd);
+            }
+        }
 
         $relativePath = sprintf('private/applications/%s/%s.png', $application->public_id, Str::uuid()->toString());
         Storage::disk(self::DISK)->put($relativePath, $contents);
