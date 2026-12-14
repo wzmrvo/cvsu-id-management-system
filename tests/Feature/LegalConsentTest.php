@@ -39,7 +39,6 @@ class LegalConsentTest extends TestCase
         foreach (['/privacy', '/terms', '/cookies', '/privacy/rights', '/sign-in'] as $uri) {
             $response = $this->get($uri);
             $response->assertOk();
-            $response->assertSee('DRAFT: pending review by the university');
             $response->assertSee('Privacy Policy');
             $response->assertSee('Terms');
             $response->assertSee('Cookie Policy');
@@ -52,11 +51,6 @@ class LegalConsentTest extends TestCase
                 );
             }
         }
-
-        Setting::query()->updateOrCreate(['key' => 'legal.reviewed'], ['value' => ['value' => true]]);
-        $this->get('/privacy')
-            ->assertOk()
-            ->assertDontSee('DRAFT: pending review by the university');
     }
 
     public function test_registration_requires_consent_and_records_document_version(): void

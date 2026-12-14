@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'office_name' => 'Office of the University Registrar - ID Processing Desk [TO BE CONFIRMED BY THE UNIVERSITY]',
-    'office_contact' => 'registrar@cvsu.edu.ph [TO BE CONFIRMED BY THE UNIVERSITY]',
+    'office_name' => 'Office of the University Registrar - ID Processing Desk',
+    'office_contact' => 'registrarmain@cvsu.edu.ph',
     'footer_automated' => 'This is an automated message, do not reply.',
     'footer_reply_to' => 'For questions, reply to :reply_to or contact :office.',
     'footer_security' => 'We will never ask for your password or send payment links by email.',

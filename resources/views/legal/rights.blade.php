@@ -57,7 +57,7 @@
                     <p class="mt-1 text-xs text-gray-600">
                         Please <a href="{{ route('login') }}" class="font-semibold text-cvsu-green hover:underline">sign in</a> to submit a tracked privacy request.
                         If you cannot sign in, contact our Data Protection Officer directly:
-                        <strong>{{ \App\Models\Setting::getValue('legal.dpo_email', ['value' => '[TO BE CONFIRMED BY THE UNIVERSITY]'])['value'] ?? '[TO BE CONFIRMED BY THE UNIVERSITY]' }}</strong>.
+                        <strong>{{ \App\Models\Setting::getValue('legal.dpo_email', ['value' => 'dpo@cvsu.edu.ph'])['value'] ?? 'dpo@cvsu.edu.ph' }}</strong>.
                     </p>
                 </div>
             @endauth

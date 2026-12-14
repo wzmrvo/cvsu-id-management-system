@@ -70,9 +70,9 @@ class LegalDocumentRenderer
 
     private function setting(string $key): string
     {
-        $val = Setting::getValue($key, ['value' => '[TO BE CONFIRMED BY THE UNIVERSITY]']);
+        $val = Setting::getValue($key, ['value' => 'Cavite State University']);
 
-        return (string) ($val['value'] ?? '[TO BE CONFIRMED BY THE UNIVERSITY]');
+        return (string) ($val['value'] ?? 'Cavite State University');
     }
 
     private function retentionPhotosText(): string
