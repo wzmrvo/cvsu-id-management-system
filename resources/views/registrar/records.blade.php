@@ -1,5 +1,31 @@
-<x-layouts.portal role="registrar" active="records" title="Records &amp; CSV Import">
-    <x-ui.page-header title="Application records &amp; CSV import" subtitle="Import official CvSU student records via CSV into the database and browse application history." :crumbs="[['Registrar workspace', route('registrar.overview')], ['Records', null]]" />
+<x-layouts.portal :role="$role ?? 'registrar'" active="records" title="Records &amp; CSV Import">
+    @php
+        $prefix = $role ?? 'registrar';
+        $systemFields = [
+            'ignore' => 'Ignore column',
+            'student_number' => 'Student number (required)',
+            'last_name' => 'Last name (required)',
+            'first_name' => 'First name (required)',
+            'middle_name' => 'Middle name',
+            'program' => 'Program (required)',
+            'sex' => 'Sex',
+            'blood_type' => 'Blood type',
+            'guardian_name' => 'Guardian name',
+            'guardian_contact' => 'Guardian contact',
+            'academic_year' => 'Academic year (optional)',
+            'semester' => 'Semester (optional)',
+            'year_level' => 'Year level (optional)',
+            'section' => 'Section (optional)',
+            'email' => 'Email (optional)',
+            'address' => 'Address (optional)',
+        ];
+    @endphp
+
+    <x-ui.page-header title="Official records &amp; CSV import" subtitle="Upload, map columns, preview changes, and apply official CvSU student records safely." :crumbs="[[$prefix === 'admin' ? 'System administration' : 'Registrar workspace', route($prefix === 'admin' ? 'admin.dashboard' : 'registrar.overview')], ['Records', null]]">
+        <x-slot:actions>
+            <x-ui.button variant="outline" size="sm" href="{{ route($prefix.'.records.template') }}">Download CSV template</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session('status'))
         <x-ui.alert variant="success" class="mb-6">{{ session('status') }}</x-ui.alert>
@@ -8,49 +34,176 @@
         <x-ui.alert variant="danger" class="mb-6">{{ $errors->first() }}</x-ui.alert>
     @endif
 
-    <x-ui.card title="Import official CvSU student records (CSV)" class="mb-6">
-        <form method="POST" action="{{ route('registrar.records.import-csv') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-4">
-            @csrf
-            <div class="min-w-0 flex-1">
-                <label for="csv-file" class="mb-1 block text-sm font-medium text-gray-700">Select `.csv` file *</label>
-                <input id="csv-file" type="file" name="csv" accept=".csv,text/csv" required class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
-                <p class="mt-1 text-xs text-gray-500">Required columns: <code>student_number, last_name, first_name, program</code> (optional: <code>middle_name, sex, blood_type, guardian_name, guardian_contact</code>).</p>
-            </div>
-            <label class="flex items-center gap-2 text-xs text-gray-700">
-                <input type="checkbox" name="dry_run" value="1" class="rounded border-gray-300 text-cvsu-green">
-                Dry run (validate only)
-            </label>
-            <x-ui.button type="submit" busy><x-ui.icon name="upload" /> Import CSV to database</x-ui.button>
-        </form>
-
-        @if ($imports->isNotEmpty())
-            <div class="mt-4 border-t border-gray-100 pt-3">
-                <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Recent CSV imports</p>
-                <ul class="space-y-1 text-xs text-gray-600">
-                    @foreach ($imports as $imp)
-                        <li><span class="font-medium text-cvsu-ink">{{ $imp->filename }}</span> — {{ $imp->rows_ok }} ok, {{ $imp->rows_failed }} failed ({{ $imp->created_at->format('M j, Y · g:i A') }})</li>
-                    @endforeach
-                </ul>
-            </div>
+    <x-ui.alert :variant="$freshness['isStale'] ? 'warning' : 'info'" class="mb-6">
+        <p class="font-semibold">
+            Official records as of:
+            {{ $freshness['lastImportAt'] ? $freshness['lastImportAt']->format('M j, Y · g:i A') : 'No completed import yet' }}
+        </p>
+        @if ($freshness['isStale'])
+            <p class="mt-1 text-xs">Records are older than {{ $freshness['staleDays'] }} days (or not yet imported). Please upload a fresh official CSV.</p>
         @endif
+    </x-ui.alert>
+
+    @if ($activeImport !== null && $activeImport->status === 'uploaded')
+        <x-ui.card title="Step 2 · Map CSV columns ({{ $activeImport->filename }})" class="mb-6">
+            <form method="POST" action="{{ route($prefix.'.records.stage', $activeImport) }}" class="space-y-4">
+                @csrf
+                <p class="text-sm text-gray-600">Match each column from your CSV file to the portal field. Required: <strong>student_number, last_name, first_name, program</strong> (or <strong>student_number</strong> only for Remove).</p>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($headers as $csvHeader)
+                        <div class="rounded-lg border border-gray-200 p-3">
+                            <label class="block truncate text-xs font-semibold text-cvsu-ink" title="{{ $csvHeader }}">{{ $csvHeader }}</label>
+                            <select name="mapping[{{ $csvHeader }}]" class="mt-1.5 min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+                                @foreach ($systemFields as $val => $label)
+                                    <option value="{{ $val }}" @selected(($suggestedMapping[$csvHeader] ?? 'ignore') === $val)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                    <label class="inline-flex items-center gap-2 text-xs text-gray-700">
+                        <input type="checkbox" name="save_default_mapping" value="1" checked class="rounded border-gray-300 text-cvsu-green">
+                        Save as default column mapping profile
+                    </label>
+                    <x-ui.button type="submit" busy>Generate preview</x-ui.button>
+                </div>
+            </form>
+        </x-ui.card>
+    @elseif ($activeImport !== null && $activeImport->status === 'previewed')
+        <x-ui.card title="Step 3 · Preview import ({{ $activeImport->operation?->label() }})" class="mb-6">
+            <x-slot:actions>
+                <x-ui.button variant="outline" size="sm" href="{{ route($prefix.'.records.errors', $activeImport) }}">Download error CSV</x-ui.button>
+            </x-slot:actions>
+
+            <x-ui.alert variant="warning" class="mb-4">
+                <strong>Nothing has been saved yet.</strong> Review the summary below before confirming.
+            </x-ui.alert>
+
+            <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div class="rounded-lg border border-gray-200 p-3"><p class="text-xs text-gray-500">New</p><p class="text-lg font-semibold text-cvsu-green">{{ $activeImport->counts_new }}</p></div>
+                <div class="rounded-lg border border-gray-200 p-3"><p class="text-xs text-gray-500">Updated</p><p class="text-lg font-semibold">{{ $activeImport->counts_updated }}</p></div>
+                <div class="rounded-lg border border-gray-200 p-3"><p class="text-xs text-gray-500">Unchanged</p><p class="text-lg font-semibold">{{ $activeImport->counts_unchanged }}</p></div>
+                <div class="rounded-lg border border-gray-200 p-3"><p class="text-xs text-gray-500">Invalid / Dup</p><p class="text-lg font-semibold text-red-700">{{ $activeImport->counts_invalid + $activeImport->counts_duplicate_in_file }}</p></div>
+                @if ($activeImport->counts_conflicts > 0)
+                    <div class="rounded-lg border border-amber-200 bg-amber-50 p-3"><p class="text-xs text-amber-800">Manual conflicts</p><p class="text-lg font-semibold text-amber-900">{{ $activeImport->counts_conflicts }}</p></div>
+                @endif
+                @if ($missingCount > 0)
+                    <div class="rounded-lg border border-amber-200 bg-amber-50 p-3"><p class="text-xs text-amber-800">Missing from file</p><p class="text-lg font-semibold text-amber-900">{{ $missingCount }}</p></div>
+                @endif
+                @if ($activeImport->counts_removed > 0)
+                    <div class="rounded-lg border border-gray-200 p-3"><p class="text-xs text-gray-500">Status updates</p><p class="text-lg font-semibold">{{ $activeImport->counts_removed }}</p></div>
+                @endif
+            </div>
+
+            @if ($sampleRows->isNotEmpty())
+                <x-ui.table :headers="['Row', 'Student No.', 'Action', 'Masked Preview', 'Issues']" class="mb-4">
+                    @foreach ($sampleRows as $row)
+                        @php $d = $row->normalized ?? []; @endphp
+                        <tr>
+                            <td class="px-4 py-2 text-xs text-gray-500">{{ $row->row_number }}</td>
+                            <td class="px-4 py-2 font-mono text-xs">{{ $row->student_number }}</td>
+                            <td class="px-4 py-2 text-xs font-semibold">{{ strtoupper($row->action->value) }}</td>
+                            <td class="px-4 py-2 text-xs text-gray-600">
+                                {{ ($d['last_name'] ?? '') . ', ' . ($d['first_name'] ?? '') }}
+                                @if (!empty($d['guardian_contact'])) · {{ $norm->maskPhone($d['guardian_contact']) }} @endif
+                                @if (!empty($d['guardian_name'])) · {{ $norm->maskName($d['guardian_name']) }} @endif
+                            </td>
+                            <td class="px-4 py-2 text-xs text-red-700">{{ collect($row->errors ?? [])->pluck('message')->implode('; ') ?: '—' }}</td>
+                        </tr>
+                    @endforeach
+                </x-ui.table>
+            @endif
+
+            <form method="POST" action="{{ route($prefix.'.records.confirm', $activeImport) }}" class="mt-4 space-y-3 border-t border-gray-100 pt-4">
+                @csrf
+                @if ($activeImport->counts_conflicts > 0)
+                    <div>
+                        <label class="block text-xs font-semibold text-cvsu-ink">Conflict resolution for manually edited fields</label>
+                        <select name="conflict_resolution" class="mt-1 min-h-[44px] w-full max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+                            <option value="keep_mine">Keep manual edits (recommended)</option>
+                            <option value="use_csv">Use CSV values</option>
+                        </select>
+                    </div>
+                @endif
+
+                @if ($activeImport->operation?->value === 'sync')
+                    <x-ui.field label="Type SYNC to confirm master list sync *" name="typed_confirm" placeholder="SYNC" required />
+                    @if ($missingCount > 0)
+                        <label class="flex items-center gap-2 text-xs text-amber-800">
+                            <input type="checkbox" name="sync_override" value="1" class="rounded border-gray-300 text-cvsu-green">
+                            Override missing-records threshold if exceeded
+                        </label>
+                        <x-ui.field label="Override reason (if needed)" name="sync_override_reason" placeholder="Reason for large change in student count" />
+                    @endif
+                @endif
+
+                <x-ui.button type="submit" busy>Confirm &amp; apply import</x-ui.button>
+            </form>
+        </x-ui.card>
+    @endif
+
+    <x-ui.card title="Step 1 · Upload CSV file" class="mb-6">
+        <form method="POST" action="{{ route($prefix.'.records.upload') }}" enctype="multipart/form-data" class="grid gap-4 sm:grid-cols-2" x-data="{ op: '{{ old('operation', 'add_new') }}' }">
+            @csrf
+            <div>
+                <label for="operation" class="mb-1.5 block text-sm font-medium text-gray-700">Import operation *</label>
+                <select id="operation" name="operation" x-model="op" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+                    <option value="add_new">Add new records only</option>
+                    <option value="update">Update existing records</option>
+                    <option value="sync">Sync (add + update + flag missing)</option>
+                    <option value="remove">Remove / mark status by CSV</option>
+                </select>
+            </div>
+            <div>
+                <label for="csv-file" class="mb-1.5 block text-sm font-medium text-gray-700">CSV file *</label>
+                <input id="csv-file" type="file" name="csv" accept=".csv,text/csv" required class="block min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+            </div>
+            <div x-show="op === 'remove'" x-cloak>
+                <label for="remove_target_status" class="mb-1.5 block text-sm font-medium text-gray-700">Target academic status *</label>
+                <select id="remove_target_status" name="remove_target_status" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+                    <option value="graduated">Graduated</option>
+                    <option value="withdrawn">Withdrawn</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </div>
+            <x-ui.field label="Note / reason (optional)" name="note" placeholder="e.g. Registrar batch 1" />
+            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 text-xs text-gray-700">
+                    <input type="checkbox" name="allow_same_file" value="1" class="rounded border-gray-300 text-cvsu-green">
+                    Import same file again (requires reason above)
+                </label>
+                <x-ui.button type="submit" busy><x-ui.icon name="upload" /> Upload &amp; map columns</x-ui.button>
+            </div>
+        </form>
     </x-ui.card>
 
-    <x-ui.card title="Application records" flush>
-        @if ($applications->isEmpty())
-            <div class="p-6"><x-ui.empty-state icon="folder" title="No applications recorded yet" text="Submitted student applications will appear here." /></div>
+    <x-ui.card title="Import history" flush class="mb-6">
+        @if ($imports->isEmpty())
+            <div class="p-6"><x-ui.empty-state icon="folder" title="No imports yet" text="Uploaded CSV batches will appear here." /></div>
         @else
-            <x-ui.table :headers="['Student', 'Public ID', 'Program', 'Date submitted', 'Status']">
-                @foreach ($applications as $app)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3"><p class="font-medium">{{ $app->first_name }} {{ $app->last_name }}</p><p class="font-mono text-xs text-gray-500">{{ $app->student_number }}</p></td>
-                        <td class="px-4 py-3 font-mono text-xs text-gray-600">{{ $app->public_id }}</td>
-                        <td class="px-4 py-3 text-gray-600">{{ $app->program }}</td>
-                        <td class="px-4 py-3 text-gray-600">{{ $app->submitted_at?->format('M j, Y') ?? '—' }}</td>
-                        <td class="px-4 py-3"><x-ui.badge :status="$app->status->value === 'needs_correction' ? 'correction' : ($app->status->value === 'submitted' ? 'review' : $app->status->value)" /></td>
+            <x-ui.table :headers="['File', 'Operation', 'Counts', 'Status', 'By / When', 'Actions']">
+                @foreach ($imports as $imp)
+                    <tr>
+                        <td class="px-4 py-2.5 text-xs font-medium text-cvsu-ink">{{ $imp->filename }}</td>
+                        <td class="px-4 py-2.5 text-xs text-gray-600">{{ $imp->operation?->label() ?? 'Sync' }}</td>
+                        <td class="px-4 py-2.5 text-xs text-gray-600">+{{ $imp->counts_new }} / ~{{ $imp->counts_updated }} / !{{ $imp->counts_invalid }}</td>
+                        <td class="px-4 py-2.5 text-xs font-semibold">{{ ucfirst($imp->status) }}</td>
+                        <td class="px-4 py-2.5 text-xs text-gray-500">{{ $imp->importer?->name ?? '—' }} · {{ $imp->created_at?->format('M j, Y') }}</td>
+                        <td class="px-4 py-2.5 text-xs">
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ route($prefix.'.records.errors', $imp) }}" class="text-cvsu-green hover:underline">Errors</a>
+                                @if ($imp->status === 'completed' && $loop->first)
+                                    <form method="POST" action="{{ route($prefix.'.records.rollback', $imp) }}">
+                                        @csrf
+                                        <button type="submit" class="text-red-700 hover:underline">Roll back</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </td>
                     </tr>
                 @endforeach
             </x-ui.table>
-            <div class="p-4">{{ $applications->links() }}</div>
         @endif
     </x-ui.card>
 </x-layouts.portal>

@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PrivacyRequestController;
+use App\Http\Controllers\RecordsImportController;
 use App\Http\Controllers\Registrar\RegistrarController;
 use App\Http\Controllers\Registrar\RegistrarMessageController;
 use App\Http\Controllers\Staff\DirectEmailController;
@@ -115,7 +116,14 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::view('/claiming/claimed', 'registrar.claimed')->name('claiming.claimed');
     Route::get('/no-shows', [RegistrarController::class, 'noShows'])->name('no-shows');
 
-    Route::get('/records', [RegistrarController::class, 'records'])->name('records');
+    Route::get('/records', [RecordsImportController::class, 'index'])->name('records');
+    Route::get('/records/template', [RecordsImportController::class, 'templateCsv'])->name('records.template');
+    Route::post('/records/upload', [RecordsImportController::class, 'upload'])->middleware('throttle:15,1')->name('records.upload');
+    Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
+    Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
+    Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
+    Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
+    Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
     Route::post('/records/import-csv', [RegistrarController::class, 'importCsv'])->name('records.import-csv');
     Route::get('/documents/{document}', [RegistrarController::class, 'document'])->name('documents.show');
 
@@ -135,6 +143,15 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/email', [DirectEmailController::class, 'index'])->name('email.index');
     Route::get('/email/users/search', [DirectEmailController::class, 'searchUsers'])->name('email.users.search');
     Route::post('/email', [DirectEmailController::class, 'send'])->middleware('throttle:20,1')->name('email.send');
+
+    Route::get('/records', [RecordsImportController::class, 'index'])->name('records');
+    Route::get('/records/template', [RecordsImportController::class, 'templateCsv'])->name('records.template');
+    Route::post('/records/upload', [RecordsImportController::class, 'upload'])->middleware('throttle:15,1')->name('records.upload');
+    Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
+    Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
+    Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
+    Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
+    Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
 });
 
 // System Administrator Portal
@@ -174,6 +191,15 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/email', [DirectEmailController::class, 'index'])->name('email.index');
     Route::get('/email/users/search', [DirectEmailController::class, 'searchUsers'])->name('email.users.search');
     Route::post('/email', [DirectEmailController::class, 'send'])->middleware('throttle:20,1')->name('email.send');
+
+    Route::get('/records', [RecordsImportController::class, 'index'])->name('records');
+    Route::get('/records/template', [RecordsImportController::class, 'templateCsv'])->name('records.template');
+    Route::post('/records/upload', [RecordsImportController::class, 'upload'])->middleware('throttle:15,1')->name('records.upload');
+    Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
+    Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
+    Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
+    Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
+    Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
 });
 
 Route::middleware('auth')
