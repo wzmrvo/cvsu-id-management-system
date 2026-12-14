@@ -12,6 +12,7 @@ use App\Models\Application;
 use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
 use App\Models\EnrollmentRecord;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Legal\ConsentService;
 use DomainException;

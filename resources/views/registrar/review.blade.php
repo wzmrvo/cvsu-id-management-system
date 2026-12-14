@@ -24,6 +24,11 @@
             $eligibility = app(\App\Services\EligibilityService::class)->check($application->student_number, $application);
             $photoDoc = $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::PhotoEnhanced)
                 ?? $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::PhotoSubmitted);
+            $sigDoc = $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::Signature);
+            $affidavitDoc = $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::AffidavitOfLoss);
+            $mi = $application->middle_name ? strtoupper(substr(trim($application->middle_name), 0, 1)) . '.' : '';
+            $fullName = trim("{$application->first_name} {$mi} {$application->last_name}");
+            $fullAddress = implode(', ', array_filter([$application->street_address, $application->barangay, $application->city_municipality, $application->province]));
         @endphp
 
         <x-ui.alert :variant="$eligibility['status'] === 'blocked' ? 'danger' : ($eligibility['status'] === 'warn' ? 'warning' : 'success')" class="mb-6">
@@ -46,12 +51,6 @@
                 <p class="mt-2 rounded bg-white/70 px-2.5 py-1.5 text-xs"><strong>Staff notes:</strong> {{ $eligibility['setting']->staff_notes }}</p>
             @endif
         </x-ui.alert>
-            $sigDoc = $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::Signature);
-            $affidavitDoc = $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::AffidavitOfLoss);
-            $mi = $application->middle_name ? strtoupper(substr(trim($application->middle_name), 0, 1)) . '.' : '';
-            $fullName = trim("{$application->first_name} {$mi} {$application->last_name}");
-            $fullAddress = implode(', ', array_filter([$application->street_address, $application->barangay, $application->city_municipality, $application->province]));
-        @endphp
 
         <div x-data="{ c: { photo: false, signature: false, info: false }, editOpen: false, get all() { return this.c.photo && this.c.signature && this.c.info }, selectAll() { const t = !this.all; this.c.photo = t; this.c.signature = t; this.c.info = t; } }" class="grid gap-6 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
