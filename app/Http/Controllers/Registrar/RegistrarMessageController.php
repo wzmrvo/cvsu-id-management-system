@@ -37,6 +37,7 @@ class RegistrarMessageController extends Controller
     {
         $userId = $request->user()->id;
         $query = MessageThread::query()
+            ->visibleTo($userId)
             ->where(function ($q) use ($userId): void {
                 $q->where('kind', MessageThreadKind::Direct->value)
                     ->orWhereHas('messages.recipients', fn ($rq) => $rq->where('user_id', $userId));
@@ -299,5 +300,19 @@ class RegistrarMessageController extends Controller
         }
 
         return back()->with('status', 'Announcement cancelled.');
+    }
+
+    public function destroy(Request $request, MessageThread $thread): RedirectResponse
+    {
+        $this->authorize('view', $thread);
+
+        $this->messageService->deleteConversationForUser(
+            thread: $thread,
+            actor: $request->user(),
+            ip: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
+
+        return redirect()->route('registrar.messages.index')->with('status', 'Conversation deleted from your inbox.');
     }
 }

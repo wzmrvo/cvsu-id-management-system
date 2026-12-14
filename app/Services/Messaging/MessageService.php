@@ -194,6 +194,26 @@ class MessageService
         });
     }
 
+    public function deleteConversationForUser(MessageThread $thread, User $actor, ?string $ip = null, ?string $userAgent = null): void
+    {
+        DB::transaction(function () use ($thread, $actor, $ip, $userAgent): void {
+            $thread->hideForUser($actor);
+
+            $messageIds = $thread->messages()->pluck('id');
+            if ($messageIds->isNotEmpty()) {
+                MessageRecipient::query()
+                    ->whereIn('message_id', $messageIds)
+                    ->where('user_id', $actor->id)
+                    ->whereNull('read_at')
+                    ->update(['read_at' => now()]);
+            }
+
+            $this->activityLogger->log('messaging.conversation_deleted', $actor, $thread, [
+                'role' => $actor->role->value,
+            ], $ip, $userAgent);
+        });
+    }
+
     public function markThreadRead(MessageThread $thread, User $user): void
     {
         MessageRecipient::query()

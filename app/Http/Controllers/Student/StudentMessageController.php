@@ -27,6 +27,7 @@ class StudentMessageController extends Controller
         $user = $request->user();
 
         $threads = MessageThread::query()
+            ->visibleTo($user->id)
             ->where(function ($q) use ($user): void {
                 $q->where('created_by', $user->id)
                     ->orWhereHas('messages.recipients', fn ($rq) => $rq->where('user_id', $user->id));
@@ -136,5 +137,19 @@ class StudentMessageController extends Controller
         }
 
         return back()->with('status', 'Reply sent.');
+    }
+
+    public function destroy(Request $request, MessageThread $thread): RedirectResponse
+    {
+        $this->authorize('view', $thread);
+
+        $this->messageService->deleteConversationForUser(
+            thread: $thread,
+            actor: $request->user(),
+            ip: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
+
+        return redirect()->route('student.messages.index')->with('status', 'Conversation deleted from your inbox.');
     }
 }

@@ -57,13 +57,18 @@ class DocumentStore
             }
             if (function_exists('imagecreatefromjpeg') && function_exists('imagejpeg')) {
                 $gd = @imagecreatefromjpeg($file->getRealPath());
-                if ($gd === false) {
-                    throw new RuntimeException('Unable to decode uploaded JPEG.');
+                if ($gd === false && function_exists('imagecreatefromstring')) {
+                    $raw = @file_get_contents($file->getRealPath());
+                    $gd = $raw !== false ? @imagecreatefromstring($raw) : false;
                 }
-                ob_start();
-                imagejpeg($gd, null, 92);
-                $contents = (string) ob_get_clean();
-                imagedestroy($gd);
+                if ($gd === false) {
+                    $contents = (string) file_get_contents($file->getRealPath());
+                } else {
+                    ob_start();
+                    imagejpeg($gd, null, 92);
+                    $contents = (string) ob_get_clean();
+                    imagedestroy($gd);
+                }
             } else {
                 $contents = (string) file_get_contents($file->getRealPath());
             }

@@ -38,7 +38,7 @@ class StoreApplicationRequest extends FormRequest
             'guardian_contact' => ['required', 'string', 'max:32'],
             'cashier_or_number' => ['nullable', 'required_if:type,replacement', 'string', 'max:64'],
             'claiming_slot_id' => ['required', 'integer', 'exists:claiming_slots,id'],
-            'photo' => ['required', 'file', 'mimes:jpg,jpeg', 'max:5120'],
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
             'enhanced_photo_data' => ['nullable', 'string'],
             'signature_file' => ['nullable', 'required_without:signature_data', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
             'signature_data' => ['nullable', 'required_without:signature_file', 'string'],

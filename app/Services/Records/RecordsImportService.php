@@ -389,4 +389,30 @@ class RecordsImportService
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
+
+    public function deleteImport(EnrollmentImport $import, User $actor): void
+    {
+        $filename = $import->filename;
+        $operation = $import->operation?->value ?? 'sync';
+
+        DB::transaction(function () use ($import): void {
+            if ($import->stored_path !== null && Storage::disk('local')->exists($import->stored_path)) {
+                Storage::disk('local')->delete($import->stored_path);
+            }
+
+            EnrollmentRecord::query()->where('import_id', $import->id)->update(['import_id' => null]);
+            EnrollmentRecord::query()->where('last_import_id', $import->id)->update(['last_import_id' => null]);
+            EnrollmentRecord::query()->where('first_seen_import_id', $import->id)->update(['first_seen_import_id' => null]);
+
+            EnrollmentImportRow::query()->where('import_id', $import->id)->delete();
+            EnrollmentRecordChange::query()->where('import_id', $import->id)->update(['import_id' => null]);
+
+            $import->delete();
+        });
+
+        $this->activityLogger->log('records.import_deleted', $actor, null, [
+            'filename' => $filename,
+            'operation' => $operation,
+        ]);
+    }
 }

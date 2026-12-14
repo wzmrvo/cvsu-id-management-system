@@ -2,6 +2,7 @@
     <x-ui.page-header :title="$thread->subject" :subtitle="$thread->category->label().' · '.$thread->status->label()" :crumbs="[['Dashboard', route('student.dashboard')], ['Messages', route('student.messages.index')], ['Thread', null]]">
         <x-slot:actions>
             <x-ui.button variant="outline" size="sm" href="{{ route('student.messages.index') }}">← Back to Messages</x-ui.button>
+            <x-ui.delete-conversation-modal :action="route('student.messages.destroy', $thread)" />
         </x-slot:actions>
     </x-ui.page-header>
 

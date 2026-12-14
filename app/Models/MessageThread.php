@@ -7,6 +7,7 @@ use App\Enums\MessageThreadKind;
 use App\Enums\MessageThreadStatus;
 use App\Models\Concerns\HasPublicUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'assigned_to',
     'last_message_at',
     'closed_at',
+    'hidden_by_user_ids',
 ])]
 class MessageThread extends Model
 {
@@ -40,7 +42,25 @@ class MessageThread extends Model
             'status' => MessageThreadStatus::class,
             'last_message_at' => 'datetime',
             'closed_at' => 'datetime',
+            'hidden_by_user_ids' => 'array',
         ];
+    }
+
+    public function scopeVisibleTo(Builder $query, int $userId): Builder
+    {
+        return $query->where(function ($q) use ($userId): void {
+            $q->whereNull('hidden_by_user_ids')
+                ->orWhereJsonDoesntContain('hidden_by_user_ids', $userId);
+        });
+    }
+
+    public function hideForUser(User $user): void
+    {
+        $ids = array_values(array_unique(array_map('intval', $this->hidden_by_user_ids ?? [])));
+        if (! in_array((int) $user->id, $ids, true)) {
+            $ids[] = (int) $user->id;
+            $this->update(['hidden_by_user_ids' => $ids]);
+        }
     }
 
     public function getRouteKeyName(): string

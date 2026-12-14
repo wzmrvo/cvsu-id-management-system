@@ -191,16 +191,53 @@
                         <td class="px-4 py-2.5 text-xs font-semibold">{{ ucfirst($imp->status) }}</td>
                         <td class="px-4 py-2.5 text-xs text-gray-500">{{ $imp->importer?->name ?? '—' }} · {{ $imp->created_at?->format('M j, Y') }}</td>
                         <td class="px-4 py-2.5 text-xs">
-                            <div class="flex flex-wrap gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <a href="{{ route($prefix.'.records.errors', $imp) }}" class="text-cvsu-green hover:underline">Errors</a>
                                 @if ($imp->status === 'completed' && $loop->first)
                                     <form method="POST" action="{{ route($prefix.'.records.rollback', $imp) }}">
                                         @csrf
-                                        <button type="submit" class="text-red-700 hover:underline">Roll back</button>
+                                        <button type="submit" class="text-amber-700 hover:underline">Roll back</button>
                                     </form>
                                 @endif
+                                <div x-data="{ confirmDelete: false }" class="inline-block">
+                                    <button type="button" @click="confirmDelete = true" class="text-red-700 hover:underline">Delete</button>
+                                    <div x-show="confirmDelete" x-cloak @keydown.escape.window="confirmDelete = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+                                        <div @click.outside="confirmDelete = false" class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
+                                            <h3 class="text-base font-semibold text-cvsu-ink">Delete CSV import?</h3>
+                                            <p class="mt-2 text-sm text-gray-600">Remove <strong>{{ $imp->filename }}</strong> and its staged/uploaded file from import history? Existing official student records are preserved, and this deletion is recorded in the history log.</p>
+                                            <div class="mt-5 flex justify-end gap-2">
+                                                <button type="button" @click="confirmDelete = false" class="min-h-[40px] rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
+                                                <form method="POST" action="{{ route($prefix.'.records.destroy', $imp) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="min-h-[40px] rounded-lg bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800">Yes, delete import</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+        @endif
+    </x-ui.card>
+
+    <x-ui.card title="Records import history log" flush>
+        @if (($importHistoryLogs ?? collect())->isEmpty())
+            <div class="p-6"><x-ui.empty-state icon="clock" title="No import audit events yet" text="Uploads, confirmations, rollbacks, and deletions are recorded here." /></div>
+        @else
+            <x-ui.table :headers="['Action', 'Actor', 'Details', 'Timestamp']">
+                @foreach ($importHistoryLogs as $log)
+                    <tr>
+                        <td class="px-4 py-2.5 font-mono text-xs font-semibold text-cvsu-ink">{{ $log->action }}</td>
+                        <td class="px-4 py-2.5 text-xs text-gray-600">{{ $log->actor?->name ?? 'System' }}</td>
+                        <td class="px-4 py-2.5 text-xs text-gray-600">
+                            @if (!empty($log->metadata['filename'])) {{ $log->metadata['filename'] }} · @endif
+                            {{ $log->metadata['operation'] ?? '' }}
+                        </td>
+                        <td class="px-4 py-2.5 text-xs text-gray-500">{{ $log->created_at?->format('M j, Y · g:i A') }}</td>
                     </tr>
                 @endforeach
             </x-ui.table>

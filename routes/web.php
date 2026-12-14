@@ -81,6 +81,7 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->name('student.')
     Route::post('/messages', [StudentMessageController::class, 'store'])->middleware('throttle:10,1')->name('messages.store');
     Route::get('/messages/{thread}', [StudentMessageController::class, 'show'])->name('messages.show');
     Route::post('/messages/{thread}/reply', [StudentMessageController::class, 'reply'])->middleware('throttle:15,1')->name('messages.reply');
+    Route::delete('/messages/{thread}', [StudentMessageController::class, 'destroy'])->name('messages.destroy');
     Route::get('/profile', [StudentProfileController::class, 'show'])->name('profile');
 });
 
@@ -123,6 +124,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
     Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
     Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
+    Route::delete('/records/{import}', [RecordsImportController::class, 'destroy'])->name('records.destroy');
     Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
     Route::get('/records/{record}/manual-edit', fn () => redirect()->route('registrar.records'));
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
@@ -143,6 +145,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/messages/{thread}', [RegistrarMessageController::class, 'show'])->name('messages.show');
     Route::post('/messages/{thread}/reply', [RegistrarMessageController::class, 'reply'])->middleware('throttle:20,1')->name('messages.reply');
     Route::post('/messages/{thread}/status', [RegistrarMessageController::class, 'updateStatus'])->name('messages.status');
+    Route::delete('/messages/{thread}', [RegistrarMessageController::class, 'destroy'])->name('messages.destroy');
 
     Route::get('/email', [DirectEmailController::class, 'index'])->name('email.index');
     Route::get('/email/users/search', [DirectEmailController::class, 'searchUsers'])->name('email.users.search');
@@ -154,6 +157,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
     Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
     Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
+    Route::delete('/records/{import}', [RecordsImportController::class, 'destroy'])->name('records.destroy');
     Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
     Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
@@ -198,6 +202,7 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/messages/{thread}/inspect', [AdminMessageController::class, 'inspectWithReason'])->name('messages.inspect');
     Route::post('/messages/{thread}/export', [AdminMessageController::class, 'exportThread'])->name('messages.export');
     Route::post('/messages/items/{message}/hide', [AdminMessageController::class, 'hideMessage'])->name('messages.hide');
+    Route::delete('/messages/{thread}', [AdminMessageController::class, 'destroy'])->name('messages.destroy');
 
     Route::get('/email', [DirectEmailController::class, 'index'])->name('email.index');
     Route::get('/email/users/search', [DirectEmailController::class, 'searchUsers'])->name('email.users.search');
@@ -209,6 +214,7 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
     Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
     Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
+    Route::delete('/records/{import}', [RecordsImportController::class, 'destroy'])->name('records.destroy');
     Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
     Route::get('/students', [StudentAccountController::class, 'index'])->name('students');

@@ -106,6 +106,12 @@ class StudentApplicationController extends Controller
             );
         } catch (DomainException $e) {
             return back()->withInput()->withErrors(['application' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->withErrors([
+                'application' => 'We could not process your uploaded files right now. Please verify your photo/signature file and try again.',
+            ]);
         }
 
         return redirect()->route('student.submitted', ['application' => $application->public_id]);

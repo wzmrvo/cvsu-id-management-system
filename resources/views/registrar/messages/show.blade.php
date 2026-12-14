@@ -2,6 +2,7 @@
     <x-ui.page-header :title="$thread->subject" :subtitle="$thread->category->label().' · '.$thread->status->label()" :crumbs="[['Registrar workspace', route('registrar.overview')], ['Messages', route('registrar.messages.index')], ['Thread', null]]">
         <x-slot:actions>
             <x-ui.button variant="outline" size="sm" href="{{ route('registrar.messages.index') }}">← Back to Inbox</x-ui.button>
+            <x-ui.delete-conversation-modal :action="route('registrar.messages.destroy', $thread)" />
         </x-slot:actions>
     </x-ui.page-header>
 

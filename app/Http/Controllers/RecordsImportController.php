@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ImportOperation;
 use App\Enums\ImportRowAction;
+use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\EnrollmentImport;
 use App\Models\EnrollmentImportRow;
@@ -75,6 +76,12 @@ class RecordsImportController extends Controller
             'norm' => $this->norm,
             'freshness' => $this->importService->freshnessInfo(),
             'imports' => EnrollmentImport::query()->with('importer:id,name')->latest('id')->limit(12)->get(),
+            'importHistoryLogs' => ActivityLog::query()
+                ->where('action', 'like', 'records.%')
+                ->with('actor:id,name,role')
+                ->latest('id')
+                ->limit(20)
+                ->get(),
             'applications' => Application::query()->latest('submitted_at')->paginate(15),
         ]);
     }
@@ -211,5 +218,13 @@ class RecordsImportController extends Controller
     public function templateCsv(): StreamedResponse
     {
         return $this->importService->streamTemplateCsv();
+    }
+
+    public function destroy(Request $request, EnrollmentImport $import): RedirectResponse
+    {
+        $filename = $import->filename;
+        $this->importService->deleteImport($import, $request->user());
+
+        return back()->with('status', "Import \"{$filename}\" deleted and logged to history.");
     }
 }

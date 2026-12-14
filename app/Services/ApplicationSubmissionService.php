@@ -140,13 +140,17 @@ class ApplicationSubmissionService
 
             $this->recordSubmissionConsents($student, $submitted, $data);
 
-            ApplicationStatusChanged::dispatch(
-                $submitted,
-                'application_submitted',
-                'r'.$submitted->correction_round,
-                ['action_path' => '/student/status'],
-                false,
-            );
+            try {
+                ApplicationStatusChanged::dispatch(
+                    $submitted,
+                    'application_submitted',
+                    'r'.$submitted->correction_round,
+                    ['action_path' => '/student/status'],
+                    false,
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
 
             return $submitted;
         });

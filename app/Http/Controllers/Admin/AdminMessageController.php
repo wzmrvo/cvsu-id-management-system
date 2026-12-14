@@ -35,6 +35,7 @@ class AdminMessageController extends Controller
     public function index(Request $request): View
     {
         $threads = MessageThread::query()
+            ->visibleTo($request->user()->id)
             ->where(function ($q) use ($request): void {
                 $q->where('created_by', $request->user()->id)
                     ->orWhereHas('messages.recipients', fn ($rq) => $rq->where('user_id', $request->user()->id));
@@ -201,5 +202,17 @@ class AdminMessageController extends Controller
                 echo "[{$msg->created_at?->toIso8601String()}] {$sender} ({$msg->sender_role}):\n{$msg->body}\n\n";
             }
         }, "thread-{$thread->public_id}.txt", ['Content-Type' => 'text/plain']);
+    }
+
+    public function destroy(Request $request, MessageThread $thread): RedirectResponse
+    {
+        $this->messageService->deleteConversationForUser(
+            thread: $thread,
+            actor: $request->user(),
+            ip: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
+
+        return redirect()->route('admin.messages.index')->with('status', 'Conversation deleted from your inbox.');
     }
 }
