@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Application;
+use App\Models\MessageRecipient;
 use App\Models\MessageThread;
 use App\Models\Setting;
 use App\Models\User;
@@ -34,8 +35,12 @@ class RegistrarMessageController extends Controller
 
     public function index(Request $request): View
     {
+        $userId = $request->user()->id;
         $query = MessageThread::query()
-            ->where('kind', MessageThreadKind::Direct->value)
+            ->where(function ($q) use ($userId): void {
+                $q->where('kind', MessageThreadKind::Direct->value)
+                    ->orWhereHas('messages.recipients', fn ($rq) => $rq->where('user_id', $userId));
+            })
             ->with(['creator', 'assignee', 'latestMessage', 'application'])
             ->latest('last_message_at');
 
@@ -50,10 +55,43 @@ class RegistrarMessageController extends Controller
             $query->where('category', $category);
         }
 
+        $threads = $query->paginate(20)->withQueryString();
+        $unreadCounts = MessageRecipient::query()
+            ->where('user_id', $request->user()->id)
+            ->whereNull('read_at')
+            ->join('messages', 'messages.id', '=', 'message_recipients.message_id')
+            ->selectRaw('messages.thread_id, count(*) as total')
+            ->groupBy('messages.thread_id')
+            ->pluck('total', 'thread_id')
+            ->all();
+
         return view('registrar.messages.index', [
-            'threads' => $query->paginate(20)->withQueryString(),
+            'threads' => $threads,
+            'unreadCounts' => $unreadCounts,
             'filter' => $filter,
         ]);
+    }
+
+    public function searchUsers(Request $request): JsonResponse
+    {
+        $q = trim($request->string('q')->toString());
+
+        $users = User::query()
+            ->where('role', UserRole::Student->value)
+            ->where('is_active', true)
+            ->where('approval_status', ApprovalStatus::Approved->value)
+            ->when($q !== '', function ($query) use ($q): void {
+                $query->where(function ($sub) use ($q): void {
+                    $sub->where('name', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('student_number', 'like', "%{$q}%");
+                });
+            })
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['public_id', 'name', 'email', 'student_number']);
+
+        return response()->json(['users' => $users]);
     }
 
     public function create(Request $request): View
@@ -121,7 +159,7 @@ class RegistrarMessageController extends Controller
         $this->authorize('view', $thread);
         $this->messageService->markThreadRead($thread, $request->user());
 
-        $thread->load(['messages' => fn ($q) => $q->whereNull('hidden_at')->with('sender'), 'creator', 'assignee', 'application']);
+        $thread->load(['messages' => fn ($q) => $q->whereNull('hidden_at')->with(['sender', 'recipients.user']), 'creator', 'assignee', 'application']);
         $staffMembers = User::query()
             ->where('role', UserRole::Registrar->value)
             ->where('is_active', true)

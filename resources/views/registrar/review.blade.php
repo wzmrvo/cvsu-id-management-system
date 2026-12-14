@@ -1,6 +1,10 @@
 <x-layouts.portal role="registrar" active="verification" title="Review application">
     <x-ui.page-header title="Review application" subtitle="{{ $application ? $application->public_id . ' · Submitted ' . ($application->submitted_at?->format('M j, Y · g:i A') ?? '—') : 'Select an application from First verification' }}"
-        :crumbs="[['Registrar workspace', route('registrar.overview')], ['First verification', route('registrar.verification')], ['Review', null]]" />
+        :crumbs="[['Registrar workspace', route('registrar.overview')], ['First verification', route('registrar.verification')], ['Review', null]]">
+        <x-slot:actions>
+            <x-ui.button variant="outline" size="sm" href="{{ route('registrar.verification') }}">← Back to Verification</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session('status'))
         <x-ui.alert variant="success" class="mb-6">{{ session('status') }}</x-ui.alert>

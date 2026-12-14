@@ -8,9 +8,9 @@
         <x-ui.alert variant="danger" class="mb-6">{{ $errors->first() }}</x-ui.alert>
     @endif
 
-    <form method="POST" action="{{ route('admin.settings.update') }}" class="grid max-w-4xl gap-6">
+    <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="grid max-w-4xl gap-6">
         @csrf
-        <x-ui.card title="Claiming slot capacity &amp; rules">
+        <x-ui.card title="Claiming slot capacity and rules">
             <div class="grid gap-4 sm:grid-cols-3">
                 <x-ui.field label="AM slot capacity (per day)" name="am_limit" type="number" :value="$slotCapacity['am_limit'] ?? 60" required />
                 <x-ui.field label="PM slot capacity (per day)" name="pm_limit" type="number" :value="$slotCapacity['pm_limit'] ?? 60" required />
@@ -30,11 +30,41 @@
             @if ($activeTemplate)
                 <p class="mt-3 text-xs text-gray-500">Active card template: <strong>{{ $activeTemplate->name }}</strong> (v{{ $activeTemplate->version }} · {{ $activeTemplate->official_confirmed ? 'Official Confirmed' : 'Unconfirmed Baseline' }})</p>
             @endif
+
+            <div class="mt-5 border-t border-gray-100 pt-5" x-data="{ sigData: '', confirmSigOpen: false }" x-on:signature-change="sigData = ($event.detail && $event.detail.ok && $event.detail.src && $event.detail.src.startsWith('data:image/')) ? $event.detail.src : ''">
+                <p class="mb-2 text-sm font-semibold text-cvsu-ink">Registrar E-Signature (Live Draw or Photo Import)</p>
+                <p class="mb-3 text-xs text-gray-500">Used when the finalized official ID back template is activated.</p>
+                @if (! empty($signatory['signature_path']))
+                    <div class="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <p class="mb-1.5 text-xs font-medium text-gray-600">Current saved signatory e-signature:</p>
+                        <img src="{{ route('admin.settings.signatory-signature') }}" alt="Current registrar signature" class="max-h-20 object-contain">
+                    </div>
+                @endif
+                <input type="hidden" name="signatory_signature_data" x-bind:value="sigData">
+                <x-ui.signature-upload name="signatory_signature_file" :compact="true" />
+
+                <div class="mt-4 flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
+                    <x-ui.button type="button" size="sm" x-on:click="confirmSigOpen = true">Save signatory &amp; e-signature</x-ui.button>
+                </div>
+
+                <div x-show="confirmSigOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true">
+                    <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
+                        <h3 class="text-base font-bold text-cvsu-ink">Confirm Signatory &amp; E-Signature Update</h3>
+                        <p class="mt-2 text-xs leading-relaxed text-gray-600">
+                            Save the University Registrar signatory name, title, and e-signature? This will replace any previously saved signatory e-signature.
+                        </p>
+                        <div class="mt-5 flex justify-end gap-2">
+                            <x-ui.button type="button" variant="outline" size="sm" x-on:click="confirmSigOpen = false">Cancel</x-ui.button>
+                            <x-ui.button type="submit" size="sm" busy>Confirm &amp; Save</x-ui.button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </x-ui.card>
 
-        <x-ui.card title="Email &amp; notification settings">
+        <x-ui.card title="Email and notification settings">
             <div class="grid gap-4 sm:grid-cols-2">
-                <x-ui.field label="Sender display name" name="mail_sender_name" :value="$mailSettings['sender_name'] ?? 'CvSU ID Portal'" />
+                <x-ui.field label="Sender display name" name="mail_sender_name" :value="($mailSettings['sender_name'] ?? '') === 'Laravel' || empty($mailSettings['sender_name']) ? 'CvSU ID Portal' : $mailSettings['sender_name']" />
                 <x-ui.field label="Reply-to address (optional)" name="mail_reply_to" type="email" :value="$mailSettings['reply_to'] ?? ''" />
                 <x-ui.field label="Max emails per minute" name="mail_max_per_minute" type="number" :value="$mailSettings['max_per_minute'] ?? 20" />
                 <x-ui.field label="Max emails per day" name="mail_max_per_day" type="number" :value="$mailSettings['max_per_day'] ?? 1500" />
@@ -70,7 +100,7 @@
     </div>
 
     <div class="mt-6 max-w-5xl space-y-6">
-        <x-ui.card title="Monthly Claiming Calendar &amp; Date Availability Editor">
+        <x-ui.card title="Monthly Claiming Calendar and Date Availability Editor">
             <x-ui.calendar-editor :slots="$slots" :action="route('admin.claiming-calendar.date')" />
         </x-ui.card>
     </div>

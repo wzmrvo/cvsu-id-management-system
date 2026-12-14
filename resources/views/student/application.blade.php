@@ -394,7 +394,7 @@
             <x-ui.card title="Section 2 · Guardian / Emergency Contact Information" x-show="recordMatched" x-cloak>
                 <p class="mb-4 text-xs text-gray-500">Printed inside the "In Case of Emergency Please Contact" box on the back of your ID.</p>
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-ui.field label="Name of Guardian *" name="guardian_name" x-model="f.guardian_name" placeholder="e.g., Dana Peliña"
+                    <x-ui.field label="Name of Guardian *" name="guardian_name" x-model="f.guardian_name" placeholder="e.g., Maria C. Dela Cruz"
                         error-when="tried && !f.guardian_name.trim()" error-text="Enter your guardian's full name." />
                     <x-ui.field label="Guardian Contact No. *" name="guardian_contact" x-model="f.guardian_contact" placeholder="e.g., 0908-253-4626"
                         error-when="tried && !f.guardian_contact.trim()" error-text="Enter your guardian's contact number." />
@@ -471,11 +471,12 @@
                                 <option value="{{ $m }}">{{ \Carbon\Carbon::create(2026, $m, 1)->format('F') }}</option>
                             @endforeach
                         </select>
-                        <select x-model.number="calYear" aria-label="Select year" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-cvsu-ink focus:border-cvsu-green focus:outline-none">
-                            @for ($y = now()->year; $y <= now()->year + 10; $y++)
-                                <option value="{{ $y }}">{{ $y }}</option>
-                            @endfor
-                        </select>
+                        <div class="inline-flex items-center rounded-lg border border-gray-300 bg-white">
+                            <button type="button" x-on:click="calYear = Math.max(2000, Number(calYear || {{ now()->year }}) - 1)" aria-label="Previous year" class="px-2 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-50">−</button>
+                            <input type="number" x-model.number="calYear" min="2000" max="2100" aria-label="Enter year"
+                                class="w-16 border-x border-gray-200 bg-white px-1.5 py-1.5 text-center text-sm font-semibold text-cvsu-ink focus:outline-none">
+                            <button type="button" x-on:click="calYear = Math.min(2100, Number(calYear || {{ now()->year }}) + 1)" aria-label="Next year" class="px-2 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-50">+</button>
+                        </div>
                         <button type="button" x-on:click="calYear = {{ now()->year }}; calMonth = {{ now()->month }}"
                             class="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:border-cvsu-green hover:text-cvsu-green">
                             Today

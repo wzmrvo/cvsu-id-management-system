@@ -24,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -363,6 +364,8 @@ class AdminController extends Controller
             'cor_required' => ['nullable', 'boolean'],
             'signatory_name' => ['required', 'string', 'max:120'],
             'signatory_title' => ['required', 'string', 'max:120'],
+            'signatory_signature_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'signatory_signature_data' => ['nullable', 'string'],
             'mail_sender_name' => ['nullable', 'string', 'max:120'],
             'mail_reply_to' => ['nullable', 'email', 'max:150'],
             'mail_max_per_minute' => ['nullable', 'integer', 'min:1', 'max:120'],
@@ -394,11 +397,25 @@ class AdminController extends Controller
         ]);
 
         $existingSig = Setting::getValue('registrar_signatory', []);
+        $sigPath = $existingSig['signature_path'] ?? null;
+
+        if ($request->hasFile('signatory_signature_file')) {
+            $ext = strtolower($request->file('signatory_signature_file')->getClientOriginalExtension() ?: 'png');
+            $sigPath = $request->file('signatory_signature_file')->storeAs('private/signatories', "registrar-signature.{$ext}", 'local');
+        } elseif (! empty($data['signatory_signature_data']) && preg_match('/^data:image\/(png|jpeg|jpg);base64,(.+)$/', (string) $data['signatory_signature_data'], $m)) {
+            $binary = base64_decode($m[2], true);
+            if ($binary !== false) {
+                $ext = $m[1] === 'jpeg' ? 'jpg' : $m[1];
+                $sigPath = "private/signatories/registrar-signature.{$ext}";
+                Storage::disk('local')->put($sigPath, $binary);
+            }
+        }
+
         Setting::query()->updateOrCreate(['key' => 'registrar_signatory'], [
             'value' => [
                 'name' => $data['signatory_name'],
                 'title' => $data['signatory_title'],
-                'signature_path' => $existingSig['signature_path'] ?? null,
+                'signature_path' => $sigPath,
             ],
             'updated_by' => $request->user()->id,
         ]);
@@ -430,6 +447,18 @@ class AdminController extends Controller
         $this->activityLogger->log('admin.settings_updated', $request->user());
 
         return back()->with('status', 'System settings updated.');
+    }
+
+    public function signatorySignature(): StreamedResponse
+    {
+        $sig = Setting::getValue('registrar_signatory', []);
+        $path = $sig['signature_path'] ?? null;
+
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response($path);
     }
 
     private function escapeCsv(string $value): string

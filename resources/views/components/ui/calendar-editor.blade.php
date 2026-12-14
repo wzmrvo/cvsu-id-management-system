@@ -37,12 +37,16 @@
             return this.slots.filter(s => s.slot_date === iso);
         },
         cells() {
-            const firstDow = new Date(this.calYear, this.calMonth - 1, 1).getDay();
-            const total = new Date(this.calYear, this.calMonth, 0).getDate();
+            const yr = Number(this.calYear);
+            if (!Number.isInteger(yr) || yr < 2000 || yr > 2100) {
+                return [];
+            }
+            const firstDow = new Date(yr, this.calMonth - 1, 1).getDay();
+            const total = new Date(yr, this.calMonth, 0).getDate();
             const out = [];
             for (let i = 0; i < firstDow; i++) out.push(null);
             for (let d = 1; d <= total; d++) {
-                const iso = `${this.calYear}-${String(this.calMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const iso = `${yr}-${String(this.calMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
                 const daySlots = this.slotsFor(iso);
                 const openSlots = daySlots.filter(s => s.is_open);
                 const am = daySlots.find(s => s.label === 'AM');
@@ -100,11 +104,12 @@
                     <option value="{{ $m }}">{{ \Carbon\Carbon::create(2026, $m, 1)->format('F') }}</option>
                 @endforeach
             </select>
-            <select x-model.number="calYear" aria-label="Select year" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-cvsu-ink focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/25">
-                @for ($y = now()->year - 1; $y <= now()->year + 15; $y++)
-                    <option value="{{ $y }}">{{ $y }}</option>
-                @endfor
-            </select>
+            <div class="inline-flex items-center rounded-lg border border-gray-300 bg-white">
+                <button type="button" x-on:click="calYear = Math.max(2000, Number(calYear || {{ now()->year }}) - 1)" aria-label="Previous year" class="px-2 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-50">−</button>
+                <input type="number" x-model.number="calYear" min="2000" max="2100" aria-label="Enter year"
+                    class="w-16 border-x border-gray-200 bg-white px-1.5 py-1.5 text-center text-sm font-semibold text-cvsu-ink focus:outline-none">
+                <button type="button" x-on:click="calYear = Math.min(2100, Number(calYear || {{ now()->year }}) + 1)" aria-label="Next year" class="px-2 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-50">+</button>
+            </div>
             <button type="button" x-on:click="calYear = {{ now()->year }}; calMonth = {{ now()->month }}"
                 class="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:border-cvsu-green hover:text-cvsu-green">
                 Today

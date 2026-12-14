@@ -35,17 +35,18 @@ class StudentMessageController extends Controller
             ->latest('last_message_at')
             ->paginate(15);
 
-        $unreadThreadIds = MessageRecipient::query()
+        $unreadCounts = MessageRecipient::query()
             ->where('user_id', $user->id)
             ->whereNull('read_at')
             ->join('messages', 'messages.id', '=', 'message_recipients.message_id')
-            ->pluck('messages.thread_id')
-            ->unique()
+            ->selectRaw('messages.thread_id, count(*) as total')
+            ->groupBy('messages.thread_id')
+            ->pluck('total', 'thread_id')
             ->all();
 
         return view('student.messages.index', [
             'threads' => $threads,
-            'unreadThreadIds' => $unreadThreadIds,
+            'unreadCounts' => $unreadCounts,
         ]);
     }
 
@@ -106,7 +107,7 @@ class StudentMessageController extends Controller
         $this->authorize('view', $thread);
         $this->messageService->markThreadRead($thread, $request->user());
 
-        $thread->load(['messages' => fn ($q) => $q->whereNull('hidden_at')->with('sender'), 'application']);
+        $thread->load(['messages' => fn ($q) => $q->whereNull('hidden_at')->with(['sender', 'recipients']), 'application']);
 
         return view('student.messages.show', [
             'thread' => $thread,

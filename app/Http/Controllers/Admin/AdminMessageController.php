@@ -7,6 +7,7 @@ use App\Enums\MessageCategory;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Message;
+use App\Models\MessageRecipient;
 use App\Models\MessageThread;
 use App\Models\Setting;
 use App\Models\User;
@@ -15,6 +16,7 @@ use App\Services\Messaging\AnnouncementService;
 use App\Services\Messaging\MessageService;
 use DomainException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,12 +44,43 @@ class AdminMessageController extends Controller
             ->paginate(20);
 
         $announcements = Announcement::query()->with(['message.thread'])->latest('id')->limit(10)->get();
+        $unreadCounts = MessageRecipient::query()
+            ->where('user_id', $request->user()->id)
+            ->whereNull('read_at')
+            ->join('messages', 'messages.id', '=', 'message_recipients.message_id')
+            ->selectRaw('messages.thread_id, count(*) as total')
+            ->groupBy('messages.thread_id')
+            ->pluck('total', 'thread_id')
+            ->all();
 
         return view('admin.messages.index', [
             'threads' => $threads,
+            'unreadCounts' => $unreadCounts,
             'announcements' => $announcements,
             'allowedDomains' => (string) (Setting::getValue('mail.allowed_domains', ['value' => 'cvsu.edu.ph'])['value'] ?? 'cvsu.edu.ph'),
         ]);
+    }
+
+    public function searchUsers(Request $request): JsonResponse
+    {
+        $q = trim($request->string('q')->toString());
+
+        $users = User::query()
+            ->where('is_active', true)
+            ->where('approval_status', ApprovalStatus::Approved->value)
+            ->when($q !== '', function ($query) use ($q): void {
+                $query->where(function ($sub) use ($q): void {
+                    $sub->where('name', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('student_number', 'like', "%{$q}%")
+                        ->orWhere('employee_id', 'like', "%{$q}%");
+                });
+            })
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['public_id', 'name', 'email', 'role', 'student_number', 'employee_id']);
+
+        return response()->json(['users' => $users]);
     }
 
     public function create(): View
@@ -120,7 +153,7 @@ class AdminMessageController extends Controller
     {
         $this->authorize('view', $thread);
         $this->messageService->markThreadRead($thread, $request->user());
-        $thread->load(['messages' => fn ($q) => $q->whereNull('hidden_at')->with('sender'), 'creator']);
+        $thread->load(['messages' => fn ($q) => $q->whereNull('hidden_at')->with(['sender', 'recipients.user']), 'creator']);
 
         return view('admin.messages.show', ['thread' => $thread]);
     }

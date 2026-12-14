@@ -20,7 +20,14 @@
             </a>
             <div class="flex items-center gap-2 text-xs font-semibold">
                 @auth
-                    <a href="{{ route('student.dashboard') }}" class="rounded-lg bg-cvsu-green px-3 py-1.5 text-white hover:bg-cvsu-green-dark">Back to Portal</a>
+                    @php
+                        $portalUrl = match (auth()->user()->role->value) {
+                            'admin' => route('admin.dashboard'),
+                            'registrar' => route('registrar.overview'),
+                            default => route('student.dashboard'),
+                        };
+                    @endphp
+                    <a href="{{ $portalUrl }}" class="rounded-lg bg-cvsu-green px-3 py-1.5 text-white hover:bg-cvsu-green-dark">Back to Portal</a>
                 @else
                     <a href="{{ route('login') }}" class="rounded-lg border border-gray-300 px-3 py-1.5 text-gray-700 hover:bg-gray-50">Sign in</a>
                 @endauth

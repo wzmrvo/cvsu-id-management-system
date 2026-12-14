@@ -97,7 +97,15 @@
                             $unreadMessagesNav = once(fn () => \App\Models\MessageRecipient::query()->where('user_id', auth()->id())->whereNull('read_at')->count());
                         @endphp
                         @if($unreadMessagesNav > 0)
-                            <span :class="collapsed && 'md:hidden'" class="rounded-full bg-cvsu-gold px-2 py-0.5 text-[11px] font-bold text-cvsu-green-dark">{{ $unreadMessagesNav }}</span>
+                            <span :class="collapsed && 'md:hidden'" class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-cvsu-gold px-1.5 text-[11px] font-bold text-cvsu-green-dark shadow-xs">{{ $unreadMessagesNav }}</span>
+                        @endif
+                    @endif
+                    @if($role === 'admin' && $key === 'privacy_requests')
+                        @php
+                            $pendingPrivacyNav = once(fn () => \App\Models\DataSubjectRequest::query()->whereIn('status', ['received', 'in_review'])->count());
+                        @endphp
+                        @if($pendingPrivacyNav > 0)
+                            <span :class="collapsed && 'md:hidden'" class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-cvsu-gold px-1.5 text-[11px] font-bold text-cvsu-green-dark shadow-xs">{{ $pendingPrivacyNav }}</span>
                         @endif
                     @endif
                 </a>
@@ -125,25 +133,53 @@
             <p class="truncate text-sm text-gray-500"><span class="hidden sm:inline">CvSU / </span><span class="font-medium text-cvsu-ink">{{ $workspaces[$role] }}</span></p>
 
             <div class="ml-auto flex items-center gap-1 sm:gap-2">
-                <span class="hidden rounded-full bg-cvsu-green-50 px-3 py-1 text-xs font-medium text-cvsu-green lg:inline">Academic year 2026-2027</span>
+                @php
+                    $academicYear = once(fn () => (string) (\App\Models\Setting::getValue('academic_year', ['label' => '2026-2027'])['label'] ?? '2026-2027'));
+                @endphp
+                @if(in_array($role, ['admin', 'registrar'], true))
+                    <div class="relative hidden lg:block" x-data="{ syOpen: false }" x-on:click.outside="syOpen = false" x-on:keydown.escape.window="syOpen = false">
+                        <button type="button" x-on:click="syOpen = !syOpen" class="inline-flex items-center gap-1.5 rounded-full bg-cvsu-green-50 px-3 py-1 text-xs font-medium text-cvsu-green transition hover:bg-cvsu-green hover:text-white" title="Change Academic Year">
+                            <span>Academic year {{ $academicYear }}</span>
+                            <x-ui.icon name="chevron-down" class="h-3 w-3 opacity-75" />
+                        </button>
+                        <div x-show="syOpen" x-cloak x-transition class="absolute right-0 mt-2 w-64 rounded-xl border border-gray-200 bg-white p-3.5 shadow-lg">
+                            <form method="POST" action="{{ route('academic-year.update') }}" class="space-y-2.5">
+                                @csrf
+                                <label class="block text-xs font-semibold text-cvsu-ink">Active School Year</label>
+                                <input type="text" name="academic_year" value="{{ $academicYear }}" placeholder="2026-2027" pattern="\d{4}-\d{4}" required class="w-full rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs focus:border-cvsu-green focus:ring-2 focus:ring-cvsu-green/20">
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" x-on:click="syOpen = false" class="rounded-lg px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-100">Cancel</button>
+                                    <button type="submit" class="rounded-lg bg-cvsu-green px-3 py-1 text-xs font-semibold text-white hover:bg-cvsu-green-dark">Save SY</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <span class="hidden rounded-full bg-cvsu-green-50 px-3 py-1 text-xs font-medium text-cvsu-green lg:inline">Academic year {{ $academicYear }}</span>
+                @endif
 
                 {{-- Notifications --}}
                 @php
                     $studentUnread = $role === 'student' ? once(fn () => auth()->user()?->unreadNotifications()->count() ?? 0) : 0;
                     $studentRecent = $role === 'student' ? once(fn () => auth()->user()?->notifications()->latest()->limit(5)->get() ?? collect()) : collect();
+                    $unreadMsgCount = once(fn () => \App\Models\MessageRecipient::query()->where('user_id', auth()->id())->whereNull('read_at')->count());
+                    $totalBellUnread = $studentUnread + $unreadMsgCount;
+                    $recentUnreadMsgs = $role !== 'student'
+                        ? once(fn () => \App\Models\MessageRecipient::query()->where('user_id', auth()->id())->whereNull('read_at')->with('message.thread')->latest('id')->limit(5)->get())
+                        : collect();
                 @endphp
                 <div class="relative" x-data="{ o: false }" x-on:click.outside="o = false" x-on:keydown.escape.window="o = false">
                     <button type="button" class="relative rounded-lg p-2 text-gray-600 hover:bg-gray-100" x-on:click="o = !o" aria-label="Notifications" :aria-expanded="o">
                         <x-ui.icon name="bell" class="h-5 w-5" />
-                        @if($role !== 'student' || $studentUnread > 0)
-                            <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-cvsu-gold ring-2 ring-white"></span>
+                        @if($totalBellUnread > 0)
+                            <span class="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-cvsu-gold px-1 text-[10px] font-bold text-cvsu-green-dark ring-2 ring-white">{{ $totalBellUnread }}</span>
                         @endif
                     </button>
                     <div x-show="o" x-cloak x-transition class="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
                         <p class="flex items-center justify-between border-b border-gray-100 px-4 py-3 text-sm font-semibold">
                             <span>Notifications</span>
-                            @if($role === 'student' && $studentUnread > 0)
-                                <span class="rounded-full bg-cvsu-green-50 px-2 py-0.5 text-[11px] font-semibold text-cvsu-green-dark">{{ $studentUnread }} unread</span>
+                            @if($totalBellUnread > 0)
+                                <span class="rounded-full bg-cvsu-green-50 px-2 py-0.5 text-[11px] font-semibold text-cvsu-green-dark">{{ $totalBellUnread }} unread</span>
                             @endif
                         </p>
                         @if($role === 'student')
@@ -159,10 +195,22 @@
                             </ul>
                         @else
                             <ul class="divide-y divide-gray-100 text-sm">
-                                <li class="px-4 py-3 text-xs text-gray-500">Check workspace queues for active items.</li>
+                                @forelse($recentUnreadMsgs as $mRec)
+                                    @php $mThread = $mRec->message?->thread; @endphp
+                                    <li class="px-4 py-3 bg-cvsu-green-50/40">
+                                        @if($mThread)
+                                            <a href="{{ route($role.'.messages.show', $mThread) }}" class="block hover:underline">
+                                                <p class="font-semibold text-cvsu-ink">{{ $mThread->subject }}</p>
+                                                <p class="text-xs text-gray-500">{{ $mRec->created_at?->diffForHumans() }}</p>
+                                            </a>
+                                        @endif
+                                    </li>
+                                @empty
+                                    <li class="px-4 py-4 text-center text-xs text-gray-500">No unread messages.</li>
+                                @endforelse
                             </ul>
                         @endif
-                        <a href="{{ url($role === 'student' ? '/student/notifications' : ($role === 'registrar' ? '/registrar/claiming' : '/admin/activity')) }}" class="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-semibold text-cvsu-green hover:bg-gray-50">View all</a>
+                        <a href="{{ url($role === 'student' ? '/student/notifications' : ($role === 'registrar' ? '/registrar/messages' : '/admin/messages')) }}" class="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-semibold text-cvsu-green hover:bg-gray-50">View all</a>
                     </div>
                 </div>
 

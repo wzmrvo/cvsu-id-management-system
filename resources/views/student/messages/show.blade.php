@@ -1,5 +1,9 @@
 <x-layouts.portal role="student" active="messages" title="{{ $thread->subject }}">
-    <x-ui.page-header :title="$thread->subject" :subtitle="$thread->category->label().' · '.$thread->status->label()" :crumbs="[['Dashboard', route('student.dashboard')], ['Messages', route('student.messages.index')], ['Thread', null]]" />
+    <x-ui.page-header :title="$thread->subject" :subtitle="$thread->category->label().' · '.$thread->status->label()" :crumbs="[['Dashboard', route('student.dashboard')], ['Messages', route('student.messages.index')], ['Thread', null]]">
+        <x-slot:actions>
+            <x-ui.button variant="outline" size="sm" href="{{ route('student.messages.index') }}">← Back to Messages</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session('status'))
         <x-ui.alert variant="success" class="mb-6">{{ session('status') }}</x-ui.alert>
@@ -11,13 +15,41 @@
     <div class="max-w-3xl space-y-4">
         @foreach ($thread->messages as $msg)
             <x-ui.card>
-                <div class="flex items-center justify-between text-xs text-gray-500">
-                    <span class="font-semibold text-cvsu-green-dark">
-                        {{ $msg->sender_id === auth()->id() ? 'You' : 'CvSU ID Office ('.ucfirst($msg->sender_role).')' }}
-                    </span>
-                    <span>{{ $msg->created_at?->format('M j, Y · g:i A') }}</span>
-                </div>
-                <p class="mt-2 whitespace-pre-line text-sm text-gray-800">{{ $msg->body }}</p>
+                @if ($thread->kind->value === 'announcement')
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-cvsu-green">Cavite State University · Official Announcement</p>
+                            <p class="text-sm font-bold text-cvsu-ink">{{ $thread->subject }}</p>
+                        </div>
+                        <span class="text-xs text-gray-500">{{ $msg->created_at?->format('M j, Y · g:i A') }}</span>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between text-xs text-gray-500">
+                        <span class="font-semibold text-cvsu-green-dark">
+                            {{ $msg->sender_id === auth()->id() ? 'You' : 'CvSU ID Office ('.ucfirst($msg->sender_role).')' }}
+                        </span>
+                        <span>{{ $msg->created_at?->format('M j, Y · g:i A') }}</span>
+                    </div>
+                @endif
+                <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-800">{{ $msg->body }}</p>
+                @if ($thread->kind->value === 'announcement')
+                    <p class="mt-3 border-t border-gray-100 pt-2.5 text-[11px] text-gray-500">
+                        Office of the University Registrar – ID Processing Desk · Cavite State University
+                    </p>
+                @elseif ($msg->sender_id === auth()->id())
+                    @php $rec = $msg->recipients->where('user_id', '!=', auth()->id())->first(); @endphp
+                    <p class="mt-2 text-[11px] {{ $msg->email_status->value === 'failed' ? 'text-amber-700 font-medium' : 'text-cvsu-green font-medium' }}">
+                        @if ($msg->email_status->value === 'sent' || $rec?->emailed_at)
+                            ✓ Delivered (In-App &amp; Email · {{ ($rec?->emailed_at ?? $msg->created_at)?->format('M j, g:i A') }})
+                        @elseif ($msg->email_status->value === 'failed')
+                            Delivered in-app (Email failed)
+                        @elseif ($msg->email_status->value === 'queued')
+                            ✓ Delivered in-app · Email queued
+                        @else
+                            ✓ Delivered
+                        @endif
+                    </p>
+                @endif
             </x-ui.card>
         @endforeach
 

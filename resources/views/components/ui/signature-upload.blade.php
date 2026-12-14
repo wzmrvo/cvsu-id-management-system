@@ -1,5 +1,5 @@
 {{-- Frontend-only upload, signature pad, and preview for a handwritten signature. --}}
-@props(['name' => 'signature'])
+@props(['name' => 'signature', 'compact' => false])
 <div x-data="{
         mode: 'upload',
         fileName: null,
@@ -66,7 +66,7 @@
             const canvas = this.$refs.pad;
             const ctx = canvas.getContext('2d');
             const pt = this.getPoint(event);
-            ctx.strokeStyle = '#0F172A';
+            ctx.strokeStyle = '#000000';
             ctx.lineWidth = 3;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
@@ -111,6 +111,7 @@
             this.$dispatch('signature-change', { name: null, src: null, ok: false });
         }
     }" class="space-y-5">
+    @if (! $compact)
     <div class="rounded-lg bg-cvsu-green-50 p-4">
         <h3 class="text-sm font-semibold text-cvsu-green-dark">Signature Instructions</h3>
 
@@ -148,6 +149,7 @@
             </p>
         </div>
     </div>
+    @endif
 
     {{-- Mode Switcher: Upload Image OR Draw Signature Pad --}}
     <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1">
@@ -185,7 +187,8 @@
         </div>
         <div class="overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-white">
             <canvas x-ref="pad" width="560" height="180"
-                class="h-44 w-full cursor-crosshair touch-none bg-white"
+                class="h-44 w-full touch-none bg-white"
+                style="cursor: url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M3 2l7 19 3-7 7-3z' fill='%23000000' stroke='%23ffffff' stroke-width='1.5'/></svg>&quot;) 3 2, default;"
                 x-on:mousedown="startDraw($event)"
                 x-on:mousemove="moveDraw($event)"
                 x-on:mouseup="endDraw()"

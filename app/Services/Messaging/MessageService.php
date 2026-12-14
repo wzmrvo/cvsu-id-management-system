@@ -8,6 +8,7 @@ use App\Enums\MessageEmailStatus;
 use App\Enums\MessageSource;
 use App\Enums\MessageThreadKind;
 use App\Enums\MessageThreadStatus;
+use App\Enums\UserRole;
 use App\Jobs\SendMessageEmailJob;
 use App\Models\Application;
 use App\Models\Message;
@@ -100,7 +101,6 @@ class MessageService
             ]);
 
             if ($sender->isStudent()) {
-                // Student -> ID Office: mark active registrars as in-app recipients & queue email to sender? No: registrars get in-app inbox visibility via policy
                 MessageRecipient::query()->create([
                     'message_id' => $message->id,
                     'user_id' => $sender->id,
@@ -108,6 +108,7 @@ class MessageService
                     'read_at' => now(),
                     'dedupe_key' => "msg:{$message->id}:sender:{$sender->id}",
                 ]);
+                $this->notifyRegistrarsInApp($message);
             } elseif ($recipient !== null) {
                 $rec = MessageRecipient::query()->create([
                     'message_id' => $message->id,
@@ -179,7 +180,9 @@ class MessageService
                 'source' => $source,
             ]);
 
-            if ($shouldEmail) {
+            if ($sender->isStudent()) {
+                $this->notifyRegistrarsInApp($message);
+            } elseif ($shouldEmail) {
                 $rec = MessageRecipient::query()->create([
                     'message_id' => $message->id,
                     'user_id' => $targetUser->id,
@@ -314,6 +317,26 @@ class MessageService
 
         if ($sentToday >= $dailyLimit) {
             throw new DomainException("Daily message limit ({$dailyLimit}) reached. Please try again tomorrow.");
+        }
+    }
+
+    private function notifyRegistrarsInApp(Message $message): void
+    {
+        $registrarIds = User::query()
+            ->where('role', UserRole::Registrar->value)
+            ->where('is_active', true)
+            ->where('approval_status', ApprovalStatus::Approved->value)
+            ->pluck('id');
+
+        foreach ($registrarIds as $regId) {
+            MessageRecipient::query()->firstOrCreate(
+                ['dedupe_key' => "msg:{$message->id}:reg:{$regId}"],
+                [
+                    'message_id' => $message->id,
+                    'user_id' => $regId,
+                    'delivery' => 'in_app',
+                ],
+            );
         }
     }
 }

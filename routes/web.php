@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -35,6 +36,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/privacy/consents/withdraw', [PrivacyRequestController::class, 'withdrawConsent'])->name('privacy.consents.withdraw');
     Route::get('/privacy/download-my-data', [PrivacyRequestController::class, 'downloadMyData'])->name('privacy.download-my-data');
 });
+
+Route::post('/academic-year', AcademicYearController::class)
+    ->middleware(['auth', 'role:admin,registrar'])
+    ->name('academic-year.update');
 
 // Authentication
 Route::middleware('guest')->group(function (): void {
@@ -115,6 +120,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/documents/{document}', [RegistrarController::class, 'document'])->name('documents.show');
 
     Route::get('/messages', [RegistrarMessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/users/search', [RegistrarMessageController::class, 'searchUsers'])->name('messages.users.search');
     Route::get('/messages/create', [RegistrarMessageController::class, 'create'])->name('messages.create');
     Route::post('/messages', [RegistrarMessageController::class, 'store'])->middleware('throttle:20,1')->name('messages.store');
     Route::get('/messages/announcements', [RegistrarMessageController::class, 'announcements'])->name('messages.announcements');
@@ -147,11 +153,13 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/privacy-requests', [AdminController::class, 'privacyRequests'])->name('privacy-requests');
     Route::post('/privacy-requests/{dsr}/decide', [AdminController::class, 'decidePrivacyRequest'])->name('privacy-requests.decide');
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+    Route::get('/settings/signatory-signature', [AdminController::class, 'signatorySignature'])->name('settings.signatory-signature');
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
     Route::post('/settings/test-email', [AdminController::class, 'sendTestEmail'])->middleware('throttle:5,1')->name('settings.test-email');
     Route::post('/claiming-calendar/date', [AdminController::class, 'updateCalendarDate'])->name('claiming-calendar.date');
 
     Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/users/search', [AdminMessageController::class, 'searchUsers'])->name('messages.users.search');
     Route::get('/messages/create', [AdminMessageController::class, 'create'])->name('messages.create');
     Route::post('/messages', [AdminMessageController::class, 'store'])->middleware('throttle:20,1')->name('messages.store');
     Route::get('/messages/{thread}', [AdminMessageController::class, 'show'])->name('messages.show');

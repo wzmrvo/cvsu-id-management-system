@@ -1,5 +1,9 @@
 <x-layouts.portal role="student" active="messages" title="Contact the ID Office">
-    <x-ui.page-header title="Contact the ID Office" subtitle="Send a direct inquiry to Registrar / ID Personnel." :crumbs="[['Dashboard', route('student.dashboard')], ['Messages', route('student.messages.index')], ['New message', null]]" />
+    <x-ui.page-header title="Contact the ID Office" subtitle="Send a direct inquiry to Registrar / ID Personnel." :crumbs="[['Dashboard', route('student.dashboard')], ['Messages', route('student.messages.index')], ['New message', null]]">
+        <x-slot:actions>
+            <x-ui.button variant="outline" size="sm" href="{{ route('student.messages.index') }}">← Back to Messages</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if ($errors->any())
         <x-ui.alert variant="danger" class="mb-6">{{ $errors->first() }}</x-ui.alert>
