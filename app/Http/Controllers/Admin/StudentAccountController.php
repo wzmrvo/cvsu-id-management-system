@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AcademicStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Application;
@@ -11,6 +12,7 @@ use App\Models\EnrollmentRecord;
 use App\Models\StudentAccountChange;
 use App\Models\StudentAccountSetting;
 use App\Models\StudentTypeOption;
+use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Records\RecordsImportService;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +30,27 @@ class StudentAccountController extends Controller
     public function index(Request $request): View
     {
         $role = $request->user()->isAdmin() ? 'admin' : 'registrar';
+
+        // Ensure every registered student account has a student_account_settings row (backfills pre-migration accounts)
+        User::query()
+            ->where('role', UserRole::Student)
+            ->whereNotNull('student_number')
+            ->where('student_number', '!=', '')
+            ->get(['id', 'student_number'])
+            ->each(function (User $u): void {
+                $existing = StudentAccountSetting::query()->where('student_number', $u->student_number)->first();
+                if ($existing === null) {
+                    StudentAccountSetting::query()->create([
+                        'student_number' => $u->student_number,
+                        'user_id' => $u->id,
+                        'academic_status' => AcademicStatus::Enrolled,
+                        'expected_graduation_source' => 'tbd',
+                    ]);
+                } elseif ($existing->user_id === null) {
+                    $existing->update(['user_id' => $u->id]);
+                }
+            });
+
         $search = trim((string) $request->query('q', ''));
         $statusFilter = (string) $request->query('academic_status', '');
         $typeFilter = (string) $request->query('student_type_code', '');

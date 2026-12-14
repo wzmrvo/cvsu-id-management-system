@@ -67,6 +67,17 @@ class StudentAccountsAndTermTest extends TestCase
             'typed_confirm' => 'DELETE',
         ])->assertRedirect();
         $this->assertDatabaseMissing('users', ['id' => $cleanUser->id]);
+
+        // Pre-existing registered student without a student_account_settings row is auto-backfilled and visible
+        $legacyStudent = User::factory()->create([
+            'role' => UserRole::Student,
+            'name' => 'Legacy Registered Student',
+            'student_number' => '202499099',
+        ]);
+        $this->actingAs($admin)->get('/admin/students')
+            ->assertOk()
+            ->assertSee('Legacy Registered Student')
+            ->assertSee('202499099');
     }
 
     public function test_academic_term_validation_backward_confirmation_and_undo(): void
