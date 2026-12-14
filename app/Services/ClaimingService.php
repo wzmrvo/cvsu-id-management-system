@@ -7,6 +7,7 @@ use App\Enums\ClaimScheduleStatus;
 use App\Enums\DocumentType;
 use App\Enums\PrintJobStatus;
 use App\Enums\SecondVerificationStatus;
+use App\Events\ApplicationStatusChanged;
 use App\Models\Claim;
 use App\Models\ClaimSchedule;
 use App\Models\User;
@@ -156,6 +157,14 @@ class ClaimingService
             $this->stateMachine->transition($schedule->application, ApplicationStatus::Missed, $staff, [
                 'schedule_id' => $schedule->id,
             ]);
+
+            ApplicationStatusChanged::dispatch(
+                $schedule->application,
+                'claiming_slot_missed',
+                's'.$schedule->id,
+                ['action_path' => '/student/schedule'],
+                true,
+            );
         });
     }
 
@@ -196,6 +205,17 @@ class ClaimingService
                 'override' => $adminOverride,
                 'override_reason' => $overrideReason,
             ]);
+
+            ApplicationStatusChanged::dispatch(
+                $claim->application,
+                'id_claimed',
+                'c'.$claim->id,
+                [
+                    'slot_date' => now()->format('M j, Y'),
+                    'action_path' => '/student/status',
+                ],
+                false,
+            );
 
             return $claim->fresh();
         });

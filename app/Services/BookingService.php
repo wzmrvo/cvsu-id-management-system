@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\ClaimScheduleStatus;
+use App\Events\ApplicationStatusChanged;
 use App\Models\Application;
 use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
@@ -50,6 +51,23 @@ class BookingService
                 'reference_no' => $schedule->reference_no,
                 'slot_id' => $schedule->claiming_slot_id,
             ]);
+
+            $schedule->loadMissing('claimingSlot');
+            ApplicationStatusChanged::dispatch(
+                $application,
+                'claiming_slot_confirmed',
+                's'.$schedule->id,
+                [
+                    'reference_no' => $schedule->reference_no,
+                    'slot_date' => $schedule->claimingSlot?->slot_date,
+                    'slot_time' => $schedule->claimingSlot
+                        ? substr((string) $schedule->claimingSlot->starts_at, 0, 5).' - '.substr((string) $schedule->claimingSlot->ends_at, 0, 5)
+                        : null,
+                    'slot_label' => $schedule->claimingSlot?->label,
+                    'action_path' => '/student/schedule',
+                ],
+                true,
+            );
 
             return $schedule;
         });
@@ -186,6 +204,23 @@ class BookingService
                     'reason' => $studentReason,
                 ]);
             }
+
+            $newSchedule->loadMissing('claimingSlot');
+            ApplicationStatusChanged::dispatch(
+                $application,
+                'claiming_slot_rescheduled',
+                's'.$newSchedule->id,
+                [
+                    'reference_no' => $newSchedule->reference_no,
+                    'slot_date' => $newSchedule->claimingSlot?->slot_date,
+                    'slot_time' => $newSchedule->claimingSlot
+                        ? substr((string) $newSchedule->claimingSlot->starts_at, 0, 5).' - '.substr((string) $newSchedule->claimingSlot->ends_at, 0, 5)
+                        : null,
+                    'slot_label' => $newSchedule->claimingSlot?->label,
+                    'action_path' => '/student/schedule',
+                ],
+                false,
+            );
 
             return $newSchedule;
         });

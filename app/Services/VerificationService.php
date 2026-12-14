@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\ReviewDecision;
+use App\Events\ApplicationStatusChanged;
 use App\Models\Application;
-use App\Models\NotificationLog;
 use App\Models\User;
 use App\Models\VerificationReview;
 use DomainException;
@@ -66,10 +66,17 @@ class VerificationService
 
                 if ($decision === ReviewDecision::Approved) {
                     $approved = $this->stateMachine->transition($locked, ApplicationStatus::Approved, $reviewer);
+                    ApplicationStatusChanged::dispatch(
+                        $approved,
+                        'application_approved',
+                        'r'.$approved->correction_round,
+                        ['action_path' => '/student/schedule'],
+                        true,
+                    );
+
                     if ($approved->activeSchedule()->exists()) {
                         $this->bookingService->promoteProvisionalHold($approved, $reviewer);
                     }
-                    $this->logNotification($approved, 'application_approved');
 
                     return $approved->fresh();
                 }
@@ -79,7 +86,17 @@ class VerificationService
                     $updated = $this->stateMachine->transition($locked, ApplicationStatus::NeedsCorrection, $reviewer, [
                         'remarks' => $remarks,
                     ]);
-                    $this->logNotification($updated, 'application_needs_correction');
+                    ApplicationStatusChanged::dispatch(
+                        $updated,
+                        'application_needs_correction',
+                        'r'.$updated->correction_round,
+                        [
+                            'remarks' => $remarks,
+                            'deadline' => $updated->correction_deadline_at?->format('M j, Y · g:i A'),
+                            'action_path' => '/student/status',
+                        ],
+                        true,
+                    );
 
                     return $updated;
                 }
@@ -88,7 +105,16 @@ class VerificationService
                     'remarks' => $remarks,
                 ]);
                 $this->bookingService->releaseProvisionalHold($rejected, 'Application rejected', $reviewer);
-                $this->logNotification($rejected, 'application_rejected');
+                ApplicationStatusChanged::dispatch(
+                    $rejected,
+                    'application_rejected',
+                    'r'.$rejected->correction_round,
+                    [
+                        'remarks' => $remarks,
+                        'action_path' => '/student/status',
+                    ],
+                    false,
+                );
 
                 return $rejected;
             });
@@ -129,17 +155,5 @@ class VerificationService
         ]);
 
         return $application->fresh();
-    }
-
-    private function logNotification(Application $application, string $template): void
-    {
-        NotificationLog::query()->create([
-            'user_id' => $application->user_id,
-            'application_id' => $application->id,
-            'channel' => 'mail',
-            'template' => $template,
-            'status' => 'queued',
-            'sent_at' => now(),
-        ]);
     }
 }

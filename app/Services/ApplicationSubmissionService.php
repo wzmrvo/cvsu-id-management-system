@@ -6,6 +6,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\ApplicationType;
 use App\Enums\ClaimScheduleStatus;
 use App\Enums\DocumentType;
+use App\Events\ApplicationStatusChanged;
 use App\Models\Application;
 use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
@@ -119,10 +120,20 @@ class ApplicationSubmissionService
                 'held_at' => now(),
             ]);
 
-            return $this->stateMachine->transition($application, ApplicationStatus::Submitted, $student, [
+            $submitted = $this->stateMachine->transition($application, ApplicationStatus::Submitted, $student, [
                 'type' => $type->value,
                 'photo_warnings' => $photoCheck['warnings'],
             ]);
+
+            ApplicationStatusChanged::dispatch(
+                $submitted,
+                'application_submitted',
+                'r'.$submitted->correction_round,
+                ['action_path' => '/student/status'],
+                false,
+            );
+
+            return $submitted;
         });
     }
 
@@ -173,9 +184,19 @@ class ApplicationSubmissionService
 
             $application->increment('correction_round');
 
-            return $this->stateMachine->transition($application, ApplicationStatus::Submitted, $student, [
+            $resubmitted = $this->stateMachine->transition($application, ApplicationStatus::Submitted, $student, [
                 'correction_round' => $application->correction_round,
             ]);
+
+            ApplicationStatusChanged::dispatch(
+                $resubmitted,
+                'application_resubmitted',
+                'r'.$resubmitted->correction_round,
+                ['action_path' => '/student/status'],
+                false,
+            );
+
+            return $resubmitted;
         });
     }
 }

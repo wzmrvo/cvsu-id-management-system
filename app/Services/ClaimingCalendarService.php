@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\ClaimScheduleStatus;
+use App\Events\ApplicationStatusChanged;
 use App\Models\ClaimingSlot;
+use App\Models\ClaimSchedule;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -89,6 +92,29 @@ class ClaimingCalendarService
                 'mode' => $mode,
                 'reason' => $mode === 'all_day' ? null : $reason,
             ]);
+
+            if ($mode === 'unavailable') {
+                $affectedSchedules = ClaimSchedule::query()
+                    ->where('status', ClaimScheduleStatus::Scheduled)
+                    ->whereHas('claimingSlot', fn ($q) => $q->where('slot_date', $slotDate))
+                    ->with('application')
+                    ->get();
+
+                foreach ($affectedSchedules as $affected) {
+                    if ($affected->application !== null) {
+                        ApplicationStatusChanged::dispatch(
+                            $affected->application,
+                            'claiming_slot_cancelled',
+                            'd'.$slotDate.'-s'.$affected->id,
+                            [
+                                'slot_date' => $slotDate,
+                                'action_path' => '/student/schedule',
+                            ],
+                            true,
+                        );
+                    }
+                }
+            }
         });
     }
 }

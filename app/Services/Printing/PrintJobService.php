@@ -5,6 +5,7 @@ namespace App\Services\Printing;
 use App\Enums\ApplicationStatus;
 use App\Enums\PrintJobDriver;
 use App\Enums\PrintJobStatus;
+use App\Events\ApplicationStatusChanged;
 use App\Models\Application;
 use App\Models\CardTemplate;
 use App\Models\PrintJob;
@@ -96,6 +97,14 @@ class PrintJobService
         $this->activityLogger->log('print_job.printed', $staff, $job->application, [
             'print_job_id' => $job->id,
         ]);
+
+        ApplicationStatusChanged::dispatch(
+            $job->application,
+            'id_ready',
+            'p'.$job->id,
+            ['action_path' => '/student/schedule'],
+            false,
+        );
 
         return $job->fresh();
     }

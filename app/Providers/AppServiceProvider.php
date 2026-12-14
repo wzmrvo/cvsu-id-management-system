@@ -2,7 +2,18 @@
 
 namespace App\Providers;
 
+use App\Events\ApplicationStatusChanged;
+use App\Events\StaffAccountReviewed;
+use App\Listeners\SendApplicationStatusNotification;
+use App\Listeners\SendStaffAccountReviewedNotification;
+use App\Listeners\TrackNotificationDelivery;
+use App\Services\Notifications\MailConfigGuard;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Notifications\Events\NotificationFailed;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -20,8 +31,70 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
+    public function boot(MailConfigGuard $mailGuard): void
     {
+        $mailGuard->enforceRuntimeGuard();
+
+        Event::listen(ApplicationStatusChanged::class, SendApplicationStatusNotification::class);
+        Event::listen(StaffAccountReviewed::class, SendStaffAccountReviewedNotification::class);
+        Event::listen(NotificationSent::class, [TrackNotificationDelivery::class, 'handleSent']);
+        Event::listen(NotificationFailed::class, [TrackNotificationDelivery::class, 'handleFailed']);
+
+        VerifyEmail::toMailUsing(function (object $notifiable, string $url) use ($mailGuard): MailMessage {
+            $firstName = explode(' ', trim((string) ($notifiable->name ?? 'Student')))[0] ?: 'Student';
+
+            return (new MailMessage)
+                ->from((string) config('mail.from.address', 'noreply@cvsu.edu.ph'), $mailGuard->senderName())
+                ->subject('CvSU ID Portal: Verify your CvSU email address')
+                ->view(['emails.application-status', 'emails.application-status-text'], [
+                    'firstName' => $firstName,
+                    'title' => 'Verify your CvSU email address',
+                    'summary' => 'Please verify your Cavite State University email address to activate portal access.',
+                    'nextStep' => 'Click the button below to confirm your email address.',
+                    'ctaLabel' => 'Verify email address',
+                    'actionUrl' => $url,
+                    'referenceNo' => null,
+                    'slotDate' => null,
+                    'slotTime' => null,
+                    'slotLabel' => null,
+                    'location' => null,
+                    'remarks' => null,
+                    'deadline' => null,
+                    'replyTo' => $mailGuard->replyToAddress(),
+                    'officeName' => __('notifications.office_name'),
+                    'officeContact' => __('notifications.office_contact'),
+                    'logoPath' => public_path('images/cvsu-logo.png'),
+                ]);
+        });
+
+        ResetPassword::toMailUsing(function (object $notifiable, string $token) use ($mailGuard): MailMessage {
+            $firstName = explode(' ', trim((string) ($notifiable->name ?? 'Student')))[0] ?: 'Student';
+            $url = $mailGuard->appUrl('/reset-password/'.$token.'?email='.urlencode((string) $notifiable->getEmailForPasswordReset()));
+
+            return (new MailMessage)
+                ->from((string) config('mail.from.address', 'noreply@cvsu.edu.ph'), $mailGuard->senderName())
+                ->subject('CvSU ID Portal: Reset your password')
+                ->view(['emails.application-status', 'emails.application-status-text'], [
+                    'firstName' => $firstName,
+                    'title' => 'Reset your password',
+                    'summary' => 'A password reset was requested for your Cavite State University ID Portal account.',
+                    'nextStep' => 'If you made this request, click the button below to choose a new password. If not, you may ignore this message.',
+                    'ctaLabel' => 'Reset password',
+                    'actionUrl' => $url,
+                    'referenceNo' => null,
+                    'slotDate' => null,
+                    'slotTime' => null,
+                    'slotLabel' => null,
+                    'location' => null,
+                    'remarks' => null,
+                    'deadline' => null,
+                    'replyTo' => $mailGuard->replyToAddress(),
+                    'officeName' => __('notifications.office_name'),
+                    'officeContact' => __('notifications.office_contact'),
+                    'logoPath' => public_path('images/cvsu-logo.png'),
+                ]);
+        });
+
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             $destructiveCommands = [
                 'migrate:fresh',

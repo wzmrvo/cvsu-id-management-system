@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\ApprovalStatus;
 use App\Enums\UserRole;
+use App\Events\StaffAccountReviewed;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Application;
@@ -93,6 +94,7 @@ class AdminController extends Controller
         ]);
 
         $this->activityLogger->log('admin.staff_approved', $request->user(), $user);
+        StaffAccountReviewed::dispatch($user, true);
 
         return back()->with('status', "{$user->name} approved as Registrar / ID Personnel.");
     }
@@ -109,6 +111,7 @@ class AdminController extends Controller
         ]);
 
         $this->activityLogger->log('admin.staff_declined', $request->user(), $user);
+        StaffAccountReviewed::dispatch($user, false);
 
         return back()->with('status', "{$user->name} request declined.");
     }
