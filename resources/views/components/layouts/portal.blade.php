@@ -23,6 +23,7 @@
             'users' => ['User accounts', 'Users', '/admin/users', 'users', false],
             'roles' => ['Roles & permissions', 'Roles', '/admin/roles', 'lock', false],
             'reports' => ['Reports & exports', 'Reports', '/admin/reports', 'chart', false],
+            'notifications' => ['Email delivery', 'Delivery', '/admin/notifications', 'bell', true],
             'activity' => ['Activity log', 'Activity', '/admin/activity', 'clock', false],
             'settings' => ['Settings', 'Settings', '/admin/settings', 'settings', false],
         ],

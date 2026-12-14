@@ -10,14 +10,18 @@ use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\CardTemplate;
 use App\Models\ClaimingSlot;
+use App\Models\NotificationLog;
 use App\Models\PrintJob;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\ApplicationStatusNotification;
 use App\Services\ActivityLogger;
 use App\Services\ClaimingCalendarService;
+use App\Services\Notifications\MailConfigGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -191,9 +195,115 @@ class AdminController extends Controller
             'slotCapacity' => Setting::getValue('slot_capacity', ['am_limit' => 60, 'pm_limit' => 60]),
             'corRequired' => Setting::getValue('cor_required', ['enabled' => false]),
             'signatory' => Setting::getValue('registrar_signatory', ['name' => 'EDWINA O. RODEROS, RPm', 'title' => 'University Registrar']),
+            'mailSettings' => Setting::getValue('mail_settings', [
+                'sender_name' => (string) config('mail.from.name', 'CvSU ID Portal'),
+                'reply_to' => '',
+                'max_per_minute' => 20,
+                'max_per_day' => 1500,
+                'reminder_lead_days' => 1,
+            ]),
+            'mailDevRedirect' => Setting::getValue('mail_dev_redirect', ['email' => '']),
+            'mailOptionalToggles' => Setting::getValue('mail_optional_toggles', [
+                'claiming_reminder' => true,
+                'id_ready' => true,
+            ]),
             'activeTemplate' => CardTemplate::query()->where('is_active', true)->latest('version')->first(),
             'slots' => ClaimingSlot::query()->orderBy('slot_date')->orderBy('starts_at')->get(),
         ]);
+    }
+
+    public function notifications(Request $request): View
+    {
+        $query = NotificationLog::query()->with(['user', 'application'])->latest('id');
+
+        if ($status = trim($request->string('status')->toString())) {
+            $query->where('status', $status);
+        }
+
+        if ($template = trim($request->string('template')->toString())) {
+            $query->where('template', 'like', "%{$template}%");
+        }
+
+        if ($date = trim($request->string('date')->toString())) {
+            $query->whereDate('created_at', $date);
+        }
+
+        $counts = NotificationLog::query()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $this->activityLogger->log('admin.notifications_viewed', $request->user());
+
+        return view('admin.notifications', [
+            'logs' => $query->paginate(30)->withQueryString(),
+            'counts' => $counts,
+        ]);
+    }
+
+    public function retryNotification(Request $request, NotificationLog $log): RedirectResponse
+    {
+        $user = $log->user;
+        if ($user === null || $user->email_bounced_at !== null) {
+            return back()->withErrors(['retry' => 'Cannot retry email for a bounced or missing user address.']);
+        }
+
+        $log->update([
+            'status' => 'queued',
+            'error' => null,
+        ]);
+
+        $user->notify(new ApplicationStatusNotification(
+            logId: $log->id,
+            eventKey: $log->template,
+            applicationId: $log->application_id,
+            context: ['action_path' => '/student/status'],
+            highPriority: true,
+            sendMail: true,
+        ));
+
+        $this->activityLogger->log('admin.notification_retried', $request->user(), $log->application, [
+            'notification_log_id' => $log->id,
+        ]);
+
+        return back()->with('status', 'Notification re-queued for delivery.');
+    }
+
+    public function markNotificationInvalid(Request $request, NotificationLog $log): RedirectResponse
+    {
+        $log->update([
+            'status' => 'bounced',
+            'bounced_at' => now(),
+            'error' => 'Marked invalid by administrator.',
+        ]);
+
+        if ($log->user !== null) {
+            $log->user->update(['email_bounced_at' => now()]);
+        }
+
+        $this->activityLogger->log('admin.notification_marked_invalid', $request->user(), $log->user, [
+            'notification_log_id' => $log->id,
+        ]);
+
+        return back()->with('status', 'Address flagged as invalid/bounced.');
+    }
+
+    public function sendTestEmail(Request $request, MailConfigGuard $guard): RedirectResponse
+    {
+        $admin = $request->user();
+
+        Mail::raw(
+            'This is a fixed non-personal test message from the CvSU Student ID Portal.',
+            function ($message) use ($admin, $guard): void {
+                $message->to($admin->email)
+                    ->from((string) config('mail.from.address', 'noreply@cvsu.edu.ph'), $guard->senderName())
+                    ->subject('CvSU ID Portal: Test Email Delivery');
+            },
+        );
+
+        $this->activityLogger->log('admin.test_email_sent', $admin);
+
+        return back()->with('status', "Test email dispatched to {$admin->email} (transport: ".config('mail.default').').');
     }
 
     public function updateCalendarDate(Request $request, ClaimingCalendarService $calendar): RedirectResponse
@@ -222,6 +332,14 @@ class AdminController extends Controller
             'cor_required' => ['nullable', 'boolean'],
             'signatory_name' => ['required', 'string', 'max:120'],
             'signatory_title' => ['required', 'string', 'max:120'],
+            'mail_sender_name' => ['nullable', 'string', 'max:120'],
+            'mail_reply_to' => ['nullable', 'email', 'max:150'],
+            'mail_max_per_minute' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'mail_max_per_day' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'mail_reminder_lead_days' => ['nullable', 'integer', 'min:1', 'max:7'],
+            'mail_dev_redirect' => ['nullable', 'email', 'max:150'],
+            'toggle_claiming_reminder' => ['nullable', 'boolean'],
+            'toggle_id_ready' => ['nullable', 'boolean'],
         ]);
 
         Setting::query()->updateOrCreate(['key' => 'slot_capacity'], [
@@ -250,6 +368,30 @@ class AdminController extends Controller
                 'name' => $data['signatory_name'],
                 'title' => $data['signatory_title'],
                 'signature_path' => $existingSig['signature_path'] ?? null,
+            ],
+            'updated_by' => $request->user()->id,
+        ]);
+
+        Setting::query()->updateOrCreate(['key' => 'mail_settings'], [
+            'value' => [
+                'sender_name' => trim((string) ($data['mail_sender_name'] ?? '')) ?: 'CvSU ID Portal',
+                'reply_to' => trim((string) ($data['mail_reply_to'] ?? '')),
+                'max_per_minute' => (int) ($data['mail_max_per_minute'] ?? 20),
+                'max_per_day' => (int) ($data['mail_max_per_day'] ?? 1500),
+                'reminder_lead_days' => (int) ($data['mail_reminder_lead_days'] ?? 1),
+            ],
+            'updated_by' => $request->user()->id,
+        ]);
+
+        Setting::query()->updateOrCreate(['key' => 'mail_dev_redirect'], [
+            'value' => ['email' => trim((string) ($data['mail_dev_redirect'] ?? ''))],
+            'updated_by' => $request->user()->id,
+        ]);
+
+        Setting::query()->updateOrCreate(['key' => 'mail_optional_toggles'], [
+            'value' => [
+                'claiming_reminder' => (bool) ($data['toggle_claiming_reminder'] ?? false),
+                'id_ready' => (bool) ($data['toggle_id_ready'] ?? false),
             ],
             'updated_by' => $request->user()->id,
         ]);
