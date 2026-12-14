@@ -122,7 +122,6 @@ class AppServiceProvider extends ServiceProvider
                 'migrate:fresh',
                 'migrate:reset',
                 'db:wipe',
-                'db:seed',
             ];
 
             if (in_array($event->command, $destructiveCommands, true) && ! $this->app->environment(['local', 'testing'])) {
