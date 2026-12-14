@@ -6,13 +6,13 @@
         <div class="relative" x-data="{ showPassword: false }">
             <input id="{{ $name }}" name="{{ $name }}" x-bind:type="showPassword ? 'text' : 'password'"
                 {{ $attributes->class([
-                    'block w-full rounded-lg border bg-white px-3 py-2 pr-10 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2',
+                    'block min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 pr-11 text-base placeholder:text-gray-400 focus:outline-none focus:ring-2 sm:text-sm',
                     'border-gray-300 focus:border-cvsu-green focus:ring-cvsu-green/25' => ! $errors->has($name),
                     'border-red-500 focus:ring-red-200' => $errors->has($name),
                 ]) }}>
             <button type="button" x-on:click="showPassword = !showPassword"
                     x-bind:aria-label="showPassword ? 'Hide password' : 'Show password'"
-                    class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-gray-600 focus:outline-none">
+                    class="absolute inset-y-0 right-0 flex min-w-[44px] items-center justify-center px-3 text-gray-400 hover:text-gray-600 focus:outline-none">
                 <svg x-show="!showPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5 9.75 7.5 9.75 7.5-3.75 7.5-9.75 7.5S2.25 12 2.25 12Z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
@@ -25,7 +25,7 @@
     @else
         <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}"
             {{ $attributes->class([
-                'block w-full rounded-lg border bg-white px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2',
+                'block min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 text-base placeholder:text-gray-400 focus:outline-none focus:ring-2 sm:text-sm',
                 'border-gray-300 focus:border-cvsu-green focus:ring-cvsu-green/25' => ! $errors->has($name),
                 'border-red-500 focus:ring-red-200' => $errors->has($name),
             ]) }}>

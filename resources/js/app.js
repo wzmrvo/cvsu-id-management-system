@@ -27,3 +27,15 @@ window.signaturePreparation = {
 };
 
 Alpine.start();
+
+// Ensure focused form fields scroll cleanly above soft keyboards / sticky bars on mobile
+document.addEventListener('focusin', (event) => {
+    const el = event.target;
+    if (!el || !['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)) return;
+    if (window.innerWidth > 768) return;
+    window.setTimeout(() => {
+        try {
+            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } catch (e) {}
+    }, 180);
+});

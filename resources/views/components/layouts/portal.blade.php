@@ -54,9 +54,9 @@
     <link rel="icon" href="{{ asset('images/cvsu-logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-cvsu-bg font-sans text-cvsu-ink antialiased">
+<body class="overflow-x-hidden bg-cvsu-bg font-sans text-cvsu-ink antialiased">
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-<div class="min-h-screen md:flex"
+<div class="min-h-screen min-h-dvh md:flex"
      x-data="{ open: false, collapsed: (() => { try { return localStorage.getItem('cvsu-sidebar') === '1' } catch (e) { return false } })() }"
      x-init="$watch('collapsed', v => { try { localStorage.setItem('cvsu-sidebar', v ? '1' : '0') } catch (e) {} })">
 
@@ -129,9 +129,9 @@
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b-2 border-cvsu-gold/70 bg-white px-3 md:px-6">
-            <button type="button" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 md:hidden" x-on:click="open = true" aria-label="Open menu"><x-ui.icon name="menu" class="h-5 w-5" /></button>
-            <button type="button" class="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 md:block" x-on:click="collapsed = !collapsed" aria-label="Collapse sidebar"><x-ui.icon name="panel" class="h-5 w-5" /></button>
+        <header class="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b-2 border-cvsu-gold/70 bg-white px-3 md:px-6">
+            <button type="button" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-gray-600 hover:bg-gray-100 md:hidden" x-on:click="open = true" aria-label="Open menu"><x-ui.icon name="menu" class="h-5 w-5" /></button>
+            <button type="button" class="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-gray-500 hover:bg-gray-100 md:inline-flex" x-on:click="collapsed = !collapsed" aria-label="Collapse sidebar"><x-ui.icon name="panel" class="h-5 w-5" /></button>
             <p class="truncate text-sm text-gray-500"><span class="hidden sm:inline">CvSU / </span><span class="font-medium text-cvsu-ink">{{ $workspaces[$role] }}</span></p>
 
             <div class="ml-auto flex items-center gap-1 sm:gap-2">
@@ -171,7 +171,7 @@
                         : collect();
                 @endphp
                 <div class="relative" x-data="{ o: false }" x-on:click.outside="o = false" x-on:keydown.escape.window="o = false">
-                    <button type="button" class="relative rounded-lg p-2 text-gray-600 hover:bg-gray-100" x-on:click="o = !o" aria-label="Notifications" :aria-expanded="o">
+                    <button type="button" class="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-gray-600 hover:bg-gray-100" x-on:click="o = !o" aria-label="Notifications" :aria-expanded="o">
                         <x-ui.icon name="bell" class="h-5 w-5" />
                         @if($totalBellUnread > 0)
                             <span class="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-cvsu-gold px-1 text-[10px] font-bold text-cvsu-green-dark ring-2 ring-white">{{ $totalBellUnread }}</span>
@@ -234,10 +234,10 @@
             </div>
         </header>
 
-        <main id="main" @class(['cvsu-page-enter mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6 md:py-8', 'pb-24 md:pb-8' => $role === 'student'])>
+        <main id="main" @class(['cvsu-page-enter mx-auto w-full max-w-6xl flex-1 scroll-mt-16 px-4 pt-6 pb-6 md:px-6 md:py-8', 'pb-28 md:pb-8' => $role === 'student'])>
             {{ $slot }}
         </main>
-        <footer class="border-t border-gray-200 bg-white px-6 py-3 text-center text-[11px] text-gray-400 @if($role === 'student') mb-14 md:mb-0 @endif">
+        <footer class="border-t border-gray-200 bg-white px-6 py-3 text-center text-[11px] text-gray-400 @if($role === 'student') mb-16 md:mb-0 @endif">
             <div class="space-y-1.5">
                 <x-legal.footer-links />
                 <p>&copy; {{ date('Y') }} Cavite State University · Student ID Application &amp; Verification System</p>
@@ -246,9 +246,9 @@
     </div>
 
     @if($role === 'student')
-        <nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-gray-200 bg-white md:hidden" aria-label="Quick navigation">
+        <nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Quick navigation">
             @foreach(array_filter($nav, fn ($n) => $n[4]) as $key => [$label, $short, $href, $icon, $tab])
-                <a href="{{ url($href) }}" @class(['flex flex-col items-center gap-1 py-2.5 text-[11px]', 'font-semibold text-cvsu-green' => $active === $key, 'text-gray-500' => $active !== $key])>
+                <a href="{{ url($href) }}" @class(['flex min-h-[48px] flex-col items-center justify-center gap-1 py-2 text-[11px]', 'font-semibold text-cvsu-green' => $active === $key, 'text-gray-500' => $active !== $key])>
                     <x-ui.icon :name="$icon" class="h-5 w-5" />{{ $short }}
                 </a>
             @endforeach

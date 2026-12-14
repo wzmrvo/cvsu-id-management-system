@@ -1,10 +1,10 @@
 <x-layouts.auth title="Create account">
 <div x-data="{
-        roleModalOpen: {{ $errors->any() || session('staff_pending') ? 'false' : 'true' }},
+        accountSelected: {{ $errors->any() || old('account_type') ? 'true' : 'false' }},
         accountType: '{{ old('account_type', 'student') }}',
         selectRole(type) {
             this.accountType = type;
-            this.roleModalOpen = false;
+            this.accountSelected = true;
         }
     }">
 
@@ -13,7 +13,7 @@
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                 <x-ui.icon name="clock" class="h-6 w-6" />
             </div>
-            <h2 class="text-xl font-semibold text-cvsu-ink">Pending Administrator Approval</h2>
+            <h1 class="text-xl font-semibold text-cvsu-ink">Pending Administrator Approval</h1>
             <p class="text-sm text-gray-600">
                 Your Registrar / ID Personnel account request for <span class="font-medium text-cvsu-ink">{{ session('staff_pending') }}</span> has been sent to the System Administrator for verification.
             </p>
@@ -26,16 +26,54 @@
             </div>
         </div>
     @else
-        <div>
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <h1 class="text-2xl font-semibold tracking-tight" x-text="accountType === 'student' ? 'Create your student account' : 'Request Registrar Staff account'"></h1>
+        {{-- Step 1: Choose your account type (inline, no modal overlay) --}}
+        <div x-show="!accountSelected" class="space-y-4">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-cvsu-green">Step 1 of 2</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-cvsu-ink">Choose your account type</h1>
+                <p class="mt-1 text-sm text-gray-500">Select how you will use the CvSU Student ID Portal.</p>
+            </div>
+
+            <div class="space-y-3 pt-1">
+                <button type="button" x-on:click="selectRole('student')"
+                    class="flex min-h-[72px] w-full items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-4 py-4 text-left shadow-xs transition hover:border-cvsu-green hover:bg-cvsu-green-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-cvsu-green">
+                    <div class="min-w-0">
+                        <p class="text-base font-semibold text-cvsu-ink">CvSU Student</p>
+                        <p class="mt-0.5 text-sm text-gray-500">Apply for a new or replacement ID using your @cvsu.edu.ph email and student number.</p>
+                    </div>
+                    <span class="shrink-0 text-sm font-semibold text-cvsu-green">Select →</span>
+                </button>
+
+                <button type="button" x-on:click="selectRole('staff')"
+                    class="flex min-h-[72px] w-full items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-4 py-4 text-left shadow-xs transition hover:border-cvsu-green hover:bg-cvsu-green-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-cvsu-green">
+                    <div class="min-w-0">
+                        <p class="text-base font-semibold text-cvsu-ink">Registrar / ID Personnel</p>
+                        <p class="mt-0.5 text-sm text-gray-500">Staff portal for verification and claiming. Subject to administrator approval.</p>
+                    </div>
+                    <span class="shrink-0 text-sm font-semibold text-cvsu-green">Select →</span>
+                </button>
+            </div>
+
+            <p class="pt-2 text-center text-sm text-gray-600">Already have an account? <a href="{{ route('login') }}" class="font-semibold text-cvsu-green hover:underline">Sign in</a></p>
+        </div>
+
+        {{-- Step 2: Account details form --}}
+        <div x-show="accountSelected" x-cloak>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div class="min-w-0">
+                    <div class="mb-2 flex items-center gap-2 sm:hidden">
+                        <button type="button" x-on:click="accountSelected = false"
+                            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                            <span x-text="accountType === 'student' ? 'Student' : 'Registrar Staff'"></span> · Change
+                        </button>
+                    </div>
+                    <h1 class="text-2xl font-semibold tracking-tight text-cvsu-ink" x-text="accountType === 'student' ? 'Create your student account' : 'Request Registrar Staff account'"></h1>
                     <p class="mt-1 text-sm text-gray-500" x-text="accountType === 'student'
                         ? 'Sign up with your @cvsu.edu.ph email and student number — your CvSU record verifies automatically.'
                         : 'Staff accounts require System Administrator approval before you can access the Registrar portal.'"></p>
                 </div>
-                <button type="button" x-on:click="roleModalOpen = true"
-                    class="shrink-0 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100">
+                <button type="button" x-on:click="accountSelected = false"
+                    class="hidden shrink-0 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100 sm:inline-flex">
                     <span x-text="accountType === 'student' ? 'Student' : 'Registrar Staff'"></span> · Change
                 </button>
             </div>
@@ -55,16 +93,16 @@
                 <input type="hidden" name="account_type" x-bind:value="accountType">
 
                 <div x-show="accountType === 'student'">
-                    <x-ui.field label="Student number *" name="student_number" value="{{ old('student_number') }}" placeholder="2026-00001" hint="Matches your official CvSU student record." />
+                    <x-ui.field label="Student number *" name="student_number" value="{{ old('student_number') }}" placeholder="Enter your student number" hint="Digits only, no dashes or spaces." inputmode="numeric" autocomplete="off" />
                 </div>
                 <div x-show="accountType === 'staff'" x-cloak>
-                    <x-ui.field label="Employee / Staff ID *" name="employee_id" value="{{ old('employee_id') }}" placeholder="EMP-2026-001" hint="Issued by CvSU Human Resources / Registrar." />
+                    <x-ui.field label="Employee / Staff ID *" name="employee_id" value="{{ old('employee_id') }}" placeholder="Enter your employee or staff ID" hint="Issued by CvSU Human Resources / Registrar." autocomplete="off" />
                 </div>
 
-                <x-ui.field label="Full name *" name="name" value="{{ old('name') }}" placeholder="Juan M. Dela Cruz" required />
-                <x-ui.field label="CvSU email address *" name="email" type="email" value="{{ old('email') }}" placeholder="name@cvsu.edu.ph" hint="Must use your official @cvsu.edu.ph email." required />
-                <x-ui.field label="Password *" name="password" type="password" hint="At least 8 characters." required />
-                <x-ui.field label="Confirm password *" name="password_confirmation" type="password" required />
+                <x-ui.field label="Full name *" name="name" value="{{ old('name') }}" placeholder="Juan M. Dela Cruz" autocomplete="name" required />
+                <x-ui.field label="CvSU email address *" name="email" type="email" value="{{ old('email') }}" placeholder="name@cvsu.edu.ph" hint="Must use your official @cvsu.edu.ph email." autocomplete="email" required />
+                <x-ui.field label="Password *" name="password" type="password" hint="At least 8 characters." autocomplete="new-password" required />
+                <x-ui.field label="Confirm password *" name="password_confirmation" type="password" autocomplete="new-password" required />
 
                 <x-legal.consent-checkbox purpose="account_registration" name="agreed" :required="true" />
 
@@ -77,39 +115,6 @@
                 <x-ui.button type="submit" class="w-full" x-text="accountType === 'student' ? 'Create student account' : 'Submit staff account for admin approval'" busy></x-ui.button>
             </form>
             <p class="mt-6 text-center text-sm text-gray-600">Already have an account? <a href="{{ route('login') }}" class="font-semibold text-cvsu-green hover:underline">Sign in</a></p>
-        </div>
-
-        {{-- Role Selection Modal --}}
-        <div x-show="roleModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-labelledby="role-modal-title">
-            <div class="w-full max-w-md overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
-                <div class="border-b border-gray-100 bg-gray-50/70 px-6 py-4">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-cvsu-green">CvSU ID Portal</p>
-                    <h2 id="role-modal-title" class="mt-0.5 text-lg font-bold text-cvsu-ink">Select account type</h2>
-                    <p class="mt-0.5 text-xs text-gray-500">Choose your role to continue registration.</p>
-                </div>
-
-                <div class="divide-y divide-gray-100 p-4 space-y-2">
-                    <button type="button" x-on:click="selectRole('student')"
-                        class="flex w-full items-center justify-between gap-4 rounded-lg border px-4 py-3.5 text-left transition hover:border-cvsu-green hover:bg-cvsu-green-50/30"
-                        :class="accountType === 'student' ? 'border-cvsu-green bg-cvsu-green-50/40' : 'border-gray-200'">
-                        <div>
-                            <p class="text-sm font-semibold text-cvsu-ink">CvSU Student</p>
-                            <p class="mt-0.5 text-xs text-gray-500">Apply for a new or replacement ID using your @cvsu.edu.ph email and student number.</p>
-                        </div>
-                        <span class="text-xs font-semibold text-cvsu-green shrink-0">Select →</span>
-                    </button>
-
-                    <button type="button" x-on:click="selectRole('staff')"
-                        class="flex w-full items-center justify-between gap-4 rounded-lg border px-4 py-3.5 text-left transition hover:border-cvsu-green hover:bg-cvsu-green-50/30"
-                        :class="accountType === 'staff' ? 'border-cvsu-green bg-cvsu-green-50/40' : 'border-gray-200'">
-                        <div>
-                            <p class="text-sm font-semibold text-cvsu-ink">Registrar / ID Personnel</p>
-                            <p class="mt-0.5 text-xs text-gray-500">Staff portal for verification and claiming. Subject to administrator approval.</p>
-                        </div>
-                        <span class="text-xs font-semibold text-cvsu-green shrink-0">Select →</span>
-                    </button>
-                </div>
-            </div>
         </div>
     @endif
 </div>

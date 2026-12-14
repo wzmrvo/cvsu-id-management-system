@@ -15,7 +15,7 @@
 
     <form method="POST" action="{{ route('password.email') }}" class="mt-8 space-y-4">
         @csrf
-        <x-ui.field label="CvSU email address" name="email" type="email" value="{{ old('email') }}" placeholder="name@cvsu.edu.ph" required />
+        <x-ui.field label="CvSU email address" name="email" type="email" autocomplete="email" value="{{ old('email') }}" placeholder="name@cvsu.edu.ph" required />
         <x-ui.button type="submit" class="w-full" busy>Send reset link</x-ui.button>
     </form>
     <p class="mt-6 text-center text-sm"><a href="{{ route('login') }}" class="font-semibold text-cvsu-green hover:underline">← Back to sign in</a></p>

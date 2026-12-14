@@ -13,6 +13,14 @@ class RegisterRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('student_number')) {
+            $normalized = preg_replace('/[\s-]+/', '', trim((string) $this->input('student_number')));
+            $this->merge(['student_number' => $normalized]);
+        }
+    }
+
     /**
      * @return array<string, list<mixed>>
      */
