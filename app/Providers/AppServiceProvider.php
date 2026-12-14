@@ -7,7 +7,11 @@ use App\Events\StaffAccountReviewed;
 use App\Listeners\SendApplicationStatusNotification;
 use App\Listeners\SendStaffAccountReviewedNotification;
 use App\Listeners\TrackNotificationDelivery;
+use App\Models\MessageThread;
 use App\Policies\DatabaseNotificationPolicy;
+use App\Policies\MessageThreadPolicy;
+use App\Services\Messaging\Inbound\InboundMailHandler;
+use App\Services\Messaging\Inbound\NullInboundHandler;
 use App\Services\Notifications\MailConfigGuard;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -28,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(InboundMailHandler::class, NullInboundHandler::class);
     }
 
     /**
@@ -39,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $mailGuard->enforceRuntimeGuard();
 
         Gate::policy(DatabaseNotification::class, DatabaseNotificationPolicy::class);
+        Gate::policy(MessageThread::class, MessageThreadPolicy::class);
 
         Event::listen(ApplicationStatusChanged::class, SendApplicationStatusNotification::class);
         Event::listen(StaffAccountReviewed::class, SendStaffAccountReviewedNotification::class);
