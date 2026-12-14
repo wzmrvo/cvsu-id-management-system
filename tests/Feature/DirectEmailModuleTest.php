@@ -3,68 +3,53 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
-use App\Models\NotificationLog;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class DirectEmailModuleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_students_cannot_access_staff_formal_email_module(): void
+    public function test_students_cannot_access_compose_in_gmail_module(): void
     {
         $student = User::factory()->create(['role' => UserRole::Student]);
 
         $this->actingAs($student)->get('/registrar/email')->assertForbidden();
         $this->actingAs($student)->get('/admin/email')->assertForbidden();
-        $this->actingAs($student)->post('/registrar/email', [])->assertForbidden();
     }
 
-    public function test_registrar_can_send_formal_email_to_student_and_log_delivery(): void
+    public function test_portal_smtp_send_route_is_removed_and_compose_in_gmail_renders_with_warning(): void
     {
-        Mail::fake();
-
         $registrar = User::factory()->registrar()->create(['email' => 'registrar@cvsu.edu.ph']);
-        $student = User::factory()->create(['name' => 'Daniel Cruza', 'email' => 'daniel.cruza@cvsu.edu.ph']);
-
-        $this->actingAs($registrar)->get('/registrar/email')->assertOk()->assertSee('Formal Email');
-
-        $this->actingAs($registrar)->post('/registrar/email', [
-            'recipient_public_id' => $student->public_id,
-            'subject' => 'Official ID Claiming Notice',
-            'body' => 'Please claim your ID card at the Registrar Office.',
-            'include_sign_in_button' => '1',
-        ])->assertRedirect();
-
-        $log = NotificationLog::query()->where('template', 'direct_formal_email')->firstOrFail();
-        $this->assertSame($student->id, $log->user_id);
-        $this->assertSame('sent', $log->status);
-    }
-
-    public function test_admin_can_send_formal_email_to_unlisted_cvsu_address_only(): void
-    {
-        Mail::fake();
-
         $admin = User::factory()->create(['role' => UserRole::Admin, 'email' => 'admin@cvsu.edu.ph']);
+        $student = User::factory()->create(['name' => 'Test Student', 'email' => 'test.student@cvsu.edu.ph']);
 
-        $this->actingAs($admin)->get('/admin/email')->assertOk()->assertSee('Formal Email');
+        $this->actingAs($registrar)->post('/registrar/email', [])->assertStatus(405);
+        $this->actingAs($admin)->post('/admin/email', [])->assertStatus(405);
 
-        $this->actingAs($admin)->post('/admin/email', [
-            'typed_email' => 'external.person@gmail.com',
-            'subject' => 'Disallowed Domain',
-            'body' => 'Should be rejected for non-cvsu domain.',
-        ])->assertSessionHasErrors('recipient_public_id');
+        $page = $this->actingAs($registrar)->get('/registrar/email');
+        $page->assertOk();
+        $page->assertSee('Compose in Gmail');
+        $page->assertSee('Open in Gmail');
+        $page->assertSee('This opens your own Gmail. The text goes to Google and is not recorded by this system.');
+        $page->assertDontSee('Send via portal SMTP');
 
-        $this->actingAs($admin)->post('/admin/email', [
-            'typed_email' => 'faculty.member@cvsu.edu.ph',
-            'subject' => 'Official University Notice',
-            'body' => 'Welcome to the CvSU ID Portal.',
-        ])->assertRedirect();
+        // Log open writes event without subject/body/full typed email
+        $this->actingAs($registrar)->postJson('/registrar/email/log-open', [
+            'recipient_public_id' => $student->public_id,
+            'preset' => 'ready_for_claiming',
+        ])->assertOk();
 
-        $log = NotificationLog::query()->where('template', 'direct_formal_email')->firstOrFail();
-        $this->assertSame($admin->id, $log->user_id);
-        $this->assertSame('sent', $log->status);
+        $log = ActivityLog::query()->where('action', 'email.gmail_compose_opened')->firstOrFail();
+        $this->assertSame($student->public_id, $log->subject_id);
+        $this->assertArrayNotHasKey('subject', $log->metadata ?? []);
+        $this->assertArrayNotHasKey('body', $log->metadata ?? []);
+
+        // Non-cvsu typed email is refused
+        $this->actingAs($admin)->postJson('/admin/email/log-open', [
+            'typed_email' => 'outsider@gmail.com',
+        ])->assertStatus(422);
     }
 }

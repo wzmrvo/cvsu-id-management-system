@@ -146,7 +146,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
 
     Route::get('/email', [DirectEmailController::class, 'index'])->name('email.index');
     Route::get('/email/users/search', [DirectEmailController::class, 'searchUsers'])->name('email.users.search');
-    Route::post('/email', [DirectEmailController::class, 'send'])->middleware('throttle:20,1')->name('email.send');
+    Route::post('/email/log-open', [DirectEmailController::class, 'logComposeOpened'])->name('email.log-open');
 
     Route::get('/records', [RecordsImportController::class, 'index'])->name('records');
     Route::get('/records/template', [RecordsImportController::class, 'templateCsv'])->name('records.template');
@@ -201,7 +201,7 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
 
     Route::get('/email', [DirectEmailController::class, 'index'])->name('email.index');
     Route::get('/email/users/search', [DirectEmailController::class, 'searchUsers'])->name('email.users.search');
-    Route::post('/email', [DirectEmailController::class, 'send'])->middleware('throttle:20,1')->name('email.send');
+    Route::post('/email/log-open', [DirectEmailController::class, 'logComposeOpened'])->name('email.log-open');
 
     Route::get('/records', [RecordsImportController::class, 'index'])->name('records');
     Route::get('/records/template', [RecordsImportController::class, 'templateCsv'])->name('records.template');

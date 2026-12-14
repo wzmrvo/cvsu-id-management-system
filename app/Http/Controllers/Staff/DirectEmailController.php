@@ -4,36 +4,28 @@ namespace App\Http\Controllers\Staff;
 
 use App\Enums\ApprovalStatus;
 use App\Http\Controllers\Controller;
-use App\Models\NotificationLog;
+use App\Models\Setting;
 use App\Models\User;
-use App\Services\Notifications\DirectEmailService;
-use DomainException;
+use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DirectEmailController extends Controller
 {
-    public function __construct(private readonly DirectEmailService $emailService) {}
+    public function __construct(private readonly ActivityLogger $activityLogger) {}
 
     public function index(Request $request): View
     {
         $user = $request->user();
         $role = $user->isAdmin() ? 'admin' : 'registrar';
-
-        $recentLogs = NotificationLog::query()
-            ->where('template', 'direct_formal_email')
-            ->with('user:id,public_id,name,email,role')
-            ->latest('id')
-            ->limit(15)
-            ->get();
+        $allowedDomains = Setting::getValue('mail.allowed_domains', ['domains' => ['cvsu.edu.ph']])['domains'] ?? ['cvsu.edu.ph'];
 
         return view('staff.email.index', [
             'role' => $role,
-            'recentLogs' => $recentLogs,
-            'mailTransport' => config('mail.default'),
             'canTypeUnlisted' => $user->isAdmin(),
+            'allowedDomains' => array_values(array_map('strtolower', (array) $allowedDomains)),
         ]);
     }
 
@@ -65,50 +57,41 @@ class DirectEmailController extends Controller
         return response()->json(['users' => $users]);
     }
 
-    public function send(Request $request): RedirectResponse
+    public function logComposeOpened(Request $request): JsonResponse
     {
         $data = $request->validate([
             'recipient_public_id' => ['nullable', 'string', 'max:40'],
             'typed_email' => ['nullable', 'email:rfc', 'max:255'],
-            'subject' => ['required', 'string', 'min:3', 'max:150'],
-            'body' => ['required', 'string', 'min:5', 'max:4000'],
-            'include_sign_in_button' => ['nullable', 'boolean'],
+            'preset' => ['nullable', 'string', 'max:64'],
         ]);
 
-        $recipient = null;
+        $recipientUser = null;
+        $meta = [
+            'role' => $request->user()->role->value,
+            'preset' => $data['preset'] ?? 'custom',
+        ];
+
         if (! empty($data['recipient_public_id'])) {
-            $recipient = User::query()
-                ->where('public_id', $data['recipient_public_id'])
-                ->first();
-
-            if ($recipient === null) {
-                return back()->withInput()->withErrors(['recipient_public_id' => 'Selected recipient was not found.']);
+            $recipientUser = User::query()->where('public_id', $data['recipient_public_id'])->first();
+            if ($recipientUser === null) {
+                return response()->json(['message' => 'Recipient not found.'], 404);
             }
+            $meta['recipient_user_id'] = $recipientUser->id;
+        } elseif (! empty($data['typed_email'])) {
+            abort_unless($request->user()->isAdmin(), 403);
+            $normalized = strtolower(trim($data['typed_email']));
+            $allowed = Setting::getValue('mail.allowed_domains', ['domains' => ['cvsu.edu.ph']])['domains'] ?? ['cvsu.edu.ph'];
+            $domain = Str::after($normalized, '@');
+            if (! in_array($domain, array_map('strtolower', (array) $allowed), true)) {
+                return response()->json(['message' => 'Typed email must belong to an allowed CvSU domain.'], 422);
+            }
+            $meta['recipient_domain'] = $domain;
+        } else {
+            return response()->json(['message' => 'Recipient is required.'], 422);
         }
 
-        try {
-            $log = $this->emailService->send(
-                sender: $request->user(),
-                recipient: $recipient,
-                typedEmail: $data['typed_email'] ?? null,
-                subject: $data['subject'],
-                body: $data['body'],
-                includeSignInButton: (bool) ($data['include_sign_in_button'] ?? false),
-                ip: $request->ip(),
-                userAgent: $request->userAgent(),
-            );
-        } catch (DomainException $e) {
-            return back()->withInput()->withErrors(['recipient_public_id' => $e->getMessage()]);
-        }
+        $this->activityLogger->log('email.gmail_compose_opened', $request->user(), $recipientUser, $meta, $request->ip(), $request->userAgent());
 
-        if ($log->status === 'failed') {
-            return back()->withInput()->withErrors([
-                'email' => 'Email delivery failed: '.($log->error ?? 'Check your SMTP settings and try again.'),
-            ]);
-        }
-
-        $targetLabel = $recipient?->email ?? ($data['typed_email'] ?? 'recipient');
-
-        return back()->with('status', "Formal email sent to {$targetLabel}.");
+        return response()->json(['logged' => true]);
     }
 }
