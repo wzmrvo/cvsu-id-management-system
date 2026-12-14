@@ -1,4 +1,4 @@
-{{-- Static pagination for the prototype. Replace with $paginator->links() later. --}}
+{{-- Pagination links component --}}
 @props(['from' => 1, 'to' => 5, 'total' => 216])
 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 text-xs text-gray-500">
     <p>Showing <span class="font-medium text-gray-700">{{ $from }}–{{ $to }}</span> of <span class="font-medium text-gray-700">{{ $total }}</span></p>

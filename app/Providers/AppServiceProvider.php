@@ -22,6 +22,7 @@ use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -40,6 +41,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(MailConfigGuard $mailGuard): void
     {
+        if ($this->app->isProduction()) {
+            if (config('app.debug') === true || empty(config('app.key'))) {
+                throw new RuntimeException('Refusing to boot in production with APP_DEBUG=true or missing APP_KEY.');
+            }
+            URL::forceScheme('https');
+        }
+
         $mailGuard->enforceRuntimeGuard();
 
         Gate::policy(DatabaseNotification::class, DatabaseNotificationPolicy::class);

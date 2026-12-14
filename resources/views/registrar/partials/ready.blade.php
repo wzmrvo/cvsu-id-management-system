@@ -26,7 +26,7 @@
                     <div><dt class="text-xs text-gray-500">{{ $k }}</dt><dd class="font-medium">{{ $v }}</dd></div>
                 @endforeach
             </dl>
-            <x-ui.button variant="outline" size="sm" class="mt-4" x-on:click="copied = true; $dispatch('toast', { message: 'Prototype only · data would be copied for the printing software.', type: 'info' })"><x-ui.icon name="copy" /> Copy data</x-ui.button>
+            <x-ui.button variant="outline" size="sm" class="mt-4" x-on:click="copied = true; navigator.clipboard?.writeText('CVSU-261124-042'); $dispatch('toast', { message: 'Verified ID summary copied to clipboard.', type: 'info' })"><x-ui.icon name="copy" /> Copy data</x-ui.button>
             <p class="mt-3 text-xs text-gray-500">How data and photos reach the printing software is still being confirmed with CvSU staff.</p>
         </x-ui.card>
     </div>

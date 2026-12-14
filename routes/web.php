@@ -168,37 +168,6 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/messages/items/{message}/hide', [AdminMessageController::class, 'hideMessage'])->name('messages.hide');
 });
 
-Route::middleware('auth')->get('/dev/mail-preview/{template}', function (string $template) {
-    if (! app()->environment('local')) {
-        abort(404);
-    }
-
-    $events = __('notifications.events');
-    if (! is_array($events) || ! array_key_exists($template, $events)) {
-        abort(404);
-    }
-
-    $copy = $events[$template];
-
-    return view('emails.application-status', [
-        'firstName' => 'Juan',
-        'title' => $copy['title'],
-        'summary' => $copy['summary'],
-        'nextStep' => $copy['next_step'],
-        'ctaLabel' => $copy['cta'],
-        'actionUrl' => url('/student/status'),
-        'referenceNo' => 'CVSU-261215-001',
-        'slotDate' => '2026-12-15',
-        'slotTime' => '08:00 - 12:00',
-        'slotLabel' => 'AM',
-        'location' => "Registrar's Office · ID Processing Desk, Main Campus, Indang, Cavite",
-        'remarks' => in_array($template, ['application_needs_correction', 'application_rejected'], true)
-            ? 'Please upload a clearer 1x1 photo with a plain white background.'
-            : null,
-        'deadline' => $template === 'application_needs_correction' ? 'Dec 18, 2026 · 5:00 PM' : null,
-        'replyTo' => null,
-        'officeName' => __('notifications.office_name'),
-        'officeContact' => __('notifications.office_contact'),
-        'logoPath' => public_path('images/cvsu-logo.png'),
-    ]);
-})->name('dev.mail-preview');
+Route::middleware('auth')
+    ->get('/dev/mail-preview/{template}', [LegalController::class, 'devMailPreview'])
+    ->name('dev.mail-preview');
