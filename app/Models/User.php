@@ -18,6 +18,7 @@ use Illuminate\Notifications\Notifiable;
     'public_id',
     'name',
     'email',
+    'email_bounced_at',
     'password',
     'role',
     'approval_status',
@@ -43,6 +44,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'email_bounced_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
             'approval_status' => ApprovalStatus::class,

@@ -2,28 +2,39 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
+    'public_id',
     'user_id',
     'application_id',
     'channel',
     'template',
+    'dedupe_key',
     'status',
+    'attempts',
+    'last_attempt_at',
     'error',
     'sent_at',
+    'bounced_at',
 ])]
 class NotificationLog extends Model
 {
+    use HasPublicUlid;
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
+            'attempts' => 'integer',
+            'last_attempt_at' => 'datetime',
             'sent_at' => 'datetime',
+            'bounced_at' => 'datetime',
         ];
     }
 
