@@ -96,6 +96,7 @@ class Phase3AuthAndRolesTest extends TestCase
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'agreed' => '1',
+            'consents' => ['acceptable_use' => '1'],
         ])->assertRedirect('/create-account');
 
         $staff = User::query()->where('email', 'new.staff@cvsu.edu.ph')->firstOrFail();

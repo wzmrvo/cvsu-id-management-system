@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Registrar;
 
 use App\Enums\ApplicationStatus;
+use App\Enums\ConsentPurpose;
 use App\Enums\DocumentType;
 use App\Enums\PrintJobDriver;
 use App\Enums\ReviewDecision;
@@ -20,6 +21,7 @@ use App\Services\ClaimingService;
 use App\Services\CsvEnrollmentImportService;
 use App\Services\DocumentStore;
 use App\Services\GdPhotoEnhancer;
+use App\Services\Legal\ConsentService;
 use App\Services\Printing\PrintJobService;
 use App\Services\VerificationService;
 use DomainException;
@@ -212,12 +214,23 @@ class RegistrarController extends Controller
         return back()->with('status', 'Claiming slot updated.');
     }
 
-    public function verifySecond(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService): RedirectResponse
+    public function verifySecond(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService, ConsentService $consentService): RedirectResponse
     {
+        if ($request->boolean('student_refused')) {
+            $this->activityLogger->log('claim.refusal_escalated', $request->user(), $schedule->application, [
+                'schedule_id' => $schedule->id,
+            ], $request->ip(), $request->userAgent());
+
+            return back()->with('status', 'Student refusal of face-to-face photo/signature recorded and escalated to the University Registrar.');
+        }
+
         $data = $request->validate([
             'photo_status' => ['required', 'in:photo_valid,photo_invalid'],
             'info_check_passed' => ['required', 'boolean'],
+            'claiming_notice_shown' => ['required', 'accepted'],
             'face_photo' => ['nullable', 'required_if:photo_status,photo_invalid', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ], [
+            'claiming_notice_shown.accepted' => 'Confirm that the on-screen desk capture notice was shown to the student.',
         ]);
 
         try {
@@ -228,6 +241,18 @@ class RegistrarController extends Controller
                 infoCheckPassed: (bool) $data['info_check_passed'],
                 facePhoto: $request->file('face_photo'),
             );
+
+            $schedule->loadMissing('application.user');
+            if ($schedule->application?->user !== null) {
+                $consentService->record(
+                    user: $schedule->application->user,
+                    purpose: ConsentPurpose::ClaimingAndPrinting,
+                    source: 'claiming_desk',
+                    application: $schedule->application,
+                    ip: $request->ip(),
+                    userAgent: $request->userAgent(),
+                );
+            }
         } catch (DomainException $e) {
             return back()->withErrors(['second_verification' => $e->getMessage()]);
         }

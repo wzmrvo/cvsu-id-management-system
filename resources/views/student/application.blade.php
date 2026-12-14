@@ -399,6 +399,13 @@
                     <x-ui.field label="Guardian Contact No. *" name="guardian_contact" x-model="f.guardian_contact" placeholder="e.g., 0908-253-4626"
                         error-when="tried && !f.guardian_contact.trim()" error-text="Enter your guardian's contact number." />
                 </div>
+                <x-legal.notice-box class="mt-4" title="Why we ask">
+                    Give only the contact details of a person who agreed to be your emergency contact. This is encrypted in our database and printed on the back of your ID.
+                </x-legal.notice-box>
+                <div class="mt-4 space-y-2.5">
+                    <x-legal.consent-checkbox purpose="enrollment_data_verification" :required="true" />
+                    <x-legal.consent-checkbox purpose="guardian_information" :required="true" />
+                </div>
             </x-ui.card>
         </div>
 
@@ -433,6 +440,9 @@
                     <x-ui.upload label="Affidavit of Loss *" name="affidavit" accept=".pdf,.jpg,.jpeg,.png" hint="PDF, JPG or PNG · up to 5 MB" />
                 </div>
                 <p x-show="tried && appType === 'replacement' && !affidavitName" x-cloak class="mt-2 text-xs text-red-600">Please upload your Affidavit of Loss to continue.</p>
+                <div class="mt-3">
+                    <x-legal.consent-checkbox purpose="lost_id_affidavit" :required="false" />
+                </div>
             </div>
         </x-ui.card>
 
@@ -446,6 +456,9 @@
         <x-ui.card title="Step 4 · E-signature" x-show="step === 4" x-cloak>
             <div x-on:signature-change="signature = $event.detail"><x-ui.signature-upload name="signature_file" /></div>
             <p x-show="tried && !(signature && signature.ok)" x-cloak class="mt-3 text-xs text-red-600">Upload or draw a valid signature before continuing.</p>
+            <div class="mt-4">
+                <x-legal.consent-checkbox purpose="photo_and_signature_processing" :required="true" />
+            </div>
         </x-ui.card>
 
         {{-- Step 5: Claiming Calendar (Live DB Slots) --}}
@@ -522,6 +535,12 @@
                 </div>
             </div>
             <p x-show="tried && step === 5 && !canNext()" x-cloak class="mt-3 text-sm text-red-600">Select an available date and AM/PM session.</p>
+            <x-legal.notice-box class="mt-4" title="Claiming slip privacy">
+                Your claiming slip and QR code contain only your claiming reference number (never your address, guardian, or documents).
+            </x-legal.notice-box>
+            <div class="mt-3">
+                <x-legal.consent-checkbox purpose="claiming_and_printing" :required="true" />
+            </div>
         </x-ui.card>
 
         {{-- Step 6: Review & Submit --}}
@@ -537,10 +556,13 @@
                     <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Home address</dt><dd class="font-medium" x-text="fullAddress()"></dd></div>
                     <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Provisional slot hold</dt><dd class="font-medium" x-text="claimingDate + ' · ' + claimingSlotLabel"></dd></div>
                 </dl>
-                <label class="mt-5 flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
-                    <input type="checkbox" name="agree" value="1" x-model="agree" class="mt-0.5 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green">
-                    I confirm that all details and attachments are true and match what should appear on my physical CvSU ID.
-                </label>
+                <div class="mt-5 space-y-3">
+                    <x-legal.consent-checkbox purpose="id_application_processing" :required="true" />
+                    <label class="flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+                        <input type="checkbox" name="agree" value="1" x-model="agree" class="mt-0.5 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green">
+                        I confirm the information I gave is true and I am the person in the photo.
+                    </label>
+                </div>
             </x-ui.card>
 
             <x-ui.card class="lg:col-span-2">

@@ -57,6 +57,18 @@
                                         <option value="photo_invalid">Photo Invalid (Upload Face-to-Face)</option>
                                     </select>
                                     <input type="file" name="face_photo" accept="image/jpeg,image/png" class="block w-full text-xs text-gray-600">
+                                    <div class="rounded-lg border border-cvsu-green/20 bg-cvsu-green-50/70 p-2.5 text-xs text-gray-700">
+                                        <p class="font-semibold text-cvsu-green-dark">On-screen student notice:</p>
+                                        <p class="mt-0.5">Face-to-face photo (if needed) and e-signature are captured only with you present to verify identity and issue your ID.</p>
+                                        <label class="mt-2 flex items-start gap-2 font-medium text-gray-800">
+                                            <input type="checkbox" name="claiming_notice_shown" value="1" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-cvsu-green">
+                                            Notice shown to student &amp; student agrees to desk verification
+                                        </label>
+                                        <label class="mt-1.5 flex items-start gap-2 text-[11px] text-amber-800">
+                                            <input type="checkbox" name="student_refused" value="1" class="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600">
+                                            Student refused face-to-face photo/signature (escalate to Registrar)
+                                        </label>
+                                    </div>
                                     <x-ui.button type="submit" size="sm">Confirm 2nd verification</x-ui.button>
                                 </form>
                             @endif

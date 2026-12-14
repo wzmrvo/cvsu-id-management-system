@@ -66,10 +66,13 @@
                 <x-ui.field label="Password *" name="password" type="password" hint="At least 8 characters." required />
                 <x-ui.field label="Confirm password *" name="password_confirmation" type="password" required />
 
-                <label class="flex items-start gap-2 text-xs text-gray-600">
-                    <input type="checkbox" name="agreed" value="1" @checked(old('agreed')) class="mt-0.5 rounded border-gray-300 text-cvsu-green focus:ring-cvsu-green" required>
-                    I agree to the Terms of Use and the Data Privacy Notice of Cavite State University.
-                </label>
+                <x-legal.consent-checkbox purpose="account_registration" name="agreed" :required="true" />
+
+                <div x-show="accountType === 'staff'" x-cloak>
+                    <x-legal.consent-checkbox purpose="acceptable_use" :required="false" />
+                </div>
+
+                <x-legal.consent-checkbox purpose="email_notifications" :required="false" />
 
                 <x-ui.button type="submit" class="w-full" x-text="accountType === 'student' ? 'Create student account' : 'Submit staff account for admin approval'" busy></x-ui.button>
             </form>

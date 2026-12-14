@@ -12,6 +12,10 @@
         <x-slot:actions><x-ui.button variant="outline" size="sm" href="{{ url('/registrar/claiming') }}">Change reference</x-ui.button></x-slot:actions>
     </x-ui.page-header>
 
+    <x-legal.notice-box class="mb-4" title="QR camera privacy">
+        When using the QR scanner, camera frames are processed locally in your browser to read the reference code and are never uploaded or saved.
+    </x-legal.notice-box>
+
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-1">
             <x-ui.card>

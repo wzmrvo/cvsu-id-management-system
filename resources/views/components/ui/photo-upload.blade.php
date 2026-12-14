@@ -119,6 +119,12 @@
         </div>
         <p class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 font-mono text-xs leading-relaxed text-gray-800 select-all" x-text="prompt"></p>
         <p x-show="copyMessage" x-cloak role="status" class="mt-2 text-xs font-medium text-cvsu-green" x-text="copyMessage"></p>
+        <p class="mt-2 text-[11px] leading-relaxed text-gray-500">
+            <strong>Notice:</strong> Using Google Gemini is optional and happens outside this portal. Your original photo stays inside this system; you may also upload a corrected photo directly or ask Registrar staff for assistance.
+        </p>
+        <div class="mt-3">
+            <x-legal.consent-checkbox purpose="photo_enhancement_external_tool" :required="false" />
+        </div>
     </div>
 
     <div class="grid gap-5 sm:grid-cols-2">

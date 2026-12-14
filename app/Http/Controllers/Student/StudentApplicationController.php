@@ -91,7 +91,10 @@ class StudentApplicationController extends Controller
         try {
             $application = $this->submissionService->submit(
                 student: $request->user(),
-                data: $request->validated(),
+                data: array_merge($request->validated(), [
+                    '_ip' => $request->ip(),
+                    '_user_agent' => $request->userAgent(),
+                ]),
                 files: [
                     'photo' => $request->file('photo'),
                     'enhanced_photo_data' => $request->input('enhanced_photo_data'),

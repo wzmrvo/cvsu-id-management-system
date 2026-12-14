@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ApplicationStatus;
 use App\Enums\ApplicationType;
 use App\Enums\ClaimScheduleStatus;
+use App\Enums\ConsentPurpose;
 use App\Enums\DocumentType;
 use App\Events\ApplicationStatusChanged;
 use App\Models\Application;
@@ -12,6 +13,7 @@ use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
 use App\Models\EnrollmentRecord;
 use App\Models\User;
+use App\Services\Legal\ConsentService;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,7 @@ class ApplicationSubmissionService
         private readonly ApplicationStateMachine $stateMachine,
         private readonly DocumentStore $documentStore,
         private readonly PhotoQualityChecker $photoChecker,
+        private readonly ConsentService $consentService,
     ) {}
 
     /**
@@ -125,6 +128,8 @@ class ApplicationSubmissionService
                 'photo_warnings' => $photoCheck['warnings'],
             ]);
 
+            $this->recordSubmissionConsents($student, $submitted, $data);
+
             ApplicationStatusChanged::dispatch(
                 $submitted,
                 'application_submitted',
@@ -198,5 +203,40 @@ class ApplicationSubmissionService
 
             return $resubmitted;
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function recordSubmissionConsents(User $student, Application $application, array $data): void
+    {
+        $granted = $data['consents'] ?? [];
+        $docs = $data['consent_documents'] ?? [];
+        $ip = $data['_ip'] ?? null;
+        $ua = $data['_user_agent'] ?? null;
+
+        $purposes = [
+            ConsentPurpose::IdApplicationProcessing,
+            ConsentPurpose::PhotoAndSignatureProcessing,
+            ConsentPurpose::EnrollmentDataVerification,
+            ConsentPurpose::GuardianInformation,
+            ConsentPurpose::ClaimingAndPrinting,
+            ConsentPurpose::LostIdAffidavit,
+            ConsentPurpose::PhotoEnhancementExternalTool,
+        ];
+
+        foreach ($purposes as $purpose) {
+            if (! empty($granted[$purpose->value])) {
+                $this->consentService->record(
+                    user: $student,
+                    purpose: $purpose,
+                    source: 'id_application',
+                    application: $application,
+                    legalDocumentId: isset($docs[$purpose->value]) ? (int) $docs[$purpose->value] : null,
+                    ip: $ip,
+                    userAgent: $ua,
+                );
+            }
+        }
     }
 }

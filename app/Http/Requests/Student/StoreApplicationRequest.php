@@ -45,6 +45,14 @@ class StoreApplicationRequest extends FormRequest
             'affidavit' => ['nullable', 'required_if:type,replacement', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'cor' => [$corRequired ? 'required_if:type,new' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'agree' => ['accepted'],
+            'consents.id_application_processing' => ['required', 'accepted'],
+            'consents.photo_and_signature_processing' => ['required', 'accepted'],
+            'consents.enrollment_data_verification' => ['required', 'accepted'],
+            'consents.guardian_information' => ['required', 'accepted'],
+            'consents.claiming_and_printing' => ['required', 'accepted'],
+            'consents.lost_id_affidavit' => ['exclude_unless:type,replacement', 'required_if:type,replacement', 'accepted'],
+            'consents.photo_enhancement_external_tool' => ['nullable', 'boolean'],
+            'consent_documents' => ['nullable', 'array'],
         ];
     }
 }

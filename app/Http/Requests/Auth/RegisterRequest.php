@@ -41,6 +41,9 @@ class RegisterRequest extends FormRequest
             ],
             'password' => ['required', 'confirmed', Password::min(8)],
             'agreed' => ['accepted'],
+            'consents.acceptable_use' => ['nullable', 'required_if:account_type,staff', 'accepted'],
+            'consents.email_notifications' => ['nullable', 'boolean'],
+            'consent_documents' => ['nullable', 'array'],
         ];
     }
 }

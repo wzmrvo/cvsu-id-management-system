@@ -89,6 +89,13 @@ class Phase4StudentApplicationTest extends TestCase
             'photo' => $this->makeSquareJpeg(400),
             'signature_file' => $this->makePng(),
             'agree' => '1',
+            'consents' => [
+                'id_application_processing' => '1',
+                'photo_and_signature_processing' => '1',
+                'enrollment_data_verification' => '1',
+                'guardian_information' => '1',
+                'claiming_and_printing' => '1',
+            ],
         ]);
 
         $response->assertRedirect();
@@ -127,6 +134,14 @@ class Phase4StudentApplicationTest extends TestCase
             'photo' => $this->makeSquareJpeg(400),
             'signature_file' => $this->makePng(),
             'agree' => '1',
+            'consents' => [
+                'id_application_processing' => '1',
+                'photo_and_signature_processing' => '1',
+                'enrollment_data_verification' => '1',
+                'guardian_information' => '1',
+                'claiming_and_printing' => '1',
+                'lost_id_affidavit' => '1',
+            ],
         ])->assertSessionHasErrors(['cashier_or_number', 'affidavit']);
     }
 
@@ -161,6 +176,13 @@ class Phase4StudentApplicationTest extends TestCase
                 'photo' => $this->makeSquareJpeg(150),
                 'signature_file' => $this->makePng(),
                 'agree' => '1',
+                'consents' => [
+                    'id_application_processing' => '1',
+                    'photo_and_signature_processing' => '1',
+                    'enrollment_data_verification' => '1',
+                    'guardian_information' => '1',
+                    'claiming_and_printing' => '1',
+                ],
             ]);
 
         $response->assertRedirect('/student/application');
@@ -247,6 +269,13 @@ class Phase4StudentApplicationTest extends TestCase
                 'photo' => $this->makeSquareJpeg(400),
                 'signature_file' => $this->makePng(),
                 'agree' => '1',
+                'consents' => [
+                    'id_application_processing' => '1',
+                    'photo_and_signature_processing' => '1',
+                    'enrollment_data_verification' => '1',
+                    'guardian_information' => '1',
+                    'claiming_and_printing' => '1',
+                ],
             ])
             ->assertSessionHasErrors('application');
     }

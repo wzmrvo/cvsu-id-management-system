@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\Consent;
+use App\Models\DataSubjectRequest;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,8 +17,24 @@ class StudentProfileController extends Controller
 
     public function show(Request $request): View
     {
+        $user = $request->user();
+        $consents = Consent::query()
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->get()
+            ->unique('purpose')
+            ->values();
+
+        $requests = DataSubjectRequest::query()
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->limit(10)
+            ->get();
+
         return view('student.profile', [
-            'user' => $request->user(),
+            'user' => $user,
+            'consents' => $consents,
+            'privacyRequests' => $requests,
         ]);
     }
 
