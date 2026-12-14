@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ApprovalStatus;
+use App\Enums\DataSubjectRequestStatus;
 use App\Enums\UserRole;
 use App\Events\StaffAccountReviewed;
 use App\Http\Controllers\Controller;
@@ -10,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\CardTemplate;
 use App\Models\ClaimingSlot;
+use App\Models\DataSubjectRequest;
 use App\Models\NotificationLog;
 use App\Models\PrintJob;
 use App\Models\Setting;
@@ -304,6 +306,35 @@ class AdminController extends Controller
         $this->activityLogger->log('admin.test_email_sent', $admin);
 
         return back()->with('status', "Test email dispatched to {$admin->email} (transport: ".config('mail.default').').');
+    }
+
+    public function privacyRequests(): View
+    {
+        return view('admin.privacy-requests', [
+            'requests' => DataSubjectRequest::query()->with('user')->latest('id')->paginate(20),
+        ]);
+    }
+
+    public function decidePrivacyRequest(Request $request, DataSubjectRequest $dsr): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:received,in_review,completed,declined'],
+            'decision_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $status = DataSubjectRequestStatus::from($data['status']);
+        $dsr->update([
+            'status' => $status,
+            'decided_by' => $request->user()->id,
+            'decision_note' => $data['decision_note'] ?? null,
+            'closed_at' => in_array($status, [DataSubjectRequestStatus::Completed, DataSubjectRequestStatus::Declined], true) ? now() : null,
+        ]);
+
+        $this->activityLogger->log('dsr.decided', $request->user(), $dsr, [
+            'status' => $status->value,
+        ], $request->ip(), $request->userAgent());
+
+        return back()->with('status', "Privacy request {$dsr->public_id} updated to {$status->label()}.");
     }
 
     public function updateCalendarDate(Request $request, ClaimingCalendarService $calendar): RedirectResponse

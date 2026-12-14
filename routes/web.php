@@ -124,6 +124,8 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/notifications', [AdminController::class, 'notifications'])->name('notifications');
     Route::post('/notifications/{log}/retry', [AdminController::class, 'retryNotification'])->name('notifications.retry');
     Route::post('/notifications/{log}/mark-invalid', [AdminController::class, 'markNotificationInvalid'])->name('notifications.mark-invalid');
+    Route::get('/privacy-requests', [AdminController::class, 'privacyRequests'])->name('privacy-requests');
+    Route::post('/privacy-requests/{dsr}/decide', [AdminController::class, 'decidePrivacyRequest'])->name('privacy-requests.decide');
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
     Route::post('/settings/test-email', [AdminController::class, 'sendTestEmail'])->middleware('throttle:5,1')->name('settings.test-email');

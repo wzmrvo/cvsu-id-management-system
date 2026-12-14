@@ -24,6 +24,7 @@
             'roles' => ['Roles & permissions', 'Roles', '/admin/roles', 'lock', false],
             'reports' => ['Reports & exports', 'Reports', '/admin/reports', 'chart', false],
             'notifications' => ['Email delivery', 'Delivery', '/admin/notifications', 'bell', true],
+            'privacy_requests' => ['Privacy requests', 'Privacy', '/admin/privacy-requests', 'shield', false],
             'activity' => ['Activity log', 'Activity', '/admin/activity', 'clock', false],
             'settings' => ['Settings', 'Settings', '/admin/settings', 'settings', false],
         ],
