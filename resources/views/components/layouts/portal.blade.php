@@ -78,7 +78,15 @@
                    ]) :class="collapsed && 'md:justify-center md:px-0'">
                     @if($active === $key)<span class="absolute left-0 top-2 h-6 w-1 rounded-r bg-cvsu-gold"></span>@endif
                     <x-ui.icon :name="$icon" class="h-[18px] w-[18px] {{ $active === $key ? 'text-cvsu-gold' : '' }}" />
-                    <span :class="collapsed && 'md:hidden'">{{ $label }}</span>
+                    <span class="flex-1" :class="collapsed && 'md:hidden'">{{ $label }}</span>
+                    @if($role === 'student' && $key === 'notifications')
+                        @php
+                            $studentUnreadNav = once(fn () => auth()->user()?->unreadNotifications()->count() ?? 0);
+                        @endphp
+                        @if($studentUnreadNav > 0)
+                            <span :class="collapsed && 'md:hidden'" class="rounded-full bg-cvsu-gold px-2 py-0.5 text-[11px] font-bold text-cvsu-green-dark">{{ $studentUnreadNav }}</span>
+                        @endif
+                    @endif
                 </a>
             @endforeach
         </nav>
@@ -107,18 +115,41 @@
                 <span class="hidden rounded-full bg-cvsu-green-50 px-3 py-1 text-xs font-medium text-cvsu-green lg:inline">Academic year 2026-2027</span>
 
                 {{-- Notifications --}}
+                @php
+                    $studentUnread = $role === 'student' ? once(fn () => auth()->user()?->unreadNotifications()->count() ?? 0) : 0;
+                    $studentRecent = $role === 'student' ? once(fn () => auth()->user()?->notifications()->latest()->limit(5)->get() ?? collect()) : collect();
+                @endphp
                 <div class="relative" x-data="{ o: false }" x-on:click.outside="o = false" x-on:keydown.escape.window="o = false">
                     <button type="button" class="relative rounded-lg p-2 text-gray-600 hover:bg-gray-100" x-on:click="o = !o" aria-label="Notifications" :aria-expanded="o">
-                        <x-ui.icon name="bell" class="h-5 w-5" /><span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-cvsu-gold ring-2 ring-white"></span>
+                        <x-ui.icon name="bell" class="h-5 w-5" />
+                        @if($role !== 'student' || $studentUnread > 0)
+                            <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-cvsu-gold ring-2 ring-white"></span>
+                        @endif
                     </button>
                     <div x-show="o" x-cloak x-transition class="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
-                        <p class="border-b border-gray-100 px-4 py-3 text-sm font-semibold">Notifications</p>
-                        <ul class="divide-y divide-gray-100 text-sm">
-                            @foreach([['Claiming schedule confirmed','Nov 24 · Batch AM-02','10:35 AM'],['Application approved','First verification complete','10:20 AM'],['Application received','CVSU-ID-2026-00418','9:42 AM']] as [$t,$d,$tm])
-                                <li class="px-4 py-3"><p class="font-medium">{{ $t }}</p><p class="text-xs text-gray-500">{{ $d }} · {{ $tm }}</p></li>
-                            @endforeach
-                        </ul>
-                        <a href="{{ url($role === 'student' ? '/student/notifications' : ($role === 'registrar' ? '/registrar/no-shows' : '/admin/activity')) }}" class="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-semibold text-cvsu-green hover:bg-gray-50">View all</a>
+                        <p class="flex items-center justify-between border-b border-gray-100 px-4 py-3 text-sm font-semibold">
+                            <span>Notifications</span>
+                            @if($role === 'student' && $studentUnread > 0)
+                                <span class="rounded-full bg-cvsu-green-50 px-2 py-0.5 text-[11px] font-semibold text-cvsu-green-dark">{{ $studentUnread }} unread</span>
+                            @endif
+                        </p>
+                        @if($role === 'student')
+                            <ul class="divide-y divide-gray-100 text-sm">
+                                @forelse($studentRecent as $item)
+                                    <li class="px-4 py-3 {{ $item->read_at === null ? 'bg-cvsu-green-50/40' : '' }}">
+                                        <p class="font-medium text-cvsu-ink">{{ $item->data['title'] ?? 'Update' }}</p>
+                                        <p class="text-xs text-gray-500">{{ $item->created_at?->diffForHumans() }}</p>
+                                    </li>
+                                @empty
+                                    <li class="px-4 py-4 text-center text-xs text-gray-500">No notifications yet.</li>
+                                @endforelse
+                            </ul>
+                        @else
+                            <ul class="divide-y divide-gray-100 text-sm">
+                                <li class="px-4 py-3 text-xs text-gray-500">Check workspace queues for active items.</li>
+                            </ul>
+                        @endif
+                        <a href="{{ url($role === 'student' ? '/student/notifications' : ($role === 'registrar' ? '/registrar/claiming' : '/admin/activity')) }}" class="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-semibold text-cvsu-green hover:bg-gray-50">View all</a>
                     </div>
                 </div>
 

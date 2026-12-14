@@ -46,6 +46,8 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->name('student.')
     Route::get('/schedule/{schedule}/slip', [StudentScheduleController::class, 'downloadSlip'])->name('schedule.slip');
     Route::post('/schedule/reschedule', [StudentScheduleController::class, 'reschedule'])->name('schedule.reschedule');
     Route::get('/notifications', [StudentProfileController::class, 'notifications'])->name('notifications');
+    Route::post('/notifications/read-all', [StudentProfileController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
+    Route::post('/notifications/{id}/read', [StudentProfileController::class, 'markNotificationRead'])->name('notifications.read');
     Route::get('/profile', [StudentProfileController::class, 'show'])->name('profile');
 });
 
