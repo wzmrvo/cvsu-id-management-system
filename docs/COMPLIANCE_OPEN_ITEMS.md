@@ -8,3 +8,9 @@ Items below are currently using `[TO BE CONFIRMED BY THE UNIVERSITY]` placeholde
 4. **Google Workspace Daily Sending Quota:** Confirm the exact daily per-account send limit for the university's Google Workspace tier so `mail_max_per_day` in Admin Settings matches it.
 5. **Bounce & Reply Monitoring:** Confirm who monitors the sender/reply-to mailbox for SMTP bounce notices and uses **Admin → Email delivery** to flag invalid student addresses.
 6. **Official Claiming Location & Office Name:** Confirm final wording for `Office of the University Registrar - ID Processing Desk` and claiming location stored in `settings`.
+7. **Legal Controller & Office Details (`legal.controller_name`, `legal.office_name`, `legal.address`):** Confirm exact institutional controller name, office unit, and campus address.
+8. **Data Protection Officer (`legal.dpo_name`, `legal.dpo_email`, `legal.dpo_phone`):** Appoint or confirm the university DPO and official contact details shown in the Privacy Policy and Data Rights page.
+9. **Retention Schedules (`legal.retention_photos_days`, `legal.retention_records_note`):** Confirm exact retention periods for uploaded photos/signatures/COR/affidavits (required before `privacy:purge-expired` can run) and application/claim/audit records.
+10. **Hosting & Sub-processors (`legal.hosting_location`, `legal.email_provider`, `legal.sms_provider`):** Confirm campus/cloud hosting location and third-party email/SMS providers.
+11. **DPO & Counsel Legal Review (`legal.reviewed`):** Review and approve the draft Privacy Policy, Terms and Conditions, Cookie Policy, minor/guardian consent rules, and Lost ID fee notice (`legal.lost_id_fee_note`), then set `legal.reviewed` to `true` to remove the DRAFT banner.
+12. **Data Subject Request SLA (`legal.dsr_due_days`):** Confirm internal response deadline (days) for student privacy requests.

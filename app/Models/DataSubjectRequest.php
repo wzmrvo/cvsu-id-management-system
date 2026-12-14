@@ -42,6 +42,11 @@ class DataSubjectRequest extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
