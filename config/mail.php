@@ -115,4 +115,7 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    'allow_real' => (bool) env('MAIL_ALLOW_REAL', false),
+    'dev_redirect' => env('MAIL_DEV_REDIRECT'),
+
 ];
