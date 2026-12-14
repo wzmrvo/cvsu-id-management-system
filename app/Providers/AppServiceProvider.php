@@ -7,14 +7,17 @@ use App\Events\StaffAccountReviewed;
 use App\Listeners\SendApplicationStatusNotification;
 use App\Listeners\SendStaffAccountReviewedNotification;
 use App\Listeners\TrackNotificationDelivery;
+use App\Policies\DatabaseNotificationPolicy;
 use App\Services\Notifications\MailConfigGuard;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -34,6 +37,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(MailConfigGuard $mailGuard): void
     {
         $mailGuard->enforceRuntimeGuard();
+
+        Gate::policy(DatabaseNotification::class, DatabaseNotificationPolicy::class);
 
         Event::listen(ApplicationStatusChanged::class, SendApplicationStatusNotification::class);
         Event::listen(StaffAccountReviewed::class, SendStaffAccountReviewedNotification::class);
