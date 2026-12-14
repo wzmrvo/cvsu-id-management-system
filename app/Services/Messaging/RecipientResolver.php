@@ -90,7 +90,7 @@ class RecipientResolver
 
         $sample = (clone $query)
             ->limit(5)
-            ->get(['name'])
+            ->get(['id', 'name'])
             ->map(fn (User $u): string => $this->maskName($u->name))
             ->values()
             ->all();
@@ -107,14 +107,14 @@ class RecipientResolver
             return true;
         }
 
-        // Respect student email_notifications consent if they have explicitly withdrawn or never granted when consent exists
-        $hasAnyRecord = Consent::query()
+        $latest = Consent::query()
             ->where('user_id', $user->id)
             ->where('purpose', ConsentPurpose::EmailNotifications->value)
-            ->exists();
+            ->latest('id')
+            ->first();
 
-        if (! $hasAnyRecord) {
-            return false;
+        if ($latest === null) {
+            return true;
         }
 
         return $this->consentService->hasValidConsent($user, ConsentPurpose::EmailNotifications);

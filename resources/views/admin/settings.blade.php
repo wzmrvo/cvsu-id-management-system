@@ -60,7 +60,7 @@
     <div class="mt-6 max-w-4xl">
         <x-ui.card title="Test email delivery">
             <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <p class="text-gray-600">Send a fixed, non-personal test email to your admin address ({{ auth()->user()->email }}). Active transport: <code>{{ config('mail.default') }}</code>.</p>
+                <p class="text-gray-600">Send a test email to your administrator inbox ({{ auth()->user()->email }}) to verify mail delivery.</p>
                 <form method="POST" action="{{ route('admin.settings.test-email') }}">
                     @csrf
                     <x-ui.button type="submit" variant="outline" size="sm">Send test email</x-ui.button>

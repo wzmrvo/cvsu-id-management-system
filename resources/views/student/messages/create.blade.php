@@ -23,7 +23,7 @@
                     <select id="application_public_id" name="application_public_id" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
                         <option value="">None</option>
                         @foreach ($applications as $app)
-                            <option value="{{ $app->public_id }}">{{ $app->type->label() }} · {{ $app->status->label() }}</option>
+                            <option value="{{ $app->public_id }}">{{ $app->type->value === 'replacement' ? 'Lost ID Replacement' : 'New ID Application' }} · {{ ucwords(str_replace('_', ' ', $app->status->value)) }}</option>
                         @endforeach
                     </select>
                 </div>

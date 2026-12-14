@@ -1,5 +1,5 @@
 <x-layouts.portal role="admin" active="messages" title="Compose message">
-    <x-ui.page-header title="Compose message or announcement" subtitle="Allowed external/typed domains: {{ $allowedDomains }}" :crumbs="[['System administration', route('admin.dashboard')], ['Messages', route('admin.messages.index')], ['Compose', null]]" />
+    <x-ui.page-header title="Compose message or announcement" subtitle="Send a direct message to any CvSU account or broadcast a role announcement." :crumbs="[['System administration', route('admin.dashboard')], ['Messages', route('admin.messages.index')], ['Compose', null]]" />
 
     @if ($errors->any())
         <x-ui.alert variant="danger" class="mb-6">{{ $errors->first() }}</x-ui.alert>

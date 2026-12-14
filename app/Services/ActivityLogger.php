@@ -27,7 +27,7 @@ class ActivityLogger
         return DB::transaction(function () use ($action, $actor, $subject, $metadata, $ip, $userAgent): ActivityLog {
             $latest = ActivityLog::query()->orderByDesc('id')->lockForUpdate()->first();
             $prevHash = $latest?->hash ?? self::GENESIS_HASH;
-            $occurredAt = now()->utc();
+            $occurredAt = now();
 
             $subjectType = $subject ? $subject::class : null;
             $subjectId = $subject ? (string) ($subject->getAttribute('public_id') ?? $subject->getKey()) : null;
@@ -35,7 +35,7 @@ class ActivityLogger
 
             $hash = $this->computeHash(
                 prevHash: $prevHash,
-                occurredAt: $occurredAt->toIso8601String(),
+                occurredAt: $occurredAt->copy()->utc()->toIso8601String(),
                 actorId: $actor?->getKey(),
                 actorRole: $actorRole,
                 action: $action,
