@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AdminMessageController;
+use App\Http\Controllers\Admin\StudentAccountController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -123,7 +124,10 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
     Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
     Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
+    Route::get('/records/{record}/manual-edit', fn () => redirect()->route('registrar.records'));
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
+    Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
+    Route::post('/students/{student}', [StudentAccountController::class, 'update'])->name('students.update');
     Route::post('/records/import-csv', [RegistrarController::class, 'importCsv'])->name('records.import-csv');
     Route::get('/documents/{document}', [RegistrarController::class, 'document'])->name('documents.show');
 
@@ -152,6 +156,13 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
     Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
+    Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
+    Route::post('/students/{student}', [StudentAccountController::class, 'update'])->name('students.update');
+    Route::post('/students/{student}/deactivate', [StudentAccountController::class, 'deactivate'])->name('students.deactivate');
+    Route::post('/students/{student}/reactivate', [StudentAccountController::class, 'reactivate'])->name('students.reactivate');
+    Route::delete('/students/{student}', [StudentAccountController::class, 'destroy'])->name('students.destroy');
+    Route::post('/academic-term/apply', [AcademicYearController::class, 'applyTerm'])->name('academic-term.apply');
+    Route::post('/academic-term/undo', [AcademicYearController::class, 'undoTerm'])->name('academic-term.undo');
 });
 
 // System Administrator Portal
@@ -200,6 +211,13 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/records/{import}/rollback', [RecordsImportController::class, 'rollback'])->name('records.rollback');
     Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
+    Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
+    Route::post('/students/{student}', [StudentAccountController::class, 'update'])->name('students.update');
+    Route::post('/students/{student}/deactivate', [StudentAccountController::class, 'deactivate'])->name('students.deactivate');
+    Route::post('/students/{student}/reactivate', [StudentAccountController::class, 'reactivate'])->name('students.reactivate');
+    Route::delete('/students/{student}', [StudentAccountController::class, 'destroy'])->name('students.destroy');
+    Route::post('/academic-term/apply', [AcademicYearController::class, 'applyTerm'])->name('academic-term.apply');
+    Route::post('/academic-term/undo', [AcademicYearController::class, 'undoTerm'])->name('academic-term.undo');
 });
 
 Route::middleware('auth')

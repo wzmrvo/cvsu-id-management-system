@@ -40,6 +40,8 @@ class ClaimingCalendarService
                         'ends_at' => $data['custom_ends_at'].':00',
                     ],
                     [
+                        'academic_year' => app(AcademicTermService::class)->current()['year'],
+                        'semester' => app(AcademicTermService::class)->current()['semester'],
                         'label' => trim((string) ($data['custom_label'] ?? 'Custom')) ?: 'Custom',
                         'capacity' => (int) ($data['custom_capacity'] ?? 60),
                         'is_open' => true,

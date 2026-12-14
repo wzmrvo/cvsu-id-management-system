@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\AcademicStatus;
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Application;
+use App\Models\DataSubjectRequest;
+use App\Models\EnrollmentRecord;
+use App\Models\StudentAccountChange;
+use App\Models\StudentAccountSetting;
+use App\Models\StudentTypeOption;
+use App\Services\ActivityLogger;
+use App\Services\Records\RecordsImportService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class StudentAccountController extends Controller
+{
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+        private readonly RecordsImportService $importService,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $role = $request->user()->isAdmin() ? 'admin' : 'registrar';
+        $search = trim((string) $request->query('q', ''));
+        $statusFilter = (string) $request->query('academic_status', '');
+        $typeFilter = (string) $request->query('student_type_code', '');
+        $flagFilter = (string) $request->query('identity_flag', '');
+
+        $students = StudentAccountSetting::query()
+            ->with('user')
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('student_number', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"));
+                });
+            })
+            ->when($statusFilter !== '', fn ($q) => $q->where('academic_status', $statusFilter))
+            ->when($typeFilter !== '', fn ($q) => $q->where('student_type_code', $typeFilter))
+            ->when($flagFilter !== '', fn ($q) => $q->where('identity_flag', $flagFilter))
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $numbers = $students->pluck('student_number')->all();
+        $recordsByNumber = EnrollmentRecord::query()
+            ->whereIn('student_number', $numbers)
+            ->get()
+            ->keyBy('student_number');
+
+        return view('admin.students', [
+            'role' => $role,
+            'students' => $students,
+            'recordsByNumber' => $recordsByNumber,
+            'studentTypes' => StudentTypeOption::query()->where('group', 'student_type')->orderBy('sort_order')->get(),
+            'irregularReasons' => StudentTypeOption::query()->where('group', 'irregular_reason')->orderBy('sort_order')->get(),
+            'freshness' => $this->importService->freshnessInfo(),
+            'filters' => compact('search', 'statusFilter', 'typeFilter', 'flagFilter'),
+        ]);
+    }
+
+    public function update(Request $request, StudentAccountSetting $student): RedirectResponse
+    {
+        $isAdmin = $request->user()->isAdmin();
+
+        $rules = [
+            'academic_status' => ['required', 'in:enrolled,graduated,withdrawn,inactive'],
+            'status_reason' => ['nullable', 'string', 'max:255'],
+            'staff_notes' => ['nullable', 'string', 'max:2000'],
+        ];
+
+        if ($isAdmin) {
+            $rules['student_type_code'] = ['nullable', 'string', 'max:64'];
+            $rules['irregular_reason_code'] = ['nullable', 'string', 'max:64'];
+            $rules['year_level'] = ['nullable', 'string', 'max:32'];
+            $rules['expected_graduation_year'] = ['nullable', 'integer', 'min:2020', 'max:2045'];
+        }
+
+        $data = $request->validate($rules);
+
+        $newStatus = AcademicStatus::from($data['academic_status']);
+        if ($newStatus !== $student->academic_status && trim((string) ($data['status_reason'] ?? '')) === '') {
+            return back()->withErrors(['status_reason' => 'A reason is required when changing academic status.']);
+        }
+
+        $changes = [];
+        if ($newStatus !== $student->academic_status) {
+            $changes[] = ['academic_status', $student->academic_status->value, $newStatus->value];
+            $student->academic_status = $newStatus;
+            $student->status_changed_at = now();
+            $student->status_changed_by = $request->user()->id;
+            $student->status_reason = $data['status_reason'];
+        }
+
+        if ($isAdmin) {
+            foreach (['student_type_code', 'irregular_reason_code', 'year_level'] as $field) {
+                $val = $data[$field] ?? null;
+                if ((string) $student->{$field} !== (string) $val) {
+                    $changes[] = [$field, (string) $student->{$field}, (string) $val];
+                    $student->{$field} = $val;
+                }
+            }
+            $gradYear = $data['expected_graduation_year'] ?? null;
+            if ((string) $student->expected_graduation_year !== (string) $gradYear) {
+                $changes[] = ['expected_graduation_year', (string) $student->expected_graduation_year, (string) $gradYear];
+                $student->expected_graduation_year = $gradYear;
+                $student->expected_graduation_source = $gradYear !== null ? 'manual' : 'tbd';
+            }
+        }
+
+        $student->staff_notes = $data['staff_notes'] ?? $student->staff_notes;
+        $student->save();
+
+        foreach ($changes as [$field, $old, $new]) {
+            StudentAccountChange::query()->create([
+                'student_account_setting_id' => $student->id,
+                'changed_by' => $request->user()->id,
+                'field' => $field,
+                'old_value' => $old,
+                'new_value' => $new,
+                'reason' => $data['status_reason'] ?? null,
+            ]);
+        }
+
+        $this->activityLogger->log('student_account.updated', $request->user(), $student, [
+            'fields' => array_column($changes, 0),
+        ]);
+
+        return back()->with('status', "Student account {$student->student_number} updated.");
+    }
+
+    public function deactivate(Request $request, StudentAccountSetting $student): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:255']]);
+
+        if ($student->user !== null) {
+            $student->user->update(['is_active' => false]);
+        }
+
+        $this->activityLogger->log('student_account.deactivated', $request->user(), $student, ['reason' => $data['reason']]);
+
+        return back()->with('status', "Portal sign-in deactivated for {$student->student_number}.");
+    }
+
+    public function reactivate(Request $request, StudentAccountSetting $student): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:255']]);
+
+        if ($student->user !== null) {
+            $student->user->update(['is_active' => true]);
+        }
+
+        $this->activityLogger->log('student_account.reactivated', $request->user(), $student, ['reason' => $data['reason']]);
+
+        return back()->with('status', "Portal sign-in reactivated for {$student->student_number}.");
+    }
+
+    public function destroy(Request $request, StudentAccountSetting $student): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'typed_confirm' => ['required', 'in:DELETE'],
+        ]);
+
+        $user = $student->user;
+        $hasApplications = Application::query()->where('student_number', $student->student_number)->exists();
+        $hasDsrs = $user !== null && DataSubjectRequest::query()->where('user_id', $user->id)->exists();
+        $hasAuditRows = $user !== null && ActivityLog::query()
+            ->where('actor_id', $user->id)
+            ->whereNotIn('action', ['auth.registered', 'auth.login'])
+            ->exists();
+
+        if ($hasApplications || $hasDsrs || $hasAuditRows) {
+            return back()->withErrors([
+                'delete' => 'Cannot delete this account because applications, privacy requests, or audit history already exist. Deactivate or archive the account instead.',
+            ]);
+        }
+
+        DB::transaction(function () use ($student, $user, $request, $data): void {
+            $student->delete();
+            if ($user !== null) {
+                $user->delete();
+            }
+
+            $this->activityLogger->log('student_account.deleted', $request->user(), null, [
+                'student_number' => $student->student_number,
+                'reason' => $data['reason'],
+            ]);
+        });
+
+        return back()->with('status', "Account {$student->student_number} was deleted.");
+    }
+}

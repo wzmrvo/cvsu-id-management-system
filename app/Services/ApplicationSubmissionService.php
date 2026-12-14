@@ -61,6 +61,7 @@ class ApplicationSubmissionService
                 ->first();
 
             $type = ApplicationType::from($data['type']);
+            $term = app(AcademicTermService::class)->current();
 
             $application = Application::query()->create([
                 'user_id' => $student->id,
@@ -73,6 +74,8 @@ class ApplicationSubmissionService
                 'first_name' => $data['first_name'],
                 'middle_name' => $data['middle_name'] ?? null,
                 'program' => $data['program'],
+                'academic_year' => $term['year'],
+                'semester' => $term['semester'],
                 'year_level' => $data['year_level'] ?? $enrollment?->year_level,
                 'sex' => $data['sex'],
                 'blood_type' => $data['blood_type'],
