@@ -12,6 +12,7 @@ use App\Models\PrintJob;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\EligibilityService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +28,8 @@ class PrintJobService
         User $staff,
         PrintJobDriver $driver = PrintJobDriver::Browser,
         ?string $reprintReason = null,
+        bool $eligibilityChecklistConfirmed = true,
+        ?string $overrideReason = null,
     ): PrintJob {
         if ($application->status !== ApplicationStatus::Scheduled) {
             throw new DomainException('Printing is only allowed for applications with an active scheduled claim.');
@@ -35,6 +38,23 @@ class PrintJobService
         $claim = $application->claim;
         if ($claim === null || ! $claim->info_check_passed || $claim->signature_document_id === null) {
             throw new DomainException('Second verification and desk signature must be confirmed before printing.');
+        }
+
+        $requireChecklist = (bool) (Setting::getValue('printing.require_eligibility_checklist', ['enabled' => true])['enabled'] ?? true);
+        if ($requireChecklist && ! $eligibilityChecklistConfirmed) {
+            throw new DomainException('Please complete the pre-print eligibility checklist before creating a print job.');
+        }
+
+        $eligibility = app(EligibilityService::class)->check($application->student_number, $application);
+        if ($eligibility['status'] === 'blocked' && trim((string) $overrideReason) === '') {
+            throw new DomainException('Printing blocked: '.implode(' ', $eligibility['reasons']));
+        }
+
+        if ($overrideReason !== null && trim($overrideReason) !== '') {
+            $this->activityLogger->log('print_job.eligibility_override', $staff, $application, [
+                'reason' => $overrideReason,
+                'eligibility_status' => $eligibility['status'],
+            ]);
         }
 
         $template = CardTemplate::query()->where('is_active', true)->latest('version')->first();

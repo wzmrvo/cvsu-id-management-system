@@ -3,6 +3,10 @@
         <x-slot:actions><x-ui.button href="{{ route('registrar.verification') }}">Start first verification <x-ui.icon name="arrow-right" /></x-ui.button></x-slot:actions>
     </x-ui.page-header>
 
+    <x-ui.alert variant="warning" class="mb-6">
+        <strong>Card-material responsibility:</strong> Your role is sensitive. Check the student's enrollment status before approving or printing. Cards use expensive materials—do not print for graduated, stopped, or ineligible students without a recorded reason.
+    </x-ui.alert>
+
     <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <x-ui.stat label="Pending verification" :value="(string) $pendingCount" hint="Waiting for review" icon="file" />
         <x-ui.stat label="Scheduled claims" :value="(string) $scheduledCount" hint="Approved & issued QR" icon="check" />

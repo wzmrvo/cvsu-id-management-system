@@ -91,6 +91,8 @@ class RegistrarController extends Controller
             'decision' => ['required', 'in:approved,needs_correction,rejected'],
             'remarks' => ['nullable', 'string', 'max:1000'],
             'checklist' => ['nullable', 'array'],
+            'eligibility_override' => ['nullable', 'boolean'],
+            'override_reason' => ['nullable', 'string', 'max:255'],
         ]);
 
         try {
@@ -100,6 +102,8 @@ class RegistrarController extends Controller
                 decision: ReviewDecision::from($data['decision']),
                 remarks: $data['remarks'] ?? null,
                 checklist: $data['checklist'] ?? [],
+                eligibilityOverrideConfirmed: (bool) ($data['eligibility_override'] ?? false),
+                overrideReason: $data['override_reason'] ?? null,
             );
         } catch (DomainException $e) {
             return back()->withErrors(['decision' => $e->getMessage()]);
@@ -285,6 +289,8 @@ class RegistrarController extends Controller
         $data = $request->validate([
             'driver' => ['nullable', 'in:browser,agent,pdf'],
             'reprint_reason' => ['nullable', 'string', 'max:255'],
+            'eligibility_checklist_confirmed' => ['nullable', 'boolean'],
+            'override_reason' => ['nullable', 'string', 'max:255'],
         ]);
 
         try {
@@ -293,6 +299,10 @@ class RegistrarController extends Controller
                 staff: $request->user(),
                 driver: PrintJobDriver::from($data['driver'] ?? 'browser'),
                 reprintReason: $data['reprint_reason'] ?? null,
+                eligibilityChecklistConfirmed: $request->has('eligibility_checklist_confirmed')
+                    ? (bool) $data['eligibility_checklist_confirmed']
+                    : true,
+                overrideReason: $data['override_reason'] ?? null,
             );
         } catch (DomainException $e) {
             return back()->withErrors(['print' => $e->getMessage()]);

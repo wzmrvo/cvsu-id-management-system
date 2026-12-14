@@ -21,8 +21,31 @@
         </x-ui.card>
     @else
         @php
+            $eligibility = app(\App\Services\EligibilityService::class)->check($application->student_number, $application);
             $photoDoc = $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::PhotoEnhanced)
                 ?? $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::PhotoSubmitted);
+        @endphp
+
+        <x-ui.alert :variant="$eligibility['status'] === 'blocked' ? 'danger' : ($eligibility['status'] === 'warn' ? 'warning' : 'success')" class="mb-6">
+            <p class="font-semibold">
+                Eligibility: {{ strtoupper($eligibility['status']) }}
+                · Academic status: {{ $eligibility['setting']?->academic_status?->label() ?? 'Enrolled' }}
+                · Expected grad: {{ $eligibility['setting']?->expected_graduation_year ?? 'TBD' }}
+            </p>
+            <p class="mt-1 text-xs">
+                Official records as of: {{ $eligibility['freshness']['lastImportAt'] ? $eligibility['freshness']['lastImportAt']->format('M j, Y · g:i A') : 'No completed import yet' }}.
+            </p>
+            @if ($eligibility['reasons'] !== [])
+                <ul class="mt-1 list-disc pl-4 text-xs">
+                    @foreach ($eligibility['reasons'] as $r)
+                        <li>{{ $r }}</li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($eligibility['setting']?->staff_notes)
+                <p class="mt-2 rounded bg-white/70 px-2.5 py-1.5 text-xs"><strong>Staff notes:</strong> {{ $eligibility['setting']->staff_notes }}</p>
+            @endif
+        </x-ui.alert>
             $sigDoc = $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::Signature);
             $affidavitDoc = $application->documents->where('state', \App\Enums\DocumentState::Active)->firstWhere('type', \App\Enums\DocumentType::AffidavitOfLoss);
             $mi = $application->middle_name ? strtoupper(substr(trim($application->middle_name), 0, 1)) . '.' : '';

@@ -32,9 +32,23 @@ class VerificationService
         ReviewDecision $decision,
         ?string $remarks = null,
         array $checklist = [],
+        bool $eligibilityOverrideConfirmed = false,
+        ?string $overrideReason = null,
     ): Application {
         if (in_array($decision, [ReviewDecision::NeedsCorrection, ReviewDecision::Rejected], true) && trim((string) $remarks) === '') {
             throw new DomainException('Remarks are required when requesting corrections or rejecting an application.');
+        }
+
+        if ($decision === ReviewDecision::Approved) {
+            $eligibility = app(EligibilityService::class)->check($application->student_number, $application);
+            if ($eligibility['status'] === 'blocked' && (! $eligibilityOverrideConfirmed || trim((string) $overrideReason) === '')) {
+                throw new DomainException('Cannot approve an ineligible student without clearing their academic status or providing an override reason.');
+            }
+            if ($eligibility['status'] === 'blocked' && $eligibilityOverrideConfirmed) {
+                $this->activityLogger->log('verification.eligibility_override', $reviewer, $application, [
+                    'reason' => $overrideReason,
+                ]);
+            }
         }
 
         $lock = Cache::lock("review:{$application->id}", 30);

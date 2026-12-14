@@ -43,6 +43,12 @@ class ApplicationSubmissionService
             throw new DomainException(implode(' ', $photoCheck['errors']));
         }
 
+        $eligibility = app(EligibilityService::class)->check($data['student_number'] ?? $student->student_number);
+        $allowUnenrolled = (bool) (Setting::getValue('eligibility.allow_unenrolled_applications', ['enabled' => false])['enabled'] ?? false);
+        if ($eligibility['status'] === 'blocked' && ! $allowUnenrolled) {
+            throw new DomainException('Application blocked: '.implode(' ', $eligibility['reasons']).' Please contact the ID Office.');
+        }
+
         return DB::transaction(function () use ($student, $data, $files, $photoCheck): Application {
             /** @var ClaimingSlot $slot */
             $slot = ClaimingSlot::query()->whereKey((int) $data['claiming_slot_id'])->lockForUpdate()->firstOrFail();
