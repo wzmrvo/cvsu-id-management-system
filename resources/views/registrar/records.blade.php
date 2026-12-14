@@ -144,31 +144,49 @@
     @endif
 
     <x-ui.card title="Step 1 · Upload CSV file" class="mb-6">
-        <form method="POST" action="{{ route($prefix.'.records.upload') }}" enctype="multipart/form-data" class="grid gap-4 sm:grid-cols-2" x-data="{ op: '{{ old('operation', 'add_new') }}' }">
+        <form method="POST" action="{{ route($prefix.'.records.upload') }}" enctype="multipart/form-data" class="space-y-5" x-data="{ op: '{{ old('operation', 'add_new') }}' }">
             @csrf
             <div>
-                <label for="operation" class="mb-1.5 block text-sm font-medium text-gray-700">Import operation *</label>
-                <select id="operation" name="operation" x-model="op" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
-                    <option value="add_new">Add new records only</option>
-                    <option value="update">Update existing records</option>
-                    <option value="sync">Sync (add + update + flag missing)</option>
-                    <option value="remove">Remove / mark status by CSV</option>
-                </select>
+                <label class="mb-2 block text-sm font-medium text-gray-700">Choose import operation *</label>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ([
+                        ['add_new', 'Add new only', 'Creates new students; skips existing numbers.'],
+                        ['update', 'Update existing', 'Updates changed fields on existing records.'],
+                        ['sync', 'Sync full list', 'Adds + updates + flags missing students.'],
+                        ['remove', 'Mark status (CSV)', 'Marks CSV students Graduated / Withdrawn / Inactive.'],
+                    ] as [$val, $title, $desc])
+                        <label
+                            @click="op = '{{ $val }}'"
+                            :class="op === '{{ $val }}' ? 'border-cvsu-green bg-cvsu-green-50/60 ring-2 ring-cvsu-green/20' : 'border-gray-200 bg-white hover:border-gray-300'"
+                            class="flex cursor-pointer flex-col justify-between rounded-xl border p-3.5 transition"
+                        >
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-semibold text-cvsu-ink">{{ $title }}</span>
+                                <input type="radio" name="operation" value="{{ $val }}" x-model="op" class="h-4 w-4 text-cvsu-green focus:ring-cvsu-green">
+                            </div>
+                            <p class="mt-1.5 text-xs text-gray-600">{{ $desc }}</p>
+                        </label>
+                    @endforeach
+                </div>
             </div>
-            <div>
-                <label for="csv-file" class="mb-1.5 block text-sm font-medium text-gray-700">CSV file *</label>
-                <input id="csv-file" type="file" name="csv" accept=".csv,text/csv" required class="block min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="csv-file" class="mb-1.5 block text-sm font-medium text-gray-700">CSV file *</label>
+                    <input id="csv-file" type="file" name="csv" accept=".csv,text/csv" required class="block min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+                </div>
+                <div x-show="op === 'remove'" x-cloak>
+                    <label for="remove_target_status" class="mb-1.5 block text-sm font-medium text-gray-700">Target academic status *</label>
+                    <select id="remove_target_status" name="remove_target_status" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+                        <option value="graduated">Graduated</option>
+                        <option value="withdrawn">Withdrawn</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <x-ui.field label="Note / reason (optional)" name="note" placeholder="e.g. Registrar batch 1" />
             </div>
-            <div x-show="op === 'remove'" x-cloak>
-                <label for="remove_target_status" class="mb-1.5 block text-sm font-medium text-gray-700">Target academic status *</label>
-                <select id="remove_target_status" name="remove_target_status" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
-                    <option value="graduated">Graduated</option>
-                    <option value="withdrawn">Withdrawn</option>
-                    <option value="inactive">Inactive</option>
-                </select>
-            </div>
-            <x-ui.field label="Note / reason (optional)" name="note" placeholder="e.g. Registrar batch 1" />
-            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
                 <label class="inline-flex items-center gap-2 text-xs text-gray-700">
                     <input type="checkbox" name="allow_same_file" value="1" class="rounded border-gray-300 text-cvsu-green">
                     Import same file again (requires reason above)
@@ -182,17 +200,34 @@
         @if ($imports->isEmpty())
             <div class="p-6"><x-ui.empty-state icon="folder" title="No imports yet" text="Uploaded CSV batches will appear here." /></div>
         @else
-            <x-ui.table :headers="['File', 'Operation', 'Counts', 'Status', 'By / When', 'Actions']">
+            <x-ui.table :headers="['File', 'Operation', 'Summary', 'Status', 'By / When', 'Actions']">
                 @foreach ($imports as $imp)
-                    <tr>
+                    @php
+                        $statusTone = match ($imp->status) {
+                            'completed' => 'bg-emerald-100 text-emerald-800',
+                            'previewed', 'uploaded', 'staged' => 'bg-amber-100 text-amber-800',
+                            'rolled_back', 'failed' => 'bg-red-100 text-red-800',
+                            default => 'bg-gray-100 text-gray-700',
+                        };
+                    @endphp
+                    <tr class="hover:bg-gray-50/60">
                         <td class="px-4 py-2.5 text-xs font-medium text-cvsu-ink">{{ $imp->filename }}</td>
                         <td class="px-4 py-2.5 text-xs text-gray-600">{{ $imp->operation?->label() ?? 'Sync' }}</td>
-                        <td class="px-4 py-2.5 text-xs text-gray-600">+{{ $imp->counts_new }} / ~{{ $imp->counts_updated }} / !{{ $imp->counts_invalid }}</td>
-                        <td class="px-4 py-2.5 text-xs font-semibold">{{ ucfirst($imp->status) }}</td>
-                        <td class="px-4 py-2.5 text-xs text-gray-500">{{ $imp->importer?->name ?? '—' }} · {{ $imp->created_at?->format('M j, Y') }}</td>
+                        <td class="px-4 py-2.5 text-xs text-gray-600">
+                            <span class="text-emerald-700 font-medium">+{{ $imp->counts_new }}</span> ·
+                            <span>~{{ $imp->counts_updated }}</span> ·
+                            <span class="{{ $imp->counts_invalid > 0 ? 'text-red-700 font-medium' : '' }}">!{{ $imp->counts_invalid }}</span>
+                        </td>
                         <td class="px-4 py-2.5 text-xs">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <a href="{{ route($prefix.'.records.errors', $imp) }}" class="text-cvsu-green hover:underline">Errors</a>
+                            <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $statusTone }}">{{ ucfirst(str_replace('_', ' ', $imp->status)) }}</span>
+                        </td>
+                        <td class="px-4 py-2.5 text-xs text-gray-500">{{ $imp->importer?->name ?? '—' }} · {{ $imp->created_at?->format('M j, Y · g:i A') }}</td>
+                        <td class="px-4 py-2.5 text-xs">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                @if (in_array($imp->status, ['uploaded', 'previewed'], true))
+                                    <a href="{{ route($prefix.'.records', ['import' => $imp->id]) }}" class="font-semibold text-cvsu-green hover:underline">Open</a>
+                                @endif
+                                <a href="{{ route($prefix.'.records.errors', $imp) }}" class="text-gray-600 hover:underline">Errors</a>
                                 @if ($imp->status === 'completed' && $loop->first)
                                     <form method="POST" action="{{ route($prefix.'.records.rollback', $imp) }}">
                                         @csrf
@@ -224,23 +259,38 @@
         @endif
     </x-ui.card>
 
-    <x-ui.card title="Records import history log" flush>
-        @if (($importHistoryLogs ?? collect())->isEmpty())
-            <div class="p-6"><x-ui.empty-state icon="clock" title="No import audit events yet" text="Uploads, confirmations, rollbacks, and deletions are recorded here." /></div>
-        @else
-            <x-ui.table :headers="['Action', 'Actor', 'Details', 'Timestamp']">
-                @foreach ($importHistoryLogs as $log)
-                    <tr>
-                        <td class="px-4 py-2.5 font-mono text-xs font-semibold text-cvsu-ink">{{ $log->action }}</td>
-                        <td class="px-4 py-2.5 text-xs text-gray-600">{{ $log->actor?->name ?? 'System' }}</td>
-                        <td class="px-4 py-2.5 text-xs text-gray-600">
-                            @if (!empty($log->metadata['filename'])) {{ $log->metadata['filename'] }} · @endif
-                            {{ $log->metadata['operation'] ?? '' }}
-                        </td>
-                        <td class="px-4 py-2.5 text-xs text-gray-500">{{ $log->created_at?->format('M j, Y · g:i A') }}</td>
-                    </tr>
-                @endforeach
-            </x-ui.table>
-        @endif
-    </x-ui.card>
+    <details class="rounded-xl border border-gray-200 bg-white shadow-xs">
+        <summary class="cursor-pointer list-none px-5 py-3.5 text-sm font-semibold text-cvsu-ink hover:bg-gray-50">
+            Audit history log ({{ ($importHistoryLogs ?? collect())->count() }} recent events)
+        </summary>
+        <div class="border-t border-gray-100">
+            @if (($importHistoryLogs ?? collect())->isEmpty())
+                <div class="p-6"><x-ui.empty-state icon="clock" title="No import audit events yet" text="Uploads, confirmations, rollbacks, and deletions are recorded here." /></div>
+            @else
+                <x-ui.table :headers="['Event', 'Actor', 'Details', 'Timestamp']">
+                    @foreach ($importHistoryLogs as $log)
+                        @php
+                            $eventLabel = match ($log->action) {
+                                'records.import_uploaded' => 'Uploaded CSV',
+                                'records.import_confirmed' => 'Confirmed & applied',
+                                'records.import_rolled_back' => 'Rolled back import',
+                                'records.import_deleted' => 'Deleted import',
+                                'records.manual_edit' => 'Manual record edit',
+                                default => $log->action,
+                            };
+                        @endphp
+                        <tr>
+                            <td class="px-4 py-2.5 text-xs font-semibold text-cvsu-ink">{{ $eventLabel }}</td>
+                            <td class="px-4 py-2.5 text-xs text-gray-600">{{ $log->actor?->name ?? 'System' }}</td>
+                            <td class="px-4 py-2.5 text-xs text-gray-600">
+                                @if (!empty($log->metadata['filename'])) <span class="font-medium">{{ $log->metadata['filename'] }}</span> · @endif
+                                {{ $log->metadata['operation'] ?? '' }}
+                            </td>
+                            <td class="px-4 py-2.5 text-xs text-gray-500">{{ $log->occurred_at?->format('M j, Y · g:i A') ?? '—' }}</td>
+                        </tr>
+                    @endforeach
+                </x-ui.table>
+            @endif
+        </div>
+    </details>
 </x-layouts.portal>

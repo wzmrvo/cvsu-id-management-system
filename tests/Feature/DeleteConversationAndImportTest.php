@@ -67,7 +67,7 @@ class DeleteConversationAndImportTest extends TestCase
 
         $this->actingAs($registrar)->get('/registrar/records')
             ->assertOk()
-            ->assertSee('records.import_deleted')
+            ->assertSee('Deleted import')
             ->assertSee('old_batch_2025.csv');
     }
 }
