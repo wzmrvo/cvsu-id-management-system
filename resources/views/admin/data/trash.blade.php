@@ -53,23 +53,23 @@
                                         <input type="hidden" name="batch_id" value="{{ $batch->trash_batch_id }}">
                                         <x-ui.button type="submit" size="sm">Restore</x-ui.button>
                                     </form>
-                                    <x-ui.button
+                                    <button
                                         type="button"
-                                        size="sm"
-                                        variant="danger-outline"
-                                        :disabled="! $allowHardDelete"
+                                        @disabled(! $allowHardDelete)
+                                        data-items="{{ json_encode($batch->items ?? []) }}"
                                         @click="$dispatch('open-confirm-delete', {
                                             title: 'Delete permanently from Trash',
-                                            message: 'Permanently delete {{ $batch->total }} item(s) in {{ $group['category']->label() }}?',
-                                            items: @js($batch->items ?? []),
+                                            message: 'Permanently delete {{ $batch->total }} item(s) in {{ addslashes($group['category']->label()) }}?',
+                                            items: JSON.parse($el.dataset.items || '[]'),
                                             totalCount: {{ (int) $batch->total }},
                                             actionUrl: '{{ route('admin.data.trash.purge', ['category' => $key, 'batch_id' => $batch->trash_batch_id]) }}',
                                             method: 'DELETE',
                                             permanent: true
                                         })"
+                                        class="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
-                                        Delete permanently
-                                    </x-ui.button>
+                                        {{ $allowHardDelete ? 'Delete permanently' : 'Delete permanently (Locked)' }}
+                                    </button>
                                 </div>
                             </div>
                         @endforeach
