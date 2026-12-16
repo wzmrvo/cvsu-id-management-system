@@ -258,8 +258,9 @@
             this.submitError = '';
             const form = this.$refs.applicationForm;
             if (!form) return;
+            const findConsent = (name) => Array.from(form.querySelectorAll('input[type=checkbox]')).find(el => el.name === name);
 
-            const step4Consent = form.querySelector('input[name="consents[photo_and_signature_processing]"]');
+            const step4Consent = findConsent('consents[photo_and_signature_processing]');
             if (step4Consent && !step4Consent.checked) {
                 this.step = 4;
                 this.submitError = 'Please tick the photo and e-signature processing consent checkbox in Step 4 before submitting.';
@@ -267,7 +268,7 @@
                 return;
             }
 
-            const step5Consent = form.querySelector('input[name="consents[claiming_and_printing]"]');
+            const step5Consent = findConsent('consents[claiming_and_printing]');
             if (step5Consent && !step5Consent.checked) {
                 this.step = 5;
                 this.submitError = 'Please tick the claiming and printing consent checkbox in Step 5 before submitting.';
@@ -275,7 +276,7 @@
                 return;
             }
 
-            const step6Consent = form.querySelector('input[name="consents[id_application_processing]"]');
+            const step6Consent = findConsent('consents[id_application_processing]');
             if (step6Consent && !step6Consent.checked) {
                 this.submitError = 'Please tick the ID application processing consent checkbox above before submitting.';
                 return;
