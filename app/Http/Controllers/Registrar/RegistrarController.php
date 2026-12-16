@@ -30,7 +30,9 @@ use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -316,6 +318,15 @@ class RegistrarController extends Controller
             );
         } catch (DomainException $e) {
             return back()->withErrors(['print' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            $errorId = (string) Str::uuid();
+            Log::error('Print job creation failed', [
+                'error_id' => $errorId,
+                'application_id' => $application->id,
+                'exception' => $e->getMessage(),
+            ]);
+
+            return back()->withErrors(['print' => "Could not create print job (ref: {$errorId})."]);
         }
 
         return back()->with('status', 'Print job created.');
@@ -327,6 +338,15 @@ class RegistrarController extends Controller
             $printJobService->markPrinted($job, $request->user());
         } catch (DomainException $e) {
             return back()->withErrors(['print' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            $errorId = (string) Str::uuid();
+            Log::error('Print job creation failed', [
+                'error_id' => $errorId,
+                'application_id' => $application->id,
+                'exception' => $e->getMessage(),
+            ]);
+
+            return back()->withErrors(['print' => "Could not create print job (ref: {$errorId})."]);
         }
 
         return back()->with('status', 'Print job marked as printed.');

@@ -102,10 +102,13 @@
                             <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">3. Print CR80 ID Card</p>
                             @if ($claim && $claim->signature_document_id)
                                 <div class="mt-3 flex flex-wrap gap-2">
-                                    <form method="POST" action="{{ route('registrar.printing.create', $app) }}">
+                                    <form method="POST" action="{{ route('registrar.printing.create', $app) }}" class="flex flex-wrap items-center gap-2">
                                         @csrf
                                         <input type="hidden" name="driver" value="browser">
-                                        <x-ui.button type="submit" size="sm" variant="outline">Generate CR80 Print PDF</x-ui.button>
+                                        @if ($latestJob)
+                                            <input type="text" name="reprint_reason" required placeholder="Reprint reason" class="min-h-[34px] rounded-lg border border-gray-300 px-2.5 py-1 text-xs">
+                                        @endif
+                                        <x-ui.button type="submit" size="sm" variant="outline">{{ $latestJob ? 'Reprint CR80 PDF' : 'Generate CR80 Print PDF' }}</x-ui.button>
                                     </form>
                                     @if ($latestJob)
                                         <x-ui.button size="sm" href="{{ route('registrar.printing.pdf', $latestJob) }}" target="_blank">Open Print PDF</x-ui.button>
