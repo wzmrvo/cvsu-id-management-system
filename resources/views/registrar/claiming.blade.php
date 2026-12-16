@@ -1,5 +1,5 @@
 <x-layouts.portal role="registrar" active="claiming" title="Claiming day">
-    <x-ui.page-header title="Claiming day" subtitle="Look up a student by claiming reference number (read-only lookup)." :crumbs="[['Registrar workspace', route('registrar.overview')], ['Claiming day', null]]">
+    <x-ui.page-header title="Claiming day" subtitle="Look up a student by claiming reference number, verify their photo, and print their ID." :crumbs="[['Registrar workspace', route('registrar.overview')], ['Claiming day', null]]">
         <x-slot:actions>
             <x-ui.button variant="outline" size="sm" href="{{ route('registrar.claiming-calendar') }}">
                 <x-ui.icon name="calendar" class="h-4 w-4" /> Manage claiming calendar
@@ -32,6 +32,13 @@
                     $app = $sched->application;
                     $claim = $app->claim;
                     $latestJob = $app->printJobs()->latest('id')->first();
+                    $activeDocs = $app->documents->where('state', \App\Enums\DocumentState::Active);
+                    $appPhotoDoc = $claim?->faceDocument
+                        ?? $activeDocs->firstWhere('type', \App\Enums\DocumentType::PhotoEnhanced)
+                        ?? $activeDocs->firstWhere('type', \App\Enums\DocumentType::PhotoSubmitted);
+                    $appSigDoc = $claim?->signatureDocument
+                        ?? $activeDocs->firstWhere('type', \App\Enums\DocumentType::Signature);
+                    $readyToPrint = $claim && $claim->info_check_passed && ($claim->signature_document_id || $appSigDoc);
                 @endphp
                 <dl class="grid gap-3 text-sm sm:grid-cols-3">
                     <div><dt class="text-xs text-gray-500">Student</dt><dd class="font-semibold">{{ $app->first_name }} {{ $app->last_name }}</dd></div>
@@ -42,113 +49,148 @@
                 </dl>
 
                 @if ($lookup['valid'])
-                    <div class="mt-6 grid gap-4 border-t border-gray-100 pt-6 lg:grid-cols-2">
-                        {{-- Step 1: Second Verification --}}
-                        <div class="rounded-xl border border-gray-200 p-4">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">1. Second Verification</p>
-                            @if ($claim && $claim->info_check_passed)
-                                <p class="mt-2 text-sm font-medium text-cvsu-green">Completed ({{ $claim->second_verification->value }})</p>
-                            @else
-                                <form method="POST" action="{{ route('registrar.claiming.verify', $sched) }}" enctype="multipart/form-data" class="mt-3 space-y-3">
-                                    @csrf
-                                    <input type="hidden" name="info_check_passed" value="1">
-                                    <select name="photo_status" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
-                                        <option value="photo_valid">Submitted Photo Valid</option>
-                                        <option value="photo_invalid">Photo Invalid (Upload Face-to-Face)</option>
-                                    </select>
-                                    <input type="file" name="face_photo" accept="image/jpeg,image/png" class="block w-full text-xs text-gray-600">
-                                    <div class="rounded-lg border border-cvsu-green/20 bg-cvsu-green-50/70 p-2.5 text-xs text-gray-700">
-                                        <p class="font-semibold text-cvsu-green-dark">On-screen student notice:</p>
-                                        <p class="mt-0.5">Face-to-face photo (if needed) and e-signature are captured only with you present to verify identity and issue your ID.</p>
-                                        <label class="mt-2 flex items-start gap-2 font-medium text-gray-800">
-                                            <input type="checkbox" name="claiming_notice_shown" value="1" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-cvsu-green">
-                                            Notice shown to student &amp; student agrees to desk verification
-                                        </label>
-                                        <label class="mt-1.5 flex items-start gap-2 text-[11px] text-amber-800">
-                                            <input type="checkbox" name="student_refused" value="1" class="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600">
-                                            Student refused face-to-face photo/signature (escalate to Registrar)
-                                        </label>
-                                    </div>
-                                    <x-ui.button type="submit" size="sm">Confirm 2nd verification</x-ui.button>
-                                </form>
-                            @endif
-                        </div>
+                    <div class="mt-6 space-y-5 border-t border-gray-100 pt-6">
+                        {{-- Step 1: Simple Identity & Photo Check (retrieves application photo & signature automatically) --}}
+                        <div class="rounded-xl border border-gray-200 p-4" x-data="{ mode: '{{ $claim && $claim->info_check_passed ? 'done' : 'photo_valid' }}', replaceOpen: false, photoOk: false }">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">1. Identity &amp; Photo Check</p>
+                                @if ($claim && $claim->info_check_passed)
+                                    <span class="inline-flex items-center rounded-full bg-cvsu-green-50 px-2.5 py-0.5 text-xs font-semibold text-cvsu-green-dark">
+                                        Verified ({{ $claim->second_verification === \App\Enums\SecondVerificationStatus::PhotoInvalid ? 'Photo replaced' : 'Matches application' }})
+                                    </span>
+                                @endif
+                            </div>
 
-                        {{-- Step 2: Desk Photo & Signature --}}
-                        <div class="rounded-xl border border-gray-200 p-4" x-data="{ sigData: '', sigOk: false, confirmDesk: false }">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">2. Desk Photo &amp; Signature</p>
-                            @if ($claim && $claim->signature_document_id)
-                                <p class="mt-2 text-sm font-medium text-cvsu-green">Signature captured ({{ $claim->signature_attempts }} attempt(s))</p>
-                            @elseif ($claim)
-                                <form x-ref="deskForm" method="POST" action="{{ route('registrar.claiming.signature', $sched) }}" enctype="multipart/form-data" class="mt-3 space-y-4"
-                                      x-on:signature-change="sigOk = Boolean($event.detail && $event.detail.ok); sigData = ($event.detail && $event.detail.src && $event.detail.src.startsWith('data:')) ? $event.detail.src : ''">
-                                    @csrf
-                                    <x-ui.file-upload
-                                        name="photo"
-                                        label="Desk Photo (optional if submitted photo is valid)"
-                                        hint="JPG or PNG · Max 5 MB"
-                                        accept="image/jpeg,image/png"
-                                    />
-                                    <input type="hidden" name="signature_data" x-bind:value="sigData">
-                                    <x-ui.signature-upload name="signature_file" :compact="true" />
-                                    <x-ui.button type="button" size="sm" @click="confirmDesk = true">Save photo &amp; signature</x-ui.button>
-                                </form>
-                                <div x-show="confirmDesk" x-cloak @keydown.escape.window="confirmDesk = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4" role="dialog" aria-modal="true">
-                                    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl ring-1 ring-gray-200" @click.stop>
-                                        <h3 class="text-sm font-bold text-gray-900">Confirm desk photo &amp; signature</h3>
-                                        <p class="mt-1.5 text-xs text-gray-600">Save the desk photo/signature for {{ $app->student_number }} and proceed to ID printing?</p>
-                                        <div class="mt-4 flex justify-end gap-2">
-                                            <x-ui.button type="button" size="sm" variant="outline" @click="confirmDesk = false">Cancel</x-ui.button>
-                                            <x-ui.button type="button" size="sm" @click="$refs.deskForm.submit()">Confirm &amp; Save</x-ui.button>
+                            {{-- Retrieved Photo & Signature from Application --}}
+                            <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                                <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                    <p class="mb-2 text-xs font-semibold text-gray-700">
+                                        {{ $claim?->faceDocument ? 'Face-to-Face Replacement Photo' : 'Submitted 1×1 Photo' }}
+                                    </p>
+                                    @if ($appPhotoDoc)
+                                        <div class="mx-auto aspect-square w-36 overflow-hidden rounded-lg border border-gray-200 bg-white">
+                                            <img src="{{ route('registrar.documents.show', $appPhotoDoc) }}" alt="Student ID photo" class="h-full w-full object-cover">
                                         </div>
-                                    </div>
-                                </div>
-                            @else
-                                <p class="mt-2 text-xs text-gray-500">Complete step 1 first.</p>
-                            @endif
-                        </div>
-
-                        {{-- Step 3: Print Card (CR80 PDF / HID FARGO HDP6600) --}}
-                        <div class="rounded-xl border border-gray-200 p-4">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">3. Print CR80 ID Card</p>
-                            @if ($claim && $claim->signature_document_id)
-                                <div class="mt-3 flex flex-wrap gap-2">
-                                    <form method="POST" action="{{ route('registrar.printing.create', $app) }}" class="flex flex-wrap items-center gap-2">
-                                        @csrf
-                                        <input type="hidden" name="driver" value="browser">
-                                        @if ($latestJob)
-                                            <input type="text" name="reprint_reason" required placeholder="Reprint reason" class="min-h-[34px] rounded-lg border border-gray-300 px-2.5 py-1 text-xs">
-                                        @endif
-                                        <x-ui.button type="submit" size="sm" variant="outline">{{ $latestJob ? 'Reprint CR80 PDF' : 'Generate CR80 Print PDF' }}</x-ui.button>
-                                    </form>
-                                    @if ($latestJob)
-                                        <x-ui.button size="sm" href="{{ route('registrar.printing.pdf', $latestJob) }}" target="_blank">Open Print PDF</x-ui.button>
-                                        @if ($latestJob->status->value !== 'printed')
-                                            <form method="POST" action="{{ route('registrar.printing.printed', $latestJob) }}">
-                                                @csrf
-                                                <x-ui.button type="submit" size="sm" variant="gold">Mark Printed OK</x-ui.button>
-                                            </form>
-                                        @else
-                                            <span class="inline-flex items-center rounded-full bg-cvsu-green-50 px-2.5 py-1 text-xs font-semibold text-cvsu-green">Printed</span>
-                                        @endif
+                                    @else
+                                        <p class="text-xs text-red-600">No photo on file.</p>
                                     @endif
                                 </div>
+                                <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                    <p class="mb-2 text-xs font-semibold text-gray-700">Retrieved Application E-Signature</p>
+                                    @if ($appSigDoc)
+                                        <div class="mx-auto flex h-36 w-full max-w-xs items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white p-2">
+                                            <img src="{{ route('registrar.documents.show', $appSigDoc) }}" alt="Student signature" class="max-h-full max-w-full object-contain">
+                                        </div>
+                                    @else
+                                        <p class="text-xs text-red-600">No signature on file.</p>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if ($claim && $claim->info_check_passed)
+                                <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                    <p class="text-xs text-gray-600">Application photo and signature are ready for ID printing.</p>
+                                    <button type="button" @click="replaceOpen = !replaceOpen" class="text-xs font-semibold text-cvsu-green hover:underline">
+                                        <span x-text="replaceOpen ? 'Cancel photo replacement' : 'Face does not match? Replace photo'"></span>
+                                    </button>
+                                </div>
+
+                                <div x-show="replaceOpen" x-cloak class="mt-4 border-t border-gray-100 pt-4">
+                                    <form method="POST" action="{{ route('registrar.claiming.verify', $sched) }}" enctype="multipart/form-data" class="space-y-4" x-on:photo-change="photoOk = Boolean($event.detail && $event.detail.ok)">
+                                        @csrf
+                                        <input type="hidden" name="photo_status" value="photo_invalid">
+                                        <input type="hidden" name="info_check_passed" value="1">
+                                        <x-ui.photo-upload name="face_photo" />
+                                        <div class="flex justify-end">
+                                            <x-ui.button type="submit" size="sm" busy>Save replacement photo</x-ui.button>
+                                        </div>
+                                    </form>
+                                </div>
                             @else
-                                <p class="mt-2 text-xs text-gray-500">Complete step 2 first.</p>
+                                <form method="POST" action="{{ route('registrar.claiming.verify', $sched) }}" enctype="multipart/form-data" class="mt-4 space-y-4" x-on:photo-change="photoOk = Boolean($event.detail && $event.detail.ok)">
+                                    @csrf
+                                    <input type="hidden" name="info_check_passed" value="1">
+                                    <input type="hidden" name="photo_status" x-bind:value="mode">
+
+                                    <div class="grid gap-2 sm:grid-cols-2">
+                                        <button type="button" @click="mode = 'photo_valid'"
+                                            :class="mode === 'photo_valid' ? 'border-2 border-cvsu-green bg-cvsu-green-50 text-cvsu-green-dark' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'"
+                                            class="rounded-xl p-3 text-left text-xs font-semibold transition">
+                                            ✓ Photo matches student (use submitted photo &amp; signature)
+                                        </button>
+                                        <button type="button" @click="mode = 'photo_invalid'"
+                                            :class="mode === 'photo_invalid' ? 'border-2 border-amber-600 bg-amber-50 text-amber-900' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'"
+                                            class="rounded-xl p-3 text-left text-xs font-semibold transition">
+                                            ↺ Face does not match — replace photo (1×1 + enhancer)
+                                        </button>
+                                    </div>
+
+                                    <div x-show="mode === 'photo_invalid'" x-cloak class="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+                                        <x-ui.photo-upload name="face_photo" />
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-between gap-3">
+                                        <x-ui.button type="submit" size="sm" busy>
+                                            <span x-text="mode === 'photo_invalid' ? 'Replace photo &amp; proceed to print' : 'Confirm &amp; proceed to print'"></span>
+                                        </x-ui.button>
+                                    </div>
+                                </form>
                             @endif
                         </div>
 
-                        {{-- Step 4: Mark as Claimed --}}
-                        <div class="rounded-xl border border-gray-200 p-4">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">4. Release &amp; Mark Claimed</p>
-                            @if ($latestJob && $latestJob->status->value === 'printed')
-                                <form method="POST" action="{{ route('registrar.claiming.mark-claimed', $app) }}" class="mt-3">
-                                    @csrf
-                                    <x-ui.button type="submit" size="sm">Mark as Claimed</x-ui.button>
-                                </form>
-                            @else
-                                <p class="mt-2 text-xs text-gray-500">Available after print job reaches Printed status.</p>
-                            @endif
+                        <div class="grid gap-4 lg:grid-cols-2">
+                            {{-- Step 2: Print CR80 ID Card --}}
+                            <div class="rounded-xl border border-gray-200 p-4">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">2. Print CR80 ID Card</p>
+                                @if ($readyToPrint)
+                                    <div class="mt-3 flex flex-wrap gap-2">
+                                        <form method="POST" action="{{ route('registrar.printing.create', $app) }}" class="flex flex-wrap items-center gap-2">
+                                            @csrf
+                                            <input type="hidden" name="driver" value="browser">
+                                            @if ($latestJob)
+                                                <input type="text" name="reprint_reason" required placeholder="Reprint reason" class="min-h-[34px] rounded-lg border border-gray-300 px-2.5 py-1 text-xs">
+                                            @endif
+                                            <x-ui.button type="submit" size="sm" variant="outline" busy>{{ $latestJob ? 'Reprint CR80 PDF' : 'Generate CR80 Print PDF' }}</x-ui.button>
+                                        </form>
+                                        @if ($latestJob)
+                                            <x-ui.button size="sm" href="{{ route('registrar.printing.pdf', $latestJob) }}" target="_blank">Open Print PDF</x-ui.button>
+                                            @if ($latestJob->status->value !== 'printed')
+                                                <form method="POST" action="{{ route('registrar.printing.printed', $latestJob) }}">
+                                                    @csrf
+                                                    <x-ui.button type="submit" size="sm" variant="gold" busy>Mark Printed OK</x-ui.button>
+                                                </form>
+                                            @else
+                                                <span class="inline-flex items-center rounded-full bg-cvsu-green-50 px-2.5 py-1 text-xs font-semibold text-cvsu-green">Printed</span>
+                                            @endif
+                                        @endif
+                                    </div>
+                                @else
+                                    <p class="mt-2 text-xs text-gray-500">Complete step 1 first.</p>
+                                @endif
+                            </div>
+
+                            {{-- Step 3: Release & Mark Claimed --}}
+                            <div class="rounded-xl border border-gray-200 p-4" x-data="{ confirmClaim: false }">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">3. Release &amp; Mark Claimed</p>
+                                @if ($latestJob && $latestJob->status->value === 'printed')
+                                    <div class="mt-3">
+                                        <x-ui.button type="button" size="sm" @click="confirmClaim = true">Mark as Claimed</x-ui.button>
+                                    </div>
+                                    <div x-show="confirmClaim" x-cloak @keydown.escape.window="confirmClaim = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4" role="dialog" aria-modal="true">
+                                        <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl ring-1 ring-gray-200" @click.stop>
+                                            <h3 class="text-sm font-bold text-gray-900">Confirm ID Release</h3>
+                                            <p class="mt-1.5 text-xs text-gray-600">Mark {{ $app->first_name }} {{ $app->last_name }} ({{ $app->student_number }}) as Claimed? This completes the ID issuance.</p>
+                                            <form method="POST" action="{{ route('registrar.claiming.mark-claimed', $app) }}" class="mt-4 flex justify-end gap-2">
+                                                @csrf
+                                                <x-ui.button type="button" size="sm" variant="outline" @click="confirmClaim = false">Cancel</x-ui.button>
+                                                <x-ui.button type="submit" size="sm" busy>Confirm &amp; Mark Claimed</x-ui.button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                @else
+                                    <p class="mt-2 text-xs text-gray-500">Available after print job reaches Printed status.</p>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 @endif

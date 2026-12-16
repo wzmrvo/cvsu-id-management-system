@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\ClaimScheduleStatus;
+use App\Enums\DocumentState;
 use App\Enums\DocumentType;
 use App\Enums\PrintJobStatus;
 use App\Enums\SecondVerificationStatus;
@@ -71,26 +72,46 @@ class ClaimingService
         SecondVerificationStatus $photoStatus,
         bool $infoCheckPassed,
         ?UploadedFile $facePhoto = null,
+        ?string $enhancedPhotoData = null,
     ): Claim {
         if ($schedule->status !== ClaimScheduleStatus::Scheduled || $schedule->active_key === null) {
             throw new DomainException('Claiming schedule is not active.');
         }
 
-        if ($photoStatus === SecondVerificationStatus::PhotoInvalid && $facePhoto === null) {
-            throw new DomainException('A face-to-face photo must be captured when the submitted photo is invalid.');
+        if ($photoStatus === SecondVerificationStatus::PhotoInvalid && $facePhoto === null && empty($enhancedPhotoData)) {
+            throw new DomainException('A face-to-face photo must be uploaded when replacing the submitted photo.');
         }
 
-        return DB::transaction(function () use ($schedule, $staff, $photoStatus, $infoCheckPassed, $facePhoto): Claim {
+        return DB::transaction(function () use ($schedule, $staff, $photoStatus, $infoCheckPassed, $facePhoto, $enhancedPhotoData): Claim {
             $faceDocId = null;
-            if ($facePhoto !== null) {
-                $faceDoc = $this->documentStore->storeUpload(
-                    $schedule->application,
-                    DocumentType::PhotoFaceToFace,
-                    $facePhoto,
-                    $staff,
-                );
-                $faceDocId = $faceDoc->id;
+            if ($photoStatus === SecondVerificationStatus::PhotoInvalid) {
+                if (! empty($enhancedPhotoData)) {
+                    $faceDoc = $this->documentStore->storeDataUrl(
+                        $schedule->application,
+                        DocumentType::PhotoFaceToFace,
+                        $enhancedPhotoData,
+                        'face-to-face-photo.png',
+                        $staff,
+                    );
+                    $faceDocId = $faceDoc->id;
+                } elseif ($facePhoto !== null) {
+                    $faceDoc = $this->documentStore->storeUpload(
+                        $schedule->application,
+                        DocumentType::PhotoFaceToFace,
+                        $facePhoto,
+                        $staff,
+                    );
+                    $faceDocId = $faceDoc->id;
+                }
             }
+
+            $existingClaim = Claim::query()->where('application_id', $schedule->application_id)->first();
+            $applicationSignatureId = $schedule->application
+                ->documents()
+                ->where('state', DocumentState::Active)
+                ->where('type', DocumentType::Signature)
+                ->latest('id')
+                ->value('id');
 
             $claim = Claim::query()->updateOrCreate(
                 ['application_id' => $schedule->application_id],
@@ -100,7 +121,8 @@ class ClaimingService
                     'info_check_passed' => $infoCheckPassed,
                     'verified_by' => $staff->id,
                     'verified_at' => now(),
-                    'face_document_id' => $faceDocId,
+                    'face_document_id' => $faceDocId ?? $existingClaim?->face_document_id,
+                    'signature_document_id' => $existingClaim?->signature_document_id ?? $applicationSignatureId,
                 ],
             );
 

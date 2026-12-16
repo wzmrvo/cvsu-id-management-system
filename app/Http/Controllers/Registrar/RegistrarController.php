@@ -232,36 +232,35 @@ class RegistrarController extends Controller
 
     public function verifySecond(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService, ConsentService $consentService): RedirectResponse
     {
-        if ($request->boolean('student_refused') && $request->boolean('claiming_notice_shown')) {
-            return back()->withErrors([
-                'second_verification' => 'Choose either student agreement or student refusal — both cannot be checked at the same time.',
-            ]);
-        }
-
         if ($request->boolean('student_refused')) {
             app(ActivityLogger::class)->log('claim.refusal_escalated', $request->user(), $schedule->application, [
                 'schedule_id' => $schedule->id,
             ], $request->ip(), $request->userAgent());
 
-            return back()->with('status', 'Student refusal of face-to-face photo/signature recorded and escalated to the University Registrar.');
+            return back()->with('status', 'Student refusal recorded and escalated to the University Registrar.');
         }
 
         $data = $request->validate([
             'photo_status' => ['required', 'in:photo_valid,photo_invalid'],
-            'info_check_passed' => ['required', 'boolean'],
-            'claiming_notice_shown' => ['required', 'accepted'],
-            'face_photo' => ['nullable', 'required_if:photo_status,photo_invalid', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ], [
-            'claiming_notice_shown.accepted' => 'Confirm that the on-screen desk capture notice was shown to the student.',
+            'info_check_passed' => ['nullable', 'boolean'],
+            'face_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'enhanced_photo_data' => ['nullable', 'string'],
         ]);
+
+        if ($data['photo_status'] === 'photo_invalid' && ! $request->hasFile('face_photo') && empty($data['enhanced_photo_data'])) {
+            return back()->withErrors([
+                'second_verification' => 'Please upload a replacement 1×1 photo when the submitted photo does not match.',
+            ]);
+        }
 
         try {
             $claimingService->recordSecondVerification(
                 schedule: $schedule,
                 staff: $request->user(),
                 photoStatus: SecondVerificationStatus::from($data['photo_status']),
-                infoCheckPassed: (bool) $data['info_check_passed'],
+                infoCheckPassed: (bool) ($data['info_check_passed'] ?? true),
                 facePhoto: $request->file('face_photo'),
+                enhancedPhotoData: $data['enhanced_photo_data'] ?? null,
             );
 
             $schedule->loadMissing('application.user');
@@ -279,7 +278,9 @@ class RegistrarController extends Controller
             return back()->withErrors(['second_verification' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Second verification recorded.');
+        return back()->with('status', $data['photo_status'] === 'photo_invalid'
+            ? 'Replacement photo saved and ready for ID printing.'
+            : 'Identity verified using submitted photo and signature. Ready to print.');
     }
 
     public function captureDeskSignature(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService, DocumentStore $documents): RedirectResponse
