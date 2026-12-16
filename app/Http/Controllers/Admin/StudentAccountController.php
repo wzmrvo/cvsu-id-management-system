@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Application;
+use App\Models\DataManagementRun;
 use App\Models\DataSubjectRequest;
 use App\Models\EnrollmentRecord;
 use App\Models\StudentAccountChange;
@@ -18,6 +19,8 @@ use App\Services\Records\RecordsImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class StudentAccountController extends Controller
@@ -216,18 +219,56 @@ class StudentAccountController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($student, $user, $request, $data): void {
-            $student->delete();
+        $batchId = (string) Str::uuid();
+        $now = now();
+
+        DB::transaction(function () use ($student, $user, $request, $data, $batchId, $now): void {
+            DB::table('student_account_settings')->where('id', $student->id)->update([
+                'deleted_at' => $now,
+                'deleted_by' => $request->user()->id,
+                'deleted_reason' => $data['reason'],
+                'trash_batch_id' => $batchId,
+            ]);
+
             if ($user !== null) {
-                $user->delete();
+                DB::table('users')->where('id', $user->id)->update([
+                    'deleted_at' => $now,
+                    'deleted_by' => $request->user()->id,
+                    'deleted_reason' => $data['reason'],
+                    'trash_batch_id' => $batchId,
+                    'is_active' => false,
+                ]);
+
+                if (Schema::hasTable('sessions')) {
+                    DB::table('sessions')->where('user_id', $user->id)->delete();
+                }
             }
+
+            DataManagementRun::query()->create([
+                'batch_id' => $batchId,
+                'actor_id' => $request->user()->id,
+                'actor_role' => $request->user()->role?->value ?? 'admin',
+                'action' => 'trash',
+                'category' => 'accounts',
+                'filters_json' => ['student_number' => $student->student_number],
+                'impact_counts_json' => [
+                    'student_account_settings' => 1,
+                    'users' => $user !== null ? 1 : 0,
+                ],
+                'status' => 'completed',
+                'reason' => $data['reason'],
+                'started_at' => $now,
+                'finished_at' => $now,
+                'created_at' => $now,
+            ]);
 
             $this->activityLogger->log('student_account.deleted', $request->user(), null, [
                 'student_number' => $student->student_number,
+                'batch_id' => $batchId,
                 'reason' => $data['reason'],
             ]);
         });
 
-        return back()->with('status', "Account {$student->student_number} was deleted.");
+        return back()->with('status', "Account {$student->student_number} was moved to Trash.");
     }
 }

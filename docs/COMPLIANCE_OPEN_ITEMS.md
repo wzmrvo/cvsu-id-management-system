@@ -25,3 +25,7 @@ Items below are currently using `[TO BE CONFIRMED BY THE UNIVERSITY]` placeholde
 21. **Sign-Up Identity Declaration Wording (`legal.declaration_text`):** Confirm exact wording and disciplinary/administrative consequences of false declarations with DPO and counsel.
 22. **Retention for Graduates & Stopped Students (`records.import_file_retention_days`, `students:minimize`):** Confirm retention schedules before enabling automated minimization or import file purging.
 23. **Registrar Approval of Every New Student Account:** Confirm whether automatic record-matched registration should remain active or require manual Registrar approval.
+
+## Data Retention & Disposal (Prompt 3)
+- DPO sign-off required on category retention floors (`retention_floor_days`) and whether `trash.auto_purge_enabled` should be enabled in production.
+- DPO sign-off on archive retention period for `.ndjson.gz` activity log and data archives stored on private disk.

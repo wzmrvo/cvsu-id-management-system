@@ -23,3 +23,8 @@ These items are intentionally implemented as configurable settings, interfaces, 
 7. **Reprint Limit & Override Authority:** Confirm `printing.max_reprints_per_student` (currently `1` placeholder), who may override a blocked print, and card cost per unit for waste reporting.
 8. **Stopped / Withdrawn Replacement IDs:** Confirm whether stopped students may apply for replacement IDs or remain blocked.
 9. **Freshness & Retention Thresholds:** Confirm `records.stale_after_days` (default 30), `records.sync_missing_block_percent` (default 30%), `records.import_file_retention_days`, and `academic.undo_window_hours` (default 24h).
+
+## Data Management & Retention (Prompt 3)
+- Confirm official CvSU retention periods for `retention_floor_days` (currently placeholder defaults: 90d accounts/applications/records, 365d data subject requests, 30d messages/notifications/photos/activity_log).
+- Confirm `trash.hold_days` (default 30d) and `trash.hold_days_activity_log` (default 7d).
+- Decide whether `data.db_limit_mb` (512 MB) should trigger automated email alerts at 70%/90% thresholds.

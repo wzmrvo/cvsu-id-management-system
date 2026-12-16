@@ -66,7 +66,7 @@ class StudentAccountsAndTermTest extends TestCase
             'reason' => 'Mistaken sign-up',
             'typed_confirm' => 'DELETE',
         ])->assertRedirect();
-        $this->assertDatabaseMissing('users', ['id' => $cleanUser->id]);
+        $this->assertSoftDeleted('users', ['id' => $cleanUser->id]);
 
         // Pre-existing registered student without a student_account_settings row is auto-backfilled and visible
         $legacyStudent = User::factory()->create([

@@ -6,6 +6,7 @@ use App\Enums\ImportOperation;
 use App\Jobs\ApplyEnrollmentImportJob;
 use App\Jobs\StageEnrollmentImportJob;
 use App\Models\Application;
+use App\Models\DataManagementRun;
 use App\Models\EnrollmentImport;
 use App\Models\EnrollmentImportRow;
 use App\Models\EnrollmentRecord;
@@ -14,6 +15,7 @@ use App\Models\ImportMappingProfile;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\DataManagement\FileTrashService;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -394,25 +396,52 @@ class RecordsImportService
     {
         $filename = $import->filename;
         $operation = $import->operation?->value ?? 'sync';
+        $batchId = (string) Str::uuid();
+        $now = now();
 
-        DB::transaction(function () use ($import): void {
-            if ($import->stored_path !== null && Storage::disk('local')->exists($import->stored_path)) {
-                Storage::disk('local')->delete($import->stored_path);
+        DB::transaction(function () use ($import, $actor, $batchId, $now): void {
+            if ($import->stored_path !== null) {
+                app(FileTrashService::class)->moveToTrash(
+                    batchId: $batchId,
+                    sourceTable: 'enrollment_imports',
+                    sourceId: (int) $import->id,
+                    disk: 'local',
+                    originalPath: $import->stored_path,
+                    mimeType: 'text/csv',
+                );
             }
 
             EnrollmentRecord::query()->where('import_id', $import->id)->update(['import_id' => null]);
             EnrollmentRecord::query()->where('last_import_id', $import->id)->update(['last_import_id' => null]);
             EnrollmentRecord::query()->where('first_seen_import_id', $import->id)->update(['first_seen_import_id' => null]);
 
-            EnrollmentImportRow::query()->where('import_id', $import->id)->delete();
-            EnrollmentRecordChange::query()->where('import_id', $import->id)->update(['import_id' => null]);
+            DB::table('enrollment_imports')->where('id', $import->id)->update([
+                'deleted_at' => $now,
+                'deleted_by' => $actor->id,
+                'deleted_reason' => 'Deleted from records import history',
+                'trash_batch_id' => $batchId,
+            ]);
 
-            $import->delete();
+            DataManagementRun::query()->create([
+                'batch_id' => $batchId,
+                'actor_id' => $actor->id,
+                'actor_role' => $actor->role?->value ?? 'registrar',
+                'action' => 'trash',
+                'category' => 'student_records',
+                'filters_json' => ['import_id' => $import->id],
+                'impact_counts_json' => ['enrollment_imports' => 1],
+                'status' => 'completed',
+                'reason' => 'Deleted from records import history',
+                'started_at' => $now,
+                'finished_at' => $now,
+                'created_at' => $now,
+            ]);
         });
 
         $this->activityLogger->log('records.import_deleted', $actor, null, [
             'filename' => $filename,
             'operation' => $operation,
+            'batch_id' => $batchId,
         ]);
     }
 }

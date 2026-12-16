@@ -61,7 +61,7 @@ class DeleteConversationAndImportTest extends TestCase
 
         $this->actingAs($registrar)->delete("/registrar/records/{$import->id}")->assertRedirect();
 
-        $this->assertDatabaseMissing('enrollment_imports', ['id' => $import->id]);
+        $this->assertSoftDeleted('enrollment_imports', ['id' => $import->id]);
         $this->assertDatabaseHas('enrollment_records', ['student_number' => '202499123', 'import_id' => null]);
         $this->assertDatabaseHas('activity_logs', ['action' => 'records.import_deleted']);
 
