@@ -73,7 +73,13 @@ class DataManagementController extends Controller
                     ->groupBy('trash_batch_id')
                     ->orderByDesc('trashed_at')
                     ->limit(25)
-                    ->get();
+                    ->get()
+                    ->map(function (object $batch) use ($table): object {
+                        $batch->table = $table;
+                        $batch->items = $this->describeBatchItems($table, $batch->trash_batch_id);
+
+                        return $batch;
+                    });
                 $rows = $rows->merge($tableRows);
             }
 
@@ -387,5 +393,40 @@ class DataManagementController extends Controller
             basename($run->archive_path),
             ['Content-Type' => 'application/gzip'],
         );
+    }
+
+    /**
+     * Build human-readable labels for items in a trashed batch (max 10).
+     *
+     * @return list<string>
+     */
+    private function describeBatchItems(string $table, ?string $batchId): array
+    {
+        $query = DB::table($table)->whereNotNull('deleted_at');
+        if ($batchId !== null) {
+            $query->where('trash_batch_id', $batchId);
+        } else {
+            $query->whereNull('trash_batch_id');
+        }
+
+        $rows = $query->limit(10)->get();
+
+        return $rows->map(function (object $row) use ($table): string {
+            return match ($table) {
+                'users' => trim(($row->name ?? 'User').' ('.($row->email ?? 'no email').')'),
+                'student_account_settings' => 'Student '.($row->student_number ?? '#'.$row->id),
+                'applications' => 'App #'.$row->id.' — '.trim(($row->first_name ?? '').' '.($row->last_name ?? '')).' ('.($row->student_number ?? '—').')',
+                'application_documents' => ($row->type ?? 'doc').': '.($row->original_name ?? '#'.$row->id),
+                'enrollment_records' => ($row->student_number ?? '#'.$row->id).' — '.trim(($row->first_name ?? '').' '.($row->last_name ?? '')),
+                'enrollment_imports' => 'CSV: '.($row->filename ?? '#'.$row->id),
+                'message_threads' => 'Conversation: '.($row->subject ?? '#'.$row->id),
+                'messages' => 'Message #'.$row->id,
+                'notification_logs' => ($row->template ?? 'notification').' ('.($row->status ?? '—').')',
+                'notifications' => 'In-app notification #'.$row->id,
+                'data_subject_requests' => 'Privacy request #'.$row->id.' ('.($row->type ?? '—').')',
+                'activity_logs' => 'Log #'.$row->id.': '.($row->action ?? 'event'),
+                default => "{$table} #{$row->id}",
+            };
+        })->values()->all();
     }
 }

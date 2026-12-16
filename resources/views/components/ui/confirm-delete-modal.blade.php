@@ -6,6 +6,8 @@
         actionUrl: '',
         method: 'DELETE',
         permanent: false,
+        items: [],
+        totalCount: 0,
         countdown: 6,
         timer: null,
         open(detail) {
@@ -14,6 +16,8 @@
             this.actionUrl = detail.actionUrl || '';
             this.method = detail.method || 'DELETE';
             this.permanent = Boolean(detail.permanent);
+            this.items = Array.isArray(detail.items) ? detail.items : [];
+            this.totalCount = Number(detail.totalCount || this.items.length || 0);
             this.countdown = 6;
             this.isOpen = true;
             if (this.timer) clearInterval(this.timer);
@@ -46,6 +50,20 @@
         </div>
 
         <p class="mt-2 text-sm text-gray-600" x-text="message"></p>
+
+        <template x-if="items.length > 0">
+            <div class="mt-3 max-h-36 overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-2.5">
+                <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">Items to be affected:</p>
+                <ul class="space-y-1 text-xs text-gray-800">
+                    <template x-for="item in items" :key="item">
+                        <li class="truncate" x-text="`• ${item}`"></li>
+                    </template>
+                    <template x-if="totalCount > items.length">
+                        <li class="text-[11px] font-medium text-gray-500" x-text="`…and ${totalCount - items.length} more item(s)`"></li>
+                    </template>
+                </ul>
+            </div>
+        </template>
 
         <div class="mt-4 rounded-xl border px-3.5 py-2.5 text-xs"
              :class="permanent ? 'border-red-200 bg-red-50 text-red-900' : 'border-amber-200 bg-amber-50 text-amber-900'">
