@@ -373,14 +373,18 @@ class RegistrarController extends Controller
 
     public function streamPrintJobPdf(PrintJob $job): StreamedResponse|RedirectResponse
     {
-        if ($job->file_path === null || ! Storage::disk('local')->exists($job->file_path)) {
-            return back()->withErrors(['print' => 'The print PDF file is no longer available. Please generate a new print job.']);
-        }
+        try {
+            if ($job->file_path === null || ! Storage::disk('local')->exists($job->file_path)) {
+                return back()->withErrors(['print' => 'The print PDF file is no longer available on server storage. Please click Reprint CR80 PDF to regenerate it.']);
+            }
 
-        return Storage::disk('local')->response($job->file_path, "cvsu-card-job-{$job->id}.pdf", [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="cvsu-card-job-'.$job->id.'.pdf"',
-        ]);
+            return Storage::disk('local')->response($job->file_path, "cvsu-card-job-{$job->id}.pdf", [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="cvsu-card-job-'.$job->id.'.pdf"',
+            ]);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['print' => 'Could not open print PDF: '.$e->getMessage()]);
+        }
     }
 
     public function markClaimed(Request $request, Application $application, ClaimingService $claimingService): RedirectResponse
@@ -394,6 +398,15 @@ class RegistrarController extends Controller
             $claimingService->markClaimed($claim, $request->user());
         } catch (DomainException $e) {
             return back()->withErrors(['claim' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            $errorId = (string) Str::uuid();
+            Log::error('Mark claimed failed', [
+                'error_id' => $errorId,
+                'application_id' => $application->id,
+                'exception' => $e->getMessage(),
+            ]);
+
+            return back()->withErrors(['claim' => "Could not mark ID as claimed (ref: {$errorId})."]);
         }
 
         return back()->with('status', 'ID marked as claimed.');

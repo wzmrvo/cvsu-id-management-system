@@ -48,6 +48,18 @@
                             <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">1. Second Verification</p>
                             @if ($claim && $claim->info_check_passed)
                                 <p class="mt-2 text-sm font-medium text-cvsu-green">Completed ({{ $claim->second_verification->value }})</p>
+                                @if (! $claim->claimed_at)
+                                    <form method="POST" action="{{ route('registrar.verification.replace-photo', $app) }}" enctype="multipart/form-data" class="mt-3 space-y-2 border-t border-gray-100 pt-3">
+                                        @csrf
+                                        <x-ui.file-upload
+                                            name="photo"
+                                            label="Upload / Update Desk Photo"
+                                            hint="JPG or PNG · Max 5 MB"
+                                            accept="image/jpeg,image/png"
+                                        />
+                                        <x-ui.button type="submit" size="sm" variant="outline">Save photo</x-ui.button>
+                                    </form>
+                                @endif
                             @else
                                 <form method="POST" action="{{ route('registrar.claiming.verify', $sched) }}" enctype="multipart/form-data" class="mt-3 space-y-3">
                                     @csrf
