@@ -40,8 +40,8 @@
     $authUser = auth()->user();
     $people = [
         'student' => [$authUser?->name ?? 'Student', 'Student · ' . ($authUser?->student_number ?? '—'), '/student/profile'],
-        'registrar' => [$authUser?->name ?? 'Registrar Staff', 'Registrar / ID Personnel', '/registrar'],
-        'admin' => [$authUser?->name ?? 'Administrator', 'System administrator', '/admin/settings'],
+        'registrar' => [$authUser?->name ?? 'Registrar Staff', 'Registrar / ID Personnel', '/account/security'],
+        'admin' => [$authUser?->name ?? 'Administrator', 'System administrator', '/account/security'],
     ];
     $workspaces = ['student' => 'Student workspace', 'registrar' => 'Registrar workspace', 'admin' => 'System administration'];
     $nav = $navs[$role];

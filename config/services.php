@@ -42,4 +42,11 @@ return [
         'prompt' => 'Enhance this photo; lessen contrast; lessen saturation; retain facial structure; white background; color correction; lighting correction; change to white polo; 1x1 aspect ratio.',
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+        'allowed_domain' => env('GOOGLE_ALLOWED_DOMAIN', 'cvsu.edu.ph'),
+    ],
+
 ];

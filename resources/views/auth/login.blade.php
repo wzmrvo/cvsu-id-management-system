@@ -28,5 +28,7 @@
         <x-ui.button type="submit" class="w-full" busy>Sign in</x-ui.button>
     </form>
 
+    <x-auth.google-button />
+
     <p class="mt-6 text-center text-sm text-gray-600">New to the portal? <a href="{{ route('register') }}" class="font-semibold text-cvsu-green hover:underline">Create account</a></p>
 </x-layouts.auth>

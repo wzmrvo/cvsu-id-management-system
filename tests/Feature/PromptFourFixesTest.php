@@ -10,6 +10,7 @@ use App\Enums\DocumentType;
 use App\Enums\PrintJobDriver;
 use App\Enums\PrintJobStatus;
 use App\Enums\UserRole;
+use App\Mail\EmailOtpCodeMail;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\CardTemplate;
@@ -25,11 +26,10 @@ use Database\Seeders\CardTemplateSeeder;
 use Database\Seeders\LegalDocumentSeeder;
 use Database\Seeders\SettingsSeeder;
 use DomainException;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -184,7 +184,7 @@ class PromptFourFixesTest extends TestCase
 
     public function test_fix_4_real_forgot_and_reset_password_flow(): void
     {
-        Notification::fake();
+        Mail::fake();
 
         $user = User::factory()->create([
             'role' => UserRole::Student,
@@ -197,12 +197,12 @@ class PromptFourFixesTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('status');
 
-        // Real user receives ResetPassword notification
+        // Real user receives 6-digit OTP email
         $this->post(route('password.email'), ['email' => 'reset.student@cvsu.edu.ph'])
             ->assertRedirect()
             ->assertSessionHas('status');
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Mail::assertSent(EmailOtpCodeMail::class);
 
         $token = Password::createToken($user);
 

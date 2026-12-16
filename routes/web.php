@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\AcademicYearController;
+use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Admin\DataManagementController;
 use App\Http\Controllers\Admin\StudentAccountController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -55,8 +57,21 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::get('/reset-password-code', [NewPasswordController::class, 'showCodeForm'])->name('password.code.form');
+    Route::post('/reset-password-code', [NewPasswordController::class, 'resetWithCode'])->name('password.code.verify');
     Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
     Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.update');
+
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+    Route::get('/auth/google/complete', [GoogleAuthController::class, 'showComplete'])->name('auth.google.complete.form');
+    Route::post('/auth/google/complete', [GoogleAuthController::class, 'complete'])->name('auth.google.complete.store');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/account/security', [AccountPasswordController::class, 'show'])->name('account.security');
+    Route::post('/account/password/send-code', [AccountPasswordController::class, 'sendCode'])->name('account.password.send-code');
+    Route::post('/account/password/update', [AccountPasswordController::class, 'update'])->name('account.password.update');
 });
 
 Route::post('/sign-out', [AuthenticatedSessionController::class, 'destroy'])

@@ -20,6 +20,7 @@ use Illuminate\Notifications\Notifiable;
     'public_id',
     'name',
     'email',
+    'google_id',
     'email_bounced_at',
     'password',
     'role',

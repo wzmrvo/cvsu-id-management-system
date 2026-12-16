@@ -72,5 +72,7 @@
                 </ul>
             @endif
         </x-ui.card>
+
+        <x-account.change-password-card :user="$user" />
     </div>
 </x-layouts.portal>

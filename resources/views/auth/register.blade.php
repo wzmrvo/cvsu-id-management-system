@@ -144,6 +144,7 @@
 
                 <x-ui.button type="submit" class="w-full" x-text="accountType === 'student' ? 'Create student account' : 'Submit staff account for admin approval'" busy></x-ui.button>
             </form>
+            <x-auth.google-button />
             <p class="mt-6 text-center text-sm text-gray-600">Already have an account? <a href="{{ route('login') }}" class="font-semibold text-cvsu-green hover:underline">Sign in</a></p>
         </div>
     @endif
