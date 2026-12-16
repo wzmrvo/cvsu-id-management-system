@@ -112,8 +112,6 @@ class StudentAccountController extends Controller
         ];
 
         if ($isAdmin) {
-            $rules['student_type_code'] = ['nullable', 'string', 'max:64'];
-            $rules['irregular_reason_code'] = ['nullable', 'string', 'max:64'];
             $rules['year_level'] = ['nullable', 'string', 'max:32'];
             $rules['expected_graduation_year'] = ['nullable', 'integer', 'min:2020', 'max:2045'];
         }
@@ -135,7 +133,7 @@ class StudentAccountController extends Controller
         }
 
         if ($isAdmin) {
-            foreach (['student_type_code', 'irregular_reason_code', 'year_level'] as $field) {
+            foreach (['year_level'] as $field) {
                 $val = $data[$field] ?? null;
                 if ((string) $student->{$field} !== (string) $val) {
                     $changes[] = [$field, (string) $student->{$field}, (string) $val];

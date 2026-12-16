@@ -58,6 +58,9 @@ Complete every section in order before pointing public DNS to the production ser
   - Set `RUN_MIGRATIONS_ON_BOOT=true` on staging/production to run `php artisan migrate --force` safely on container boot (never `migrate:fresh`).
   - `ethiodeploy-start` runs `php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --queue=critical,default,notifications,notifications-low` and `php artisan schedule:work` in the background (logs to stderr) with Nginx in the foreground.
   - Monitor worker/scheduler status via `GET /health` (non-PII JSON) or the **Admin → Dashboard → System health** card (includes scheduler heartbeat, queue counts, disk free %, and failed-job retry/clear actions).
+- **Persistent storage for uploads (`storage/app/private`)**:
+  - Default uses `FILESYSTEM_DISK=local` (`storage/app/private`). On container hosts, mount a persistent volume at `/app/storage/app/private` so uploaded photos, signatures, and print PDFs survive redeploys.
+  - To switch to S3 or Cloudflare R2 later without code rewrites: install `composer require league/flysystem-aws-s3-v3`, set `FILESYSTEM_DISK=s3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT`, and run `php artisan files:migrate-disk local s3 --dry-run` (then without `--dry-run`) to copy and verify SHA-256 checksums.
 - **Future migration to an institution-approved CvSU domain (e.g., `https://id.cvsu.edu.ph`, once confirmed and authorized)**:
   1. Update `APP_URL` in the host environment to the approved `https://` domain (and clear/update `GOOGLE_REDIRECT_URI` if explicitly set).
   2. Add the new origin and `/auth/google/callback` URI in Google Cloud Console.

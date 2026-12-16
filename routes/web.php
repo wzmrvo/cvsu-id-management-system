@@ -17,6 +17,7 @@ use App\Http\Controllers\PrivacyRequestController;
 use App\Http\Controllers\RecordsImportController;
 use App\Http\Controllers\Registrar\RegistrarController;
 use App\Http\Controllers\Registrar\RegistrarMessageController;
+use App\Http\Controllers\Registrar\StudentTypeController;
 use App\Http\Controllers\Staff\DirectEmailController;
 use App\Http\Controllers\Student\StudentApplicationController;
 use App\Http\Controllers\Student\StudentDashboardController;
@@ -157,6 +158,8 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/records/{record}/manual-edit', fn () => redirect()->route('registrar.records'));
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
     Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
+    Route::get('/student-types', [StudentTypeController::class, 'index'])->name('student-types');
+    Route::post('/student-types/{student}/decide', [StudentTypeController::class, 'decide'])->name('student-types.decide');
     Route::post('/students/{student}', [StudentAccountController::class, 'update'])->name('students.update');
     Route::post('/records/import-csv', [RegistrarController::class, 'importCsv'])->name('records.import-csv');
     Route::get('/documents/{document}', [RegistrarController::class, 'document'])->name('documents.show');
@@ -192,6 +195,8 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
     Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
+    Route::get('/student-types', [StudentTypeController::class, 'index'])->name('student-types');
+    Route::post('/student-types/{student}/decide', [StudentTypeController::class, 'decide'])->name('student-types.decide');
     Route::get('/data', [DataManagementController::class, 'overview'])->name('data.overview');
     Route::get('/data/trash', [DataManagementController::class, 'trash'])->name('data.trash');
     Route::post('/data/trash/restore', [DataManagementController::class, 'restoreBatch'])->name('data.trash.restore');
@@ -206,6 +211,10 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::post('/data/execute', [DataManagementController::class, 'execute'])->middleware('throttle:data-execute')->name('data.execute');
     Route::post('/data/upkeep', [DataManagementController::class, 'runUpkeep'])->middleware('throttle:5,1')->name('data.upkeep');
     Route::get('/data/archives/{run}/download', [DataManagementController::class, 'downloadArchive'])->name('data.archive.download');
+    Route::get('/data/rollover', [DataManagementController::class, 'rollover'])->name('data.rollover');
+    Route::post('/data/rollover/preview', [DataManagementController::class, 'rolloverPreview'])->name('data.rollover.preview');
+    Route::post('/data/rollover/archive', [DataManagementController::class, 'rolloverArchive'])->name('data.rollover.archive');
+    Route::post('/data/rollover/execute', [DataManagementController::class, 'rolloverExecute'])->name('data.rollover.execute');
     Route::post('/students/{student}', [StudentAccountController::class, 'update'])->name('students.update');
     Route::post('/students/{student}/deactivate', [StudentAccountController::class, 'deactivate'])->name('students.deactivate');
     Route::post('/students/{student}/reactivate', [StudentAccountController::class, 'reactivate'])->name('students.reactivate');
@@ -271,6 +280,8 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/records/{import}/errors', [RecordsImportController::class, 'errorsCsv'])->name('records.errors');
     Route::post('/records/{record}/manual-edit', [RecordsImportController::class, 'manualEdit'])->name('records.manual-edit');
     Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
+    Route::get('/student-types', [StudentTypeController::class, 'index'])->name('student-types');
+    Route::post('/student-types/{student}/decide', [StudentTypeController::class, 'decide'])->name('student-types.decide');
     Route::get('/data', [DataManagementController::class, 'overview'])->name('data.overview');
     Route::get('/data/trash', [DataManagementController::class, 'trash'])->name('data.trash');
     Route::post('/data/trash/restore', [DataManagementController::class, 'restoreBatch'])->name('data.trash.restore');
@@ -285,6 +296,10 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/data/execute', [DataManagementController::class, 'execute'])->middleware('throttle:data-execute')->name('data.execute');
     Route::post('/data/upkeep', [DataManagementController::class, 'runUpkeep'])->middleware('throttle:5,1')->name('data.upkeep');
     Route::get('/data/archives/{run}/download', [DataManagementController::class, 'downloadArchive'])->name('data.archive.download');
+    Route::get('/data/rollover', [DataManagementController::class, 'rollover'])->name('data.rollover');
+    Route::post('/data/rollover/preview', [DataManagementController::class, 'rolloverPreview'])->name('data.rollover.preview');
+    Route::post('/data/rollover/archive', [DataManagementController::class, 'rolloverArchive'])->name('data.rollover.archive');
+    Route::post('/data/rollover/execute', [DataManagementController::class, 'rolloverExecute'])->name('data.rollover.execute');
     Route::post('/students/{student}', [StudentAccountController::class, 'update'])->name('students.update');
     Route::post('/students/{student}/deactivate', [StudentAccountController::class, 'deactivate'])->name('students.deactivate');
     Route::post('/students/{student}/reactivate', [StudentAccountController::class, 'reactivate'])->name('students.reactivate');

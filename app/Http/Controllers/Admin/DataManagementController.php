@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLogCheckpoint;
 use App\Models\DataManagementRun;
 use App\Models\Setting;
+use App\Services\AcademicTermService;
+use App\Services\DataManagement\AcademicYearRolloverService;
 use App\Services\DataManagement\ArchiveExportService;
 use App\Services\DataManagement\ConfirmationService;
 use App\Services\DataManagement\DataFilter;
+use App\Services\DataManagement\FileStorageMeter;
 use App\Services\DataManagement\SnapshotService;
 use App\Services\DataManagement\StorageMeter;
 use App\Services\DataManagement\TrashCategoryRegistry;
@@ -45,6 +48,7 @@ class DataManagementController extends Controller
 
         return view('admin.data.overview', [
             'storage' => $storage,
+            'fileStorage' => app(FileStorageMeter::class)->summary(true),
             'categories' => $categories,
             'recentRuns' => $recentRuns,
             'cooldownSeconds' => (int) (Setting::getValue('data.cooldown_seconds')['value'] ?? 10),
@@ -393,6 +397,60 @@ class DataManagementController extends Controller
             basename($run->archive_path),
             ['Content-Type' => 'application/gzip'],
         );
+    }
+
+    public function rollover(AcademicTermService $terms): View
+    {
+        return view('admin.data.rollover', [
+            'currentTerm' => $terms->current(),
+        ]);
+    }
+
+    public function rolloverPreview(Request $request, AcademicYearRolloverService $rollover): JsonResponse
+    {
+        $data = $request->validate([
+            'closing_year' => ['required', 'string', 'max:9'],
+        ]);
+
+        try {
+            return response()->json($rollover->preview($data['closing_year'], $request->user()));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function rolloverArchive(Request $request, AcademicYearRolloverService $rollover): JsonResponse
+    {
+        $data = $request->validate([
+            'closing_year' => ['required', 'string', 'max:9'],
+        ]);
+
+        try {
+            return response()->json($rollover->exportArchive($data['closing_year'], $request->user()->id));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function rolloverExecute(Request $request, AcademicYearRolloverService $rollover): JsonResponse
+    {
+        $data = $request->validate([
+            'closing_year' => ['required', 'string', 'max:9'],
+            'new_year' => ['required', 'string', 'max:9'],
+            'new_semester' => ['required', 'in:1st,2nd,Midyear'],
+            'categories' => ['nullable', 'array'],
+            'carry_over_unclaimed' => ['nullable', 'boolean'],
+            'dry_run' => ['nullable', 'boolean'],
+            'archive_run_id' => ['nullable', 'integer'],
+            'confirmation_phrase' => ['nullable', 'string'],
+            'password' => ['nullable', 'string'],
+        ]);
+
+        try {
+            return response()->json($rollover->execute($data, $request->user()));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**

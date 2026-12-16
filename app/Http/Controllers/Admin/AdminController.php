@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Notifications\ApplicationStatusNotification;
 use App\Services\ActivityLogger;
 use App\Services\ClaimingCalendarService;
+use App\Services\DataManagement\FileStorageMeter;
 use App\Services\Notifications\MailConfigGuard;
 use App\Services\SystemHealthService;
 use Illuminate\Http\RedirectResponse;
@@ -38,13 +39,14 @@ class AdminController extends Controller
 {
     public function __construct(private readonly ActivityLogger $activityLogger) {}
 
-    public function dashboard(SystemHealthService $health): View
+    public function dashboard(SystemHealthService $health, FileStorageMeter $fileMeter): View
     {
         return view('admin.dashboard', [
             'staffCount' => User::query()->whereIn('role', [UserRole::Admin->value, UserRole::Registrar->value])->count(),
             'pendingStaffCount' => User::query()->where('role', UserRole::Registrar->value)->where('approval_status', ApprovalStatus::Pending->value)->count(),
             'recentLogs' => ActivityLog::query()->with('actor')->latest('id')->limit(10)->get(),
             'systemHealth' => $health->summary(),
+            'fileStorage' => $fileMeter->summary(),
         ]);
     }
 

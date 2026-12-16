@@ -8,6 +8,7 @@ use App\Models\Application;
 use App\Models\ClaimingSlot;
 use App\Models\Setting;
 use App\Services\ApplicationSubmissionService;
+use App\Services\DataManagement\FileStorageMeter;
 use App\Services\EnrollmentLookupService;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -86,6 +87,12 @@ class StudentApplicationController extends Controller
             return back()->withErrors([
                 'application' => 'You already have an active ID application in progress or scheduled for claiming.',
             ]);
+        }
+
+        if (app(FileStorageMeter::class)->isUploadBlocked()) {
+            return back()->withErrors([
+                'application' => 'File storage is currently full (95%+). New uploads are temporarily paused; please contact the administrator.',
+            ])->withInput();
         }
 
         try {

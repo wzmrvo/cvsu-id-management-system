@@ -10,6 +10,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 Artisan::command('inspire', function () {
@@ -107,6 +108,42 @@ Artisan::command('data:auto-purge', function (TrashCategoryRegistry $registry) {
 
     return 0;
 })->purpose('Permanently purge trashed records older than trash.hold_days when enabled');
+
+Artisan::command('files:migrate-disk {from} {to} {--dry-run}', function () {
+    $from = (string) $this->argument('from');
+    $to = (string) $this->argument('to');
+    $dryRun = (bool) $this->option('dry-run');
+
+    $sourceDisk = Storage::disk($from);
+    $targetDisk = Storage::disk($to);
+
+    $files = $sourceDisk->allFiles('private');
+    $copied = 0;
+    $verified = 0;
+
+    foreach ($files as $path) {
+        if ($dryRun) {
+            $copied++;
+
+            continue;
+        }
+        $bytes = $sourceDisk->get($path);
+        if ($bytes === null) {
+            continue;
+        }
+        $srcHash = hash('sha256', $bytes);
+        $targetDisk->put($path, $bytes);
+        $dstBytes = $targetDisk->get($path);
+        if ($dstBytes !== null && hash('sha256', $dstBytes) === $srcHash) {
+            $verified++;
+        }
+        $copied++;
+    }
+
+    $this->info(($dryRun ? '[Dry Run] ' : '')."Scanned {$copied} file(s) from '{$from}' to '{$to}'; verified checksums: {$verified}.");
+
+    return 0;
+})->purpose('Copy private application/print files between configured storage disks with SHA-256 verification');
 
 Schedule::call(fn () => SystemHealthService::recordSchedulerHeartbeat())->everyMinute();
 Schedule::command('notifications:send-reminders')->dailyAt('08:00');

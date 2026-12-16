@@ -78,6 +78,9 @@
                     </span>
                 </div>
                 <p class="mt-1.5 text-xs text-gray-600">Last mail: <strong>{{ $systemHealth['last_mail'] ?? 'none yet' }}</strong></p>
+                @if (isset($fileStorage))
+                    <p class="mt-1 text-xs text-gray-600">Files: <strong>{{ $fileStorage['used_mb'] }} / {{ $fileStorage['limit_mb'] }} MB</strong> ({{ $fileStorage['percent'] }}%)</p>
+                @endif
             </div>
         </div>
     </x-ui.card>

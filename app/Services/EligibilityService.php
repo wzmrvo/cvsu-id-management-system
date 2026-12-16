@@ -58,7 +58,10 @@ class EligibilityService
                 $reasons[] = "Identity flag present: {$setting->identity_flag}.";
             }
 
-            if ($setting->student_type_code === 'irregular' || $setting->student_type_code === null) {
+            if ($setting->student_type_code === 'irregular' && $setting->type_confirmed_at === null) {
+                $blocked = true;
+                $reasons[] = 'Irregular student classification must be confirmed by the Registrar before printing.';
+            } elseif ($setting->student_type_code === 'irregular' || $setting->student_type_code === null) {
                 $info[] = 'Student classification is '.($setting->student_type_code ?? 'unset').' (verify manually).';
             }
             if ($setting->irregular_reason_code === 'not_sure') {

@@ -10,20 +10,74 @@
 
     @include('admin.data._nav', ['tab' => 'overview'])
 
-    <x-ui.card title="Database storage meter" class="mb-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <p class="text-2xl font-bold text-gray-900">{{ $storage['used_mb'] }} MB <span class="text-sm font-normal text-gray-500">/ {{ $storage['limit_mb'] }} MB</span></p>
-                <p class="text-xs text-gray-500">Driver: {{ strtoupper($storage['driver']) }} · {{ $storage['percent'] }}% used</p>
+    @if (! empty($fileStorage['ephemeral_warning']))
+        <x-ui.alert variant="warning" class="mb-4">
+            Uploads are on ephemeral container storage (<code>{{ $fileStorage['disk'] }}</code>); configure a persistent volume or S3/R2.
+        </x-ui.alert>
+    @endif
+
+    @if (($fileStorage['percent'] ?? 0) >= 95)
+        <x-ui.alert variant="danger" class="mb-4">
+            File storage is at {{ $fileStorage['percent'] }}%. New student uploads are paused until space is freed.
+        </x-ui.alert>
+    @elseif (($fileStorage['percent'] ?? 0) >= 85)
+        <x-ui.alert variant="warning" class="mb-4">
+            File storage is at {{ $fileStorage['percent'] }}%. Consider running upkeep or archiving old records.
+        </x-ui.alert>
+    @endif
+
+    <div class="mb-6 grid gap-6 lg:grid-cols-2">
+        <x-ui.card title="Database storage meter">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <p class="text-2xl font-bold text-gray-900">{{ $storage['used_mb'] }} MB <span class="text-sm font-normal text-gray-500">/ {{ $storage['limit_mb'] }} MB</span></p>
+                    <p class="text-xs text-gray-500">Driver: {{ strtoupper($storage['driver']) }} · {{ $storage['percent'] }}% used</p>
+                </div>
+                <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $storage['band'] === 'critical' ? 'bg-red-100 text-red-800' : ($storage['band'] === 'warning' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') }}">
+                    {{ ucfirst($storage['band']) }}
+                </span>
             </div>
-            <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $storage['band'] === 'critical' ? 'bg-red-100 text-red-800' : ($storage['band'] === 'warning' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') }}">
-                {{ ucfirst($storage['band']) }}
-            </span>
-        </div>
-        <div class="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-gray-100">
-            <div class="h-full {{ $storage['band'] === 'critical' ? 'bg-red-600' : ($storage['band'] === 'warning' ? 'bg-amber-500' : 'bg-cvsu-green') }}" style="width: {{ min(100, $storage['percent']) }}%"></div>
-        </div>
-    </x-ui.card>
+            <div class="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-gray-100">
+                <div class="h-full {{ $storage['band'] === 'critical' ? 'bg-red-600' : ($storage['band'] === 'warning' ? 'bg-amber-500' : 'bg-cvsu-green') }}" style="width: {{ min(100, $storage['percent']) }}%"></div>
+            </div>
+        </x-ui.card>
+
+        <x-ui.card title="Storage health (Uploaded files)">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <p class="text-2xl font-bold text-gray-900">{{ $fileStorage['used_mb'] }} MB <span class="text-sm font-normal text-gray-500">/ {{ $fileStorage['limit_mb'] }} MB</span></p>
+                    <p class="text-xs text-gray-500">Disk: {{ strtoupper($fileStorage['disk']) }} · {{ $fileStorage['percent'] }}% used · Orphans: {{ count($fileStorage['orphans'] ?? []) }} · Missing DB files: {{ $fileStorage['missing_db_files'] ?? 0 }}</p>
+                </div>
+                <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $fileStorage['band'] === 'critical' ? 'bg-red-100 text-red-800' : ($fileStorage['band'] === 'warning' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') }}">
+                    {{ ucfirst($fileStorage['band']) }}
+                </span>
+            </div>
+            <div class="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-gray-100">
+                <div class="h-full {{ $fileStorage['band'] === 'critical' ? 'bg-red-600' : ($fileStorage['band'] === 'warning' ? 'bg-amber-500' : 'bg-cvsu-green') }}" style="width: {{ min(100, $fileStorage['percent']) }}%"></div>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] text-gray-600 sm:grid-cols-4">
+                @foreach ($fileStorage['breakdown'] as $bKey => $bData)
+                    <div class="rounded-lg bg-gray-50 px-2.5 py-1.5">
+                        <span class="font-semibold text-gray-800">{{ ucfirst(str_replace('_', ' ', $bKey)) }}</span>
+                        <p>{{ $bData['count'] }} · {{ $bData['mb'] }} MB</p>
+                    </div>
+                @endforeach
+            </div>
+        </x-ui.card>
+    </div>
+
+    @if (! empty($fileStorage['table_watch']))
+        <x-ui.card title="Table watch (High-growth tables)" class="mb-6">
+            <div class="grid gap-2 text-xs sm:grid-cols-5">
+                @foreach ($fileStorage['table_watch'] as $tw)
+                    <div class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                        <span class="font-mono text-[11px] text-gray-500">{{ $tw['table'] }}</span>
+                        <p class="text-base font-bold text-gray-900">{{ number_format($tw['rows']) }} rows</p>
+                    </div>
+                @endforeach
+            </div>
+        </x-ui.card>
+    @endif
 
     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         @foreach ($categories as $key => $category)

@@ -10,6 +10,7 @@
 <div class="mb-6 flex flex-wrap gap-2 border-b border-gray-200 pb-3">
     @foreach ([
         'overview' => ['Overview', route('admin.data.overview')],
+        'rollover' => ['Academic year rollover', route('admin.data.rollover')],
         'trash' => ['Trash', route('admin.data.trash')],
         'activity' => ['Activity log', route('admin.data.activity')],
         'history' => ['History', route('admin.data.history')],

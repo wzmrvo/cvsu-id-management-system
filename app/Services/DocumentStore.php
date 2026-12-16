@@ -14,7 +14,14 @@ use RuntimeException;
 
 class DocumentStore
 {
-    private const string DISK = 'local';
+    public const int MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+    public const int MAX_IMAGE_DIM = 800;
+
+    public function diskName(): string
+    {
+        return (string) config('filesystems.default', 'local');
+    }
 
     /**
      * Store an uploaded document on the private disk, stripping image EXIF data and superseding any prior active doc.
@@ -26,6 +33,10 @@ class DocumentStore
         User $actor,
         ?ApplicationDocument $derivedFrom = null,
     ): ApplicationDocument {
+        if ($file->getSize() > self::MAX_UPLOAD_BYTES) {
+            throw new RuntimeException('Uploaded file exceeds the 5 MB maximum size.');
+        }
+
         $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
         $mime = $file->getMimeType() ?: 'application/octet-stream';
         $relativePath = sprintf('private/applications/%s/%s.%s', $application->public_id, Str::uuid()->toString(), $ext);
@@ -41,6 +52,7 @@ class DocumentStore
                 throw new RuntimeException('Unable to decode uploaded image.');
             }
 
+            $gd = $this->downscaleGd($gd, self::MAX_IMAGE_DIM);
             $width = imagesx($gd);
             $height = imagesy($gd);
 
@@ -64,8 +76,11 @@ class DocumentStore
                 if ($gd === false) {
                     $contents = (string) file_get_contents($file->getRealPath());
                 } else {
+                    $gd = $this->downscaleGd($gd, self::MAX_IMAGE_DIM);
+                    $width = imagesx($gd);
+                    $height = imagesy($gd);
                     ob_start();
-                    imagejpeg($gd, null, 92);
+                    imagejpeg($gd, null, 85);
                     $contents = (string) ob_get_clean();
                     imagedestroy($gd);
                 }
@@ -76,7 +91,7 @@ class DocumentStore
             $contents = (string) file_get_contents($file->getRealPath());
         }
 
-        Storage::disk(self::DISK)->put($relativePath, $contents);
+        Storage::disk($this->diskName())->put($relativePath, $contents);
 
         return $this->recordDocument(
             application: $application,
@@ -135,7 +150,7 @@ class DocumentStore
         }
 
         $relativePath = sprintf('private/applications/%s/%s.png', $application->public_id, Str::uuid()->toString());
-        Storage::disk(self::DISK)->put($relativePath, $contents);
+        Storage::disk($this->diskName())->put($relativePath, $contents);
 
         return $this->recordDocument(
             application: $application,
@@ -172,7 +187,7 @@ class DocumentStore
         return ApplicationDocument::query()->create([
             'application_id' => $application->id,
             'type' => $type,
-            'disk' => self::DISK,
+            'disk' => $this->diskName(),
             'path' => $path,
             'original_name' => $originalName,
             'mime' => $mime,
@@ -184,5 +199,30 @@ class DocumentStore
             'derived_from_id' => $derivedFrom?->id,
             'uploaded_by' => $actor->id,
         ]);
+    }
+
+    private function downscaleGd(\GdImage $src, int $maxSide): \GdImage
+    {
+        $w = imagesx($src);
+        $h = imagesy($src);
+        if ($w <= $maxSide && $h <= $maxSide) {
+            return $src;
+        }
+
+        $scale = min($maxSide / max(1, $w), $maxSide / max(1, $h));
+        $newW = max(1, (int) round($w * $scale));
+        $newH = max(1, (int) round($h * $scale));
+
+        $dst = imagecreatetruecolor($newW, $newH);
+        if ($dst === false) {
+            return $src;
+        }
+
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $w, $h);
+        imagedestroy($src);
+
+        return $dst;
     }
 }

@@ -25,6 +25,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'status_changed_by',
     'status_reason',
     'identity_flag',
+    'type_confirmation_status',
+    'type_confirmed_at',
+    'type_confirmed_by',
+    'type_confirmation_remarks',
     'staff_notes',
 ])]
 class StudentAccountSetting extends Model
@@ -39,6 +43,7 @@ class StudentAccountSetting extends Model
         return [
             'declared_at' => 'datetime',
             'status_changed_at' => 'datetime',
+            'type_confirmed_at' => 'datetime',
             'expected_graduation_year' => 'integer',
             'academic_status' => AcademicStatus::class,
             'staff_notes' => 'encrypted',

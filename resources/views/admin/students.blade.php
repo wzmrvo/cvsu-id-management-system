@@ -93,12 +93,10 @@
                         @if ($prefix === 'admin')
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-gray-700">Student type</label>
-                                <select name="student_type_code" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
-                                    <option value="">Unset</option>
-                                    @foreach ($studentTypes as $opt)
-                                        <option value="{{ $opt->code }}" @selected($student->student_type_code === $opt->code)>{{ $opt->label }}</option>
-                                    @endforeach
-                                </select>
+                                <div class="flex min-h-[44px] items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
+                                    <span>{{ ucfirst((string) ($student->student_type_code ?? 'Unset')) }}@if($student->irregular_reason_code) ({{ $student->irregular_reason_code }})@endif</span>
+                                    <span class="rounded-full bg-gray-200 px-2 py-0.5 text-[10px] font-semibold text-gray-700">Managed by Registrar</span>
+                                </div>
                             </div>
                             <x-ui.field label="Expected grad year" name="expected_graduation_year" type="number" value="{{ $student->expected_graduation_year }}" placeholder="TBD" />
                         @endif

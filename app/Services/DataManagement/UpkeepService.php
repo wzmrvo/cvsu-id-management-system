@@ -19,7 +19,9 @@ class UpkeepService
             'expired_sessions' => 0,
             'expired_password_tokens' => 0,
             'expired_dm_tokens' => 0,
+            'expired_otp_codes' => 0,
             'temp_files' => 0,
+            'old_archives' => 0,
             'old_failed_jobs' => 0,
         ];
 
@@ -49,6 +51,12 @@ class UpkeepService
                 ->delete();
         }
 
+        if (Schema::hasTable('email_otp_codes')) {
+            $counts['expired_otp_codes'] = DB::table('email_otp_codes')
+                ->where('expires_at', '<', now()->subDays(7))
+                ->delete();
+        }
+
         foreach (['tmp', 'print-temp'] as $dir) {
             if (Storage::disk('local')->exists($dir)) {
                 foreach (Storage::disk('local')->allFiles($dir) as $file) {
@@ -58,6 +66,20 @@ class UpkeepService
                         $counts['temp_files']++;
                     }
                 }
+            }
+        }
+
+        if (Storage::disk('local')->exists('data-management/archives')) {
+            $archives = collect(Storage::disk('local')->allFiles('data-management/archives'))
+                ->filter(fn (string $f): bool => str_ends_with($f, '.ndjson.gz'))
+                ->sortByDesc(fn (string $f): int => Storage::disk('local')->lastModified($f))
+                ->values();
+
+            foreach ($archives->slice(3) as $oldArchive) {
+                Storage::disk('local')->delete($oldArchive);
+                $manifest = str_replace('.ndjson.gz', '.manifest.json', $oldArchive);
+                Storage::disk('local')->delete($manifest);
+                $counts['old_archives']++;
             }
         }
 
