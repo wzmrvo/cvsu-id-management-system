@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AcademicStatus;
+use App\Enums\ClaimScheduleStatus;
+use App\Enums\PrintJobStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
-use App\Models\ActivityLog;
 use App\Models\Application;
+use App\Models\ClaimSchedule;
 use App\Models\DataManagementRun;
-use App\Models\DataSubjectRequest;
 use App\Models\EnrollmentRecord;
+use App\Models\PrintJob;
 use App\Models\StudentAccountChange;
 use App\Models\StudentAccountSetting;
 use App\Models\StudentTypeOption;
@@ -206,16 +208,18 @@ class StudentAccountController extends Controller
         ]);
 
         $user = $student->user;
-        $hasApplications = Application::query()->where('student_number', $student->student_number)->exists();
-        $hasDsrs = $user !== null && DataSubjectRequest::query()->where('user_id', $user->id)->exists();
-        $hasAuditRows = $user !== null && ActivityLog::query()
-            ->where('actor_id', $user->id)
-            ->whereNotIn('action', ['auth.registered', 'auth.login'])
+        $hasActiveSchedule = ClaimSchedule::query()
+            ->whereHas('application', fn ($q) => $q->where('student_number', $student->student_number))
+            ->whereIn('status', [ClaimScheduleStatus::ProvisionalHold->value, ClaimScheduleStatus::Scheduled->value])
+            ->exists();
+        $hasActivePrintJob = PrintJob::query()
+            ->whereHas('application', fn ($q) => $q->where('student_number', $student->student_number))
+            ->whereIn('status', [PrintJobStatus::Queued->value, PrintJobStatus::Leased->value, PrintJobStatus::Sent->value])
             ->exists();
 
-        if ($hasApplications || $hasDsrs || $hasAuditRows) {
+        if ($hasActiveSchedule || $hasActivePrintJob) {
             return back()->withErrors([
-                'delete' => 'Cannot delete this account because applications, privacy requests, or audit history already exist. Deactivate or archive the account instead.',
+                'delete' => 'Cannot delete this account while an active claiming schedule or print job is in progress.',
             ]);
         }
 

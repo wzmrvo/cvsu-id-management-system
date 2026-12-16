@@ -7,6 +7,9 @@
     @if (session('status'))
         <x-ui.alert variant="success" class="mb-6">{{ session('status') }}</x-ui.alert>
     @endif
+    @if ($errors->any())
+        <x-ui.alert variant="danger" class="mb-6">{{ $errors->first() }}</x-ui.alert>
+    @endif
 
     <div class="mb-4 flex flex-wrap gap-2">
         <button type="button" x-on:click="tab = 'accounts'"
@@ -25,13 +28,34 @@
     </div>
 
     <x-ui.card flush x-show="tab === 'accounts'">
-        <x-ui.table :headers="['Name / email', 'Role', 'Status', 'Last login']">
+        <x-ui.table :headers="['Name / email', 'Role', 'Status', 'Last login', 'Actions']">
             @foreach ($staff as $member)
                 <tr class="hover:bg-gray-50">
                     <td class="px-4 py-3"><p class="font-medium">{{ $member->name }}</p><p class="text-xs text-gray-500">{{ $member->email }}</p></td>
                     <td class="px-4 py-3 text-gray-600">{{ ucfirst($member->role->value) }}</td>
                     <td class="px-4 py-3"><x-ui.badge :status="$member->is_active ? 'active' : 'inactive'" /></td>
-                    <td class="whitespace-nowrap px-4 py-3 text-gray-600">{{ $member->last_login_at?->format('M j, Y · g:i A') ?? 'Never' }}</td>
+                    <td class="whitespace-nowrap px-4 py-3 text-gray-600">{{ $member->last_login_at?->timezone('Asia/Manila')->format('M j, Y · g:i A') ?? 'Never' }}</td>
+                    <td class="px-4 py-3">
+                        @if ($member->id !== auth()->id())
+                            <div class="flex flex-wrap gap-2">
+                                <form method="POST" action="{{ route('admin.users.toggle-active', $member) }}">
+                                    @csrf
+                                    <x-ui.button type="submit" size="sm" variant="outline">
+                                        {{ $member->is_active ? 'Deactivate' : 'Activate' }}
+                                    </x-ui.button>
+                                </form>
+                                @if (! $member->is_active)
+                                    <form method="POST" action="{{ route('admin.users.destroy', $member) }}" onsubmit="return confirm('Move inactive staff account {{ $member->email }} to Trash?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.button type="submit" size="sm" variant="danger-outline">Delete</x-ui.button>
+                                    </form>
+                                @endif
+                            </div>
+                        @else
+                            <span class="text-xs text-gray-400">Current session</span>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </x-ui.table>

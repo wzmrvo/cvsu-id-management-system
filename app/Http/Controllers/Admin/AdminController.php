@@ -11,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\CardTemplate;
 use App\Models\ClaimingSlot;
+use App\Models\DataManagementRun;
 use App\Models\DataSubjectRequest;
 use App\Models\NotificationLog;
 use App\Models\PrintJob;
@@ -22,9 +23,12 @@ use App\Services\ClaimingCalendarService;
 use App\Services\Notifications\MailConfigGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -104,6 +108,93 @@ class AdminController extends Controller
         StaffAccountReviewed::dispatch($user, true);
 
         return back()->with('status', "{$user->name} approved as Registrar / ID Personnel.");
+    }
+
+    public function toggleStaffActive(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->isRegistrar() || $user->isAdmin(), 403);
+
+        if ($user->id === $request->user()->id) {
+            return back()->withErrors(['staff' => 'You cannot deactivate your own account.']);
+        }
+
+        if ($user->is_active && $user->isAdmin()) {
+            $otherAdmins = User::query()
+                ->where('role', UserRole::Admin->value)
+                ->where('is_active', true)
+                ->where('id', '!=', $user->id)
+                ->count();
+
+            if ($otherAdmins === 0) {
+                return back()->withErrors(['staff' => 'Cannot deactivate the last active Administrator account.']);
+            }
+        }
+
+        $nextActive = ! $user->is_active;
+        $user->update(['is_active' => $nextActive]);
+
+        if (! $nextActive && Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
+        $this->activityLogger->log(
+            $nextActive ? 'admin.staff_activated' : 'admin.staff_deactivated',
+            $request->user(),
+            $user,
+        );
+
+        return back()->with('status', "{$user->name} is now ".($nextActive ? 'active' : 'inactive').'.');
+    }
+
+    public function destroyStaff(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->isRegistrar() || $user->isAdmin(), 403);
+
+        if ($user->id === $request->user()->id) {
+            return back()->withErrors(['staff' => 'You cannot delete your own account.']);
+        }
+
+        if ($user->is_active) {
+            return back()->withErrors(['staff' => 'Deactivate this staff account before deleting it.']);
+        }
+
+        $batchId = (string) Str::uuid();
+        $now = now();
+
+        DB::transaction(function () use ($user, $request, $batchId, $now): void {
+            DB::table('users')->where('id', $user->id)->update([
+                'deleted_at' => $now,
+                'deleted_by' => $request->user()->id,
+                'deleted_reason' => 'Inactive staff account deleted by admin',
+                'trash_batch_id' => $batchId,
+            ]);
+
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+
+            DataManagementRun::query()->create([
+                'batch_id' => $batchId,
+                'actor_id' => $request->user()->id,
+                'actor_role' => $request->user()->role?->value ?? 'admin',
+                'action' => 'trash',
+                'category' => 'accounts',
+                'filters_json' => ['user_id' => $user->id],
+                'impact_counts_json' => ['users' => 1],
+                'status' => 'completed',
+                'reason' => 'Inactive staff account deleted by admin',
+                'started_at' => $now,
+                'finished_at' => $now,
+                'created_at' => $now,
+            ]);
+
+            $this->activityLogger->log('admin.staff_deleted', $request->user(), null, [
+                'email' => $user->email,
+                'batch_id' => $batchId,
+            ]);
+        });
+
+        return back()->with('status', "Inactive staff account {$user->email} moved to Trash.");
     }
 
     public function declineStaff(Request $request, User $user): RedirectResponse

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AcademicStatus;
 use App\Enums\UserRole;
 use App\Models\Application;
+use App\Models\ClaimSchedule;
 use App\Models\StudentAccountSetting;
 use App\Models\User;
 use App\Services\AcademicTermService;
@@ -46,13 +47,20 @@ class StudentAccountsAndTermTest extends TestCase
             'typed_confirm' => 'DELETE',
         ])->assertForbidden();
 
-        // Admin cannot delete when an application exists
-        Application::factory()->create(['user_id' => $studentUser->id, 'student_number' => '202499050']);
+        // Admin cannot delete while an active claiming schedule exists
+        $app = Application::factory()->create(['user_id' => $studentUser->id, 'student_number' => '202499050']);
+        ClaimSchedule::factory()->create(['application_id' => $app->id]);
         $this->actingAs($admin)->delete("/admin/students/{$setting->id}", [
             'reason' => 'Mistake',
             'typed_confirm' => 'DELETE',
         ])->assertSessionHasErrors('delete');
         $this->assertDatabaseHas('users', ['id' => $studentUser->id]);
+
+        // Admin can deactivate and delete an inactive staff account to Trash
+        $this->actingAs($admin)->post(route('admin.users.toggle-active', $registrar))->assertRedirect();
+        $this->assertFalse($registrar->fresh()->is_active);
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $registrar))->assertRedirect();
+        $this->assertSoftDeleted('users', ['id' => $registrar->id]);
 
         // Admin can delete a clean mistaken sign-up with no applications/DSRs/audit rows
         $cleanUser = User::factory()->create(['role' => UserRole::Student, 'student_number' => '202499051']);

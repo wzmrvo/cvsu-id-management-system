@@ -207,6 +207,8 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::view('/users/edit', 'admin.user-form', ['isNew' => false])->name('users.edit');
     Route::post('/users/{user}/approve-staff', [AdminController::class, 'approveStaff'])->name('users.approve-staff');
     Route::post('/users/{user}/decline-staff', [AdminController::class, 'declineStaff'])->name('users.decline-staff');
+    Route::post('/users/{user}/toggle-active', [AdminController::class, 'toggleStaffActive'])->name('users.toggle-active');
+    Route::delete('/users/{user}', [AdminController::class, 'destroyStaff'])->name('users.destroy');
     Route::post('/users/{user}/deactivate-student', [AdminController::class, 'deactivateStudent'])->name('users.deactivate-student');
     Route::view('/roles', 'admin.roles')->name('roles');
     Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
