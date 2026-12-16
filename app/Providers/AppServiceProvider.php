@@ -15,13 +15,16 @@ use App\Services\Messaging\Inbound\NullInboundHandler;
 use App\Services\Notifications\MailConfigGuard;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -56,6 +59,11 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $mailGuard->enforceRuntimeGuard();
+
+        RateLimiter::for('data-preview', fn (Request $request) => Limit::perMinute(30)->by((string) ($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('data-export', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('data-confirm', fn (Request $request) => Limit::perMinute(5)->by((string) ($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('data-execute', fn (Request $request) => Limit::perMinute(3)->by((string) ($request->user()?->id ?: $request->ip())));
 
         Gate::policy(DatabaseNotification::class, DatabaseNotificationPolicy::class);
         Gate::policy(MessageThread::class, MessageThreadPolicy::class);

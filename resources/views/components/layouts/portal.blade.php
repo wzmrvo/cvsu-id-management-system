@@ -33,6 +33,7 @@
             'email' => ['Send email', 'Email', '/admin/email', 'mail', false],
             'privacy_requests' => ['Privacy requests', 'Privacy', '/admin/privacy-requests', 'shield', false],
             'activity' => ['Activity log', 'Activity', '/admin/activity', 'clock', false],
+            'data' => ['Data management', 'Data', '/admin/data', 'shield', false],
             'settings' => ['Settings', 'Settings', '/admin/settings', 'settings', false],
         ],
     ];
