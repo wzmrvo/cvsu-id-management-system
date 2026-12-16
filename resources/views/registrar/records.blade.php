@@ -146,7 +146,8 @@
         </x-ui.card>
     @endif
 
-    <x-ui.card title="Live Student Records ({{ $records->total() }})" class="mb-6" x-data="{ addOpen: false, editOpen: false, editUrl: '', editRecord: {} }">
+    <div x-data="{ addOpen: false, editOpen: false, editUrl: '', editRecord: {}, showExtraAdd: false, showExtraEdit: false }" class="mb-6">
+    <x-ui.card title="Live Student Records ({{ $records->total() }})">
         <x-slot:actions>
             <x-ui.button type="button" size="sm" @click="addOpen = true">+ Add student</x-ui.button>
         </x-slot:actions>
@@ -234,9 +235,10 @@
             </div>
             <div class="mt-4">{{ $records->links() }}</div>
         @endif
+    </x-ui.card>
 
-        {{-- Add Student Modal --}}
-        <div x-show="addOpen" x-cloak @keydown.escape.window="addOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true">
+        {{-- Add Student Modal (matches CSV template attributes) --}}
+        <div x-show="addOpen" x-cloak @keydown.escape.window="addOpen = false" @click="addOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true">
             <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl ring-1 ring-gray-200 max-h-[90dvh] overflow-y-auto" @click.stop>
                 <div class="flex items-center justify-between border-b border-gray-100 pb-3">
                     <h3 class="text-base font-bold text-gray-900">Add Student Record</h3>
@@ -244,21 +246,45 @@
                 </div>
                 <form method="POST" action="{{ route($prefix.'.records.manual-add') }}" class="mt-4 grid gap-3 sm:grid-cols-2">
                     @csrf
-                    <x-ui.field label="Student number *" name="student_number" required />
-                    <x-ui.field label="Program *" name="program" required />
+                    <x-ui.field label="Student number *" name="student_number" placeholder="e.g. 202400059" required />
+                    <x-ui.field label="Program *" name="program" placeholder="e.g. Bachelor of Science in Information Technology" required />
                     <x-ui.field label="Last name *" name="last_name" required />
                     <x-ui.field label="First name *" name="first_name" required />
                     <x-ui.field label="Middle name" name="middle_name" />
-                    <x-ui.field label="CvSU email" name="email" type="email" />
-                    <x-ui.field label="Year level" name="year_level" placeholder="e.g. 1st year" />
-                    <x-ui.field label="Section" name="section" />
-                    <x-ui.field label="Academic year" name="academic_year" placeholder="2026-2027" />
-                    <x-ui.field label="Semester" name="semester" placeholder="1st" />
-                    <x-ui.field label="Sex" name="sex" placeholder="Male or Female" />
-                    <x-ui.field label="Blood type" name="blood_type" />
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-700">Sex</label>
+                        <select name="sex" class="min-h-[42px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                            <option value="">—</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-700">Blood type</label>
+                        <select name="blood_type" class="min-h-[42px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                            <option value="">—</option>
+                            @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bt)
+                                <option value="{{ $bt }}">{{ $bt }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                     <x-ui.field label="Guardian name" name="guardian_name" />
-                    <x-ui.field label="Guardian contact" name="guardian_contact" />
-                    <div class="sm:col-span-2"><x-ui.field label="Address" name="address" /></div>
+                    <x-ui.field label="Guardian contact" name="guardian_contact" placeholder="09XX-XXX-XXXX" />
+                    <div class="sm:col-span-2">
+                        <button type="button" @click="showExtraAdd = !showExtraAdd" class="text-xs font-semibold text-cvsu-green hover:underline">
+                            <span x-text="showExtraAdd ? '− Hide optional portal fields' : '+ Show optional portal fields (email, year, AY, address)'"></span>
+                        </button>
+                    </div>
+                    <template x-if="showExtraAdd">
+                        <div class="sm:col-span-2 grid gap-3 sm:grid-cols-2">
+                            <x-ui.field label="CvSU email" name="email" type="email" />
+                            <x-ui.field label="Year level" name="year_level" placeholder="e.g. 1st year" />
+                            <x-ui.field label="Section" name="section" />
+                            <x-ui.field label="Academic year" name="academic_year" placeholder="2026-2027" />
+                            <x-ui.field label="Semester" name="semester" placeholder="1st" />
+                            <div class="sm:col-span-2"><x-ui.field label="Address" name="address" /></div>
+                        </div>
+                    </template>
                     <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-gray-100">
                         <x-ui.button type="button" variant="outline" @click="addOpen = false">Cancel</x-ui.button>
                         <x-ui.button type="submit">Save student</x-ui.button>
@@ -267,8 +293,8 @@
             </div>
         </div>
 
-        {{-- Edit Student Modal --}}
-        <div x-show="editOpen" x-cloak @keydown.escape.window="editOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true">
+        {{-- Edit Student Modal (matches CSV template attributes) --}}
+        <div x-show="editOpen" x-cloak @keydown.escape.window="editOpen = false" @click="editOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true">
             <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl ring-1 ring-gray-200 max-h-[90dvh] overflow-y-auto" @click.stop>
                 <div class="flex items-center justify-between border-b border-gray-100 pb-3">
                     <h3 class="text-base font-bold text-gray-900">Edit Record · <span class="font-mono" x-text="editRecord.student_number"></span></h3>
@@ -280,16 +306,25 @@
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">First name *</label><input type="text" name="first_name" x-model="editRecord.first_name" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Middle name</label><input type="text" name="middle_name" x-model="editRecord.middle_name" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Program *</label><input type="text" name="program" x-model="editRecord.program" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
-                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Email</label><input type="email" name="email" x-model="editRecord.email" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
-                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Year level</label><input type="text" name="year_level" x-model="editRecord.year_level" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
-                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Section</label><input type="text" name="section" x-model="editRecord.section" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
-                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Academic year</label><input type="text" name="academic_year" x-model="editRecord.academic_year" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
-                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Semester</label><input type="text" name="semester" x-model="editRecord.semester" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Sex</label><select name="sex" x-model="editRecord.sex" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"><option value="">—</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
-                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Blood type</label><input type="text" name="blood_type" x-model="editRecord.blood_type" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Blood type</label><select name="blood_type" x-model="editRecord.blood_type" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"><option value="">—</option>@foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bt)<option value="{{ $bt }}">{{ $bt }}</option>@endforeach</select></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Guardian name</label><input type="text" name="guardian_name" x-model="editRecord.guardian_name" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Guardian contact</label><input type="text" name="guardian_contact" x-model="editRecord.guardian_contact" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
-                    <div class="sm:col-span-2"><label class="block text-xs font-medium text-gray-700 mb-1">Address</label><input type="text" name="address" x-model="editRecord.address" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div class="sm:col-span-2">
+                        <button type="button" @click="showExtraEdit = !showExtraEdit" class="text-xs font-semibold text-cvsu-green hover:underline">
+                            <span x-text="showExtraEdit ? '− Hide optional portal fields' : '+ Show optional portal fields (email, year, AY, address)'"></span>
+                        </button>
+                    </div>
+                    <template x-if="showExtraEdit">
+                        <div class="sm:col-span-2 grid gap-3 sm:grid-cols-2">
+                            <div><label class="block text-xs font-medium text-gray-700 mb-1">Email</label><input type="email" name="email" x-model="editRecord.email" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-700 mb-1">Year level</label><input type="text" name="year_level" x-model="editRecord.year_level" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-700 mb-1">Section</label><input type="text" name="section" x-model="editRecord.section" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-700 mb-1">Academic year</label><input type="text" name="academic_year" x-model="editRecord.academic_year" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-700 mb-1">Semester</label><input type="text" name="semester" x-model="editRecord.semester" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                            <div class="sm:col-span-2"><label class="block text-xs font-medium text-gray-700 mb-1">Address</label><input type="text" name="address" x-model="editRecord.address" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                        </div>
+                    </template>
                     <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-gray-100">
                         <x-ui.button type="button" variant="outline" @click="editOpen = false">Cancel</x-ui.button>
                         <x-ui.button type="submit">Save changes</x-ui.button>
@@ -297,7 +332,7 @@
                 </form>
             </div>
         </div>
-    </x-ui.card>
+    </div>
 
     <x-ui.card title="Step 1 · Upload CSV file" class="mb-6">
         <form method="POST" action="{{ route($prefix.'.records.upload') }}" enctype="multipart/form-data" class="space-y-5" x-data="{ op: '{{ old('operation', 'add_new') }}' }">
