@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PrivacyRequestController;
 use App\Http\Controllers\RecordsImportController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Student\StudentStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/sign-in');
+Route::get('/health', HealthController::class)->middleware('throttle:60,1')->name('health');
 
 // Public Legal Pages
 Route::get('/privacy', [LegalController::class, 'privacy'])->name('legal.privacy');
@@ -215,6 +217,8 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
 // System Administrator Portal
 Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->group(function (): void {
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::post('/system/failed-jobs/retry', [AdminController::class, 'retryFailedJobs'])->name('system.failed-jobs.retry');
+    Route::post('/system/failed-jobs/clear', [AdminController::class, 'clearFailedJobs'])->name('system.failed-jobs.clear');
     Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::view('/users/new', 'admin.user-form', ['isNew' => true])->name('users.new');
     Route::post('/users', [AdminController::class, 'storeStaff'])->name('users.store');

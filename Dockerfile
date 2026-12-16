@@ -1,12 +1,20 @@
 FROM mlocati/php-extension-installer:2 AS php-ext
-FROM node:22-slim AS node-bin
+
+# Stage 1: Build frontend assets (Node/npm stays out of the final runtime image)
+FROM node:22-slim AS node-build
+WORKDIR /build
+COPY package.json package-lock.json vite.config.js ./
+COPY resources ./resources
+RUN npm ci && npm run build
+
+# Stage 2: Production PHP 8.4 + Nginx runtime
 FROM php:8.4-fpm
 
 COPY --from=php-ext /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions bcmath intl opcache pcntl pdo_mysql pdo_pgsql zip gd @composer
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx git unzip \
+    && apt-get install -y --no-install-recommends nginx unzip \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default
 
 RUN cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini
@@ -14,8 +22,8 @@ RUN cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini
 RUN printf '%s\n' \
     'expose_php = Off' \
     'memory_limit = 256M' \
-    'upload_max_filesize = 64M' \
-    'post_max_size = 64M' \
+    'upload_max_filesize = 12M' \
+    'post_max_size = 12M' \
     'session.upload_progress.enabled = 0' \
     'opcache.enable = 1' \
     > /usr/local/etc/php/conf.d/zz-app.ini
@@ -38,7 +46,7 @@ RUN printf '%s\n' \
     '    root /app/public;' \
     '    index index.php index.html;' \
     '    charset utf-8;' \
-    '    client_max_body_size 64m;' \
+    '    client_max_body_size 12m;' \
     '    server_tokens off;' \
     '    access_log /dev/stdout;' \
     '    error_log /dev/stderr;' \
@@ -64,25 +72,24 @@ RUN printf '%s\n' \
     'cd /app' \
     'sed -i "s/__PORT__/${PORT:-3000}/g" /etc/nginx/conf.d/app.conf' \
     'php artisan storage:link >/dev/null 2>&1 || true' \
+    'if [ "${RUN_MIGRATIONS_ON_BOOT:-true}" = "true" ]; then' \
+    '    php artisan migrate --force >&2 || true' \
+    'fi' \
     'php artisan config:cache || true' \
     'php artisan route:cache || true' \
     'php artisan view:cache || true' \
+    '(while true; do php /app/artisan queue:work --sleep=3 --tries=3 --max-time=3600 --queue=critical,default,notifications,notifications-low >&2 || true; sleep 2; done) &' \
+    '(while true; do php /app/artisan schedule:work >&2 || true; sleep 5; done) &' \
     'php-fpm -D' \
     'exec nginx -g "daemon off;"' \
     > /usr/local/bin/ethiodeploy-start \
     && chmod +x /usr/local/bin/ethiodeploy-start
 
-COPY --from=node-bin /usr/local/bin/node /usr/local/bin/node
-COPY --from=node-bin /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
-
 WORKDIR /app
 COPY . .
+COPY --from=node-build /build/public/build ./public/build
 
-RUN composer install --no-dev --optimize-autoloader \
-    && npm ci \
-    && npm run build \
+RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache
 
 CMD ["ethiodeploy-start"]

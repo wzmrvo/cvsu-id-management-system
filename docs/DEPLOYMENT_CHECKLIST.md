@@ -54,6 +54,10 @@ Complete every section in order before pointing public DNS to the production ser
   - **Authorized redirect URIs**: `https://cvsu-id-management-system.ethiodeploy.xyz/auth/google/callback`
 - **Configuration cache refresh procedure after changing `APP_URL`**:
   - The container entrypoint (`ethiodeploy-start` in `Dockerfile`) runs `php artisan config:cache` on boot. After updating `APP_URL` or `GOOGLE_REDIRECT_URI` in EthioDeploy, **redeploy or restart the service** (or run `php artisan config:clear && php artisan config:cache`) so `bootstrap/cache/config.php` is regenerated with the new canonical URL. Do **not** run destructive database or storage commands.
+- **Background workers & migrations on boot (`ethiodeploy-start` in `Dockerfile`)**:
+  - Set `RUN_MIGRATIONS_ON_BOOT=true` on staging/production to run `php artisan migrate --force` safely on container boot (never `migrate:fresh`).
+  - `ethiodeploy-start` runs `php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --queue=critical,default,notifications,notifications-low` and `php artisan schedule:work` in the background (logs to stderr) with Nginx in the foreground.
+  - Monitor worker/scheduler status via `GET /health` (non-PII JSON) or the **Admin → Dashboard → System health** card (includes scheduler heartbeat, queue counts, disk free %, and failed-job retry/clear actions).
 - **Future migration to an institution-approved CvSU domain (e.g., `https://id.cvsu.edu.ph`, once confirmed and authorized)**:
   1. Update `APP_URL` in the host environment to the approved `https://` domain (and clear/update `GOOGLE_REDIRECT_URI` if explicitly set).
   2. Add the new origin and `/auth/google/callback` URI in Google Cloud Console.

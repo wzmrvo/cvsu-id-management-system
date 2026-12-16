@@ -21,8 +21,10 @@ use App\Notifications\ApplicationStatusNotification;
 use App\Services\ActivityLogger;
 use App\Services\ClaimingCalendarService;
 use App\Services\Notifications\MailConfigGuard;
+use App\Services\SystemHealthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -36,13 +38,30 @@ class AdminController extends Controller
 {
     public function __construct(private readonly ActivityLogger $activityLogger) {}
 
-    public function dashboard(): View
+    public function dashboard(SystemHealthService $health): View
     {
         return view('admin.dashboard', [
             'staffCount' => User::query()->whereIn('role', [UserRole::Admin->value, UserRole::Registrar->value])->count(),
             'pendingStaffCount' => User::query()->where('role', UserRole::Registrar->value)->where('approval_status', ApprovalStatus::Pending->value)->count(),
             'recentLogs' => ActivityLog::query()->with('actor')->latest('id')->limit(10)->get(),
+            'systemHealth' => $health->summary(),
         ]);
+    }
+
+    public function retryFailedJobs(Request $request): RedirectResponse
+    {
+        Artisan::call('queue:retry', ['id' => ['all']]);
+        $this->activityLogger->log('system.failed_jobs_retried', $request->user(), null, [], $request->ip(), $request->userAgent());
+
+        return back()->with('status', 'Queued all failed jobs for retry.');
+    }
+
+    public function clearFailedJobs(Request $request): RedirectResponse
+    {
+        Artisan::call('queue:flush');
+        $this->activityLogger->log('system.failed_jobs_cleared', $request->user(), null, [], $request->ip(), $request->userAgent());
+
+        return back()->with('status', 'Cleared failed jobs log.');
     }
 
     public function users(Request $request): View

@@ -5,6 +5,7 @@ use App\Services\DataManagement\ActivityLogMaintenance;
 use App\Services\DataManagement\DataFilter;
 use App\Services\DataManagement\TrashCategoryRegistry;
 use App\Services\DataManagement\UpkeepService;
+use App\Services\SystemHealthService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -107,6 +108,7 @@ Artisan::command('data:auto-purge', function (TrashCategoryRegistry $registry) {
     return 0;
 })->purpose('Permanently purge trashed records older than trash.hold_days when enabled');
 
+Schedule::call(fn () => SystemHealthService::recordSchedulerHeartbeat())->everyMinute();
 Schedule::command('notifications:send-reminders')->dailyAt('08:00');
 Schedule::command('data:upkeep')->dailyAt('02:30');
 Schedule::command('data:auto-purge')->dailyAt('03:00');
