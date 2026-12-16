@@ -59,7 +59,7 @@ class SettingsSeeder extends Seeder
             ],
             'data.max_batch_items' => ['value' => 20000],
             'data.password_fresh_minutes' => ['value' => 5],
-            'data.cooldown_seconds' => ['value' => 10],
+            'data.cooldown_seconds' => ['value' => 6],
             'data.token_ttl_minutes' => ['value' => 10],
             'data.db_limit_mb' => ['value' => 512],
         ];

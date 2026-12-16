@@ -260,5 +260,6 @@
 </div>
 <x-legal.cookie-notice />
 <x-ui.toasts />
+<x-ui.confirm-delete-modal />
 </body>
 </html>

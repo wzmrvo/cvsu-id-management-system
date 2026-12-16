@@ -1,4 +1,4 @@
-@props(['cooldownSeconds' => 10])
+@props(['cooldownSeconds' => 6])
 
 <div
     x-data="dataManagementWizard({
@@ -147,8 +147,17 @@
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Re-enter your Admin password *</label>
                     <input type="password" x-model="form.password" autocomplete="current-password" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
                 </div>
+                <div class="rounded-xl border px-3.5 py-2.5 text-xs"
+                     :class="form.action === 'purge' ? 'border-red-200 bg-red-50 text-red-900' : 'border-amber-200 bg-amber-50 text-amber-900'">
+                    <template x-if="form.action === 'purge'">
+                        <span><strong>Warning:</strong> This action is irreversible and cannot be undone.</span>
+                    </template>
+                    <template x-if="form.action !== 'purge'">
+                        <span>This operation will be logged in the Data Management audit history.</span>
+                    </template>
+                </div>
                 <p class="text-xs text-gray-600" x-show="cooldown > 0">
-                    Safety cooldown: <strong x-text="cooldown"></strong>s remaining…
+                    Safety countdown: <strong x-text="cooldown"></strong>s remaining…
                 </p>
                 <div class="flex justify-between gap-3 pt-4 border-t border-gray-100">
                     <button type="button" @click="step = 4" class="rounded-lg px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-gray-300">← Back</button>

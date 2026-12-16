@@ -130,11 +130,20 @@
                                 </form>
                             @endif
 
-                            <form method="POST" action="{{ route('admin.students.destroy', $student) }}" class="ml-auto" onsubmit="return confirm('Move student account {{ $student->student_number }} to Trash?');">
-                                @csrf
-                                @method('DELETE')
-                                <x-ui.button type="submit" variant="danger-outline" size="sm">Delete account</x-ui.button>
-                            </form>
+                            <div class="ml-auto">
+                                <x-ui.button
+                                    type="button"
+                                    variant="danger-outline"
+                                    size="sm"
+                                    @click="$dispatch('open-confirm-delete', {
+                                        title: 'Move student account to Trash',
+                                        message: 'Student {{ $student->student_number }} will be moved to Trash.',
+                                        actionUrl: '{{ route('admin.students.destroy', $student) }}',
+                                        method: 'DELETE',
+                                        permanent: false
+                                    })"
+                                >Delete account</x-ui.button>
+                            </div>
                         </div>
                     @endif
                 </x-ui.card>

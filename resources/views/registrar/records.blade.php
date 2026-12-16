@@ -234,23 +234,17 @@
                                         <button type="submit" class="text-amber-700 hover:underline">Roll back</button>
                                     </form>
                                 @endif
-                                <div x-data="{ confirmDelete: false }" class="inline-block">
-                                    <button type="button" @click="confirmDelete = true" class="text-red-700 hover:underline">Delete</button>
-                                    <div x-show="confirmDelete" x-cloak @keydown.escape.window="confirmDelete = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-                                        <div @click.outside="confirmDelete = false" class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
-                                            <h3 class="text-base font-semibold text-cvsu-ink">Delete CSV import?</h3>
-                                            <p class="mt-2 text-sm text-gray-600">Remove <strong>{{ $imp->filename }}</strong> and its staged/uploaded file from import history? Existing official student records are preserved, and this deletion is recorded in the history log.</p>
-                                            <div class="mt-5 flex justify-end gap-2">
-                                                <button type="button" @click="confirmDelete = false" class="min-h-[40px] rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
-                                                <form method="POST" action="{{ route($prefix.'.records.destroy', $imp) }}">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="min-h-[40px] rounded-lg bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800">Yes, delete import</button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                                <button
+                                    type="button"
+                                    @click="$dispatch('open-confirm-delete', {
+                                        title: 'Move CSV import to Trash',
+                                        message: 'Import {{ $imp->filename }} will be moved to Trash. Existing official student records are preserved.',
+                                        actionUrl: '{{ route($prefix.'.records.destroy', $imp) }}',
+                                        method: 'DELETE',
+                                        permanent: false
+                                    })"
+                                    class="text-red-700 hover:underline"
+                                >Delete</button>
                             </div>
                         </td>
                     </tr>

@@ -45,11 +45,18 @@
                                     </x-ui.button>
                                 </form>
                                 @if (! $member->is_active)
-                                    <form method="POST" action="{{ route('admin.users.destroy', $member) }}" onsubmit="return confirm('Move inactive staff account {{ $member->email }} to Trash?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <x-ui.button type="submit" size="sm" variant="danger-outline">Delete</x-ui.button>
-                                    </form>
+                                    <x-ui.button
+                                        type="button"
+                                        size="sm"
+                                        variant="danger-outline"
+                                        @click="$dispatch('open-confirm-delete', {
+                                            title: 'Move staff account to Trash',
+                                            message: 'Inactive staff account {{ $member->email }} will be moved to Trash.',
+                                            actionUrl: '{{ route('admin.users.destroy', $member) }}',
+                                            method: 'DELETE',
+                                            permanent: false
+                                        })"
+                                    >Delete</x-ui.button>
                                 @endif
                             </div>
                         @else
