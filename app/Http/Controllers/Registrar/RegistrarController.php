@@ -232,8 +232,14 @@ class RegistrarController extends Controller
 
     public function verifySecond(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService, ConsentService $consentService): RedirectResponse
     {
+        if ($request->boolean('student_refused') && $request->boolean('claiming_notice_shown')) {
+            return back()->withErrors([
+                'second_verification' => 'Choose either student agreement or student refusal — both cannot be checked at the same time.',
+            ]);
+        }
+
         if ($request->boolean('student_refused')) {
-            $this->activityLogger->log('claim.refusal_escalated', $request->user(), $schedule->application, [
+            app(ActivityLogger::class)->log('claim.refusal_escalated', $request->user(), $schedule->application, [
                 'schedule_id' => $schedule->id,
             ], $request->ip(), $request->userAgent());
 
@@ -276,11 +282,16 @@ class RegistrarController extends Controller
         return back()->with('status', 'Second verification recorded.');
     }
 
-    public function captureDeskSignature(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService): RedirectResponse
+    public function captureDeskSignature(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService, DocumentStore $documents): RedirectResponse
     {
         $data = $request->validate([
-            'signature_data' => ['required', 'string'],
+            'signature_data' => ['nullable', 'string'],
+            'signature_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
+
+        if (empty($data['signature_data']) && ! $request->hasFile('signature_file')) {
+            return back()->withErrors(['signature' => 'Please draw or upload the student desk signature first.']);
+        }
 
         $claim = $schedule->application->claim;
         if ($claim === null) {
@@ -288,7 +299,18 @@ class RegistrarController extends Controller
         }
 
         try {
-            $claimingService->captureSignature($claim, $request->user(), $data['signature_data']);
+            if ($request->hasFile('signature_file')) {
+                $doc = $documents->storeUpload($claim->application, DocumentType::Signature, $request->file('signature_file'), $request->user());
+                $claim->update([
+                    'signature_document_id' => $doc->id,
+                    'signature_attempts' => $claim->signature_attempts + 1,
+                ]);
+                app(ActivityLogger::class)->log('claim.signature_captured', $request->user(), $claim->application, [
+                    'attempts' => $claim->signature_attempts,
+                ]);
+            } else {
+                $claimingService->captureSignature($claim, $request->user(), (string) $data['signature_data']);
+            }
         } catch (DomainException $e) {
             return back()->withErrors(['signature' => $e->getMessage()]);
         }

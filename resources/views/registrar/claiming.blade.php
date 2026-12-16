@@ -49,16 +49,28 @@
                             @if ($claim && $claim->info_check_passed)
                                 <p class="mt-2 text-sm font-medium text-cvsu-green">Completed ({{ $claim->second_verification->value }})</p>
                                 @if (! $claim->claimed_at)
-                                    <form method="POST" action="{{ route('registrar.verification.replace-photo', $app) }}" enctype="multipart/form-data" class="mt-3 space-y-2 border-t border-gray-100 pt-3">
-                                        @csrf
-                                        <x-ui.file-upload
-                                            name="photo"
-                                            label="Upload / Update Desk Photo"
-                                            hint="JPG or PNG · Max 5 MB"
-                                            accept="image/jpeg,image/png"
-                                        />
-                                        <x-ui.button type="submit" size="sm" variant="outline">Save photo</x-ui.button>
-                                    </form>
+                                    <div x-data="{ confirmPhoto: false }" class="mt-3 border-t border-gray-100 pt-3">
+                                        <form x-ref="photoForm" method="POST" action="{{ route('registrar.verification.replace-photo', $app) }}" enctype="multipart/form-data" class="space-y-2">
+                                            @csrf
+                                            <x-ui.file-upload
+                                                name="photo"
+                                                label="Upload / Update Desk Photo"
+                                                hint="JPG or PNG · Max 5 MB"
+                                                accept="image/jpeg,image/png"
+                                            />
+                                            <x-ui.button type="button" size="sm" variant="outline" @click="confirmPhoto = true">Save photo</x-ui.button>
+                                        </form>
+                                        <div x-show="confirmPhoto" x-cloak @keydown.escape.window="confirmPhoto = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4" role="dialog" aria-modal="true">
+                                            <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl ring-1 ring-gray-200" @click.stop>
+                                                <h3 class="text-sm font-bold text-gray-900">Confirm photo update</h3>
+                                                <p class="mt-1.5 text-xs text-gray-600">Save this desk photo as the active ID photo for {{ $app->student_number }}? The previous photo version is preserved in history.</p>
+                                                <div class="mt-4 flex justify-end gap-2">
+                                                    <x-ui.button type="button" size="sm" variant="outline" @click="confirmPhoto = false">Cancel</x-ui.button>
+                                                    <x-ui.button type="button" size="sm" @click="$refs.photoForm.submit()">Confirm &amp; Save</x-ui.button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 @endif
                             @else
                                 <form method="POST" action="{{ route('registrar.claiming.verify', $sched) }}" enctype="multipart/form-data" class="mt-3 space-y-3">
@@ -87,23 +99,28 @@
                         </div>
 
                         {{-- Step 2: Desk Signature --}}
-                        <div class="rounded-xl border border-gray-200 p-4" x-data="{ sigData: '' }">
+                        <div class="rounded-xl border border-gray-200 p-4" x-data="{ sigData: '', sigOk: false, confirmSig: false }">
                             <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">2. Desk Signature</p>
                             @if ($claim && $claim->signature_document_id)
                                 <p class="mt-2 text-sm font-medium text-cvsu-green">Signature captured ({{ $claim->signature_attempts }} attempt(s))</p>
                             @elseif ($claim)
-                                <div class="mt-2" x-on:signature-change="sigData = ($event.detail && $event.detail.ok) ? $event.detail.src : ''">
-                                    <canvas x-ref="deskPad" width="400" height="120" class="h-28 w-full rounded-lg border border-dashed border-gray-300 bg-white"
-                                        x-data="{ d: false }"
-                                        x-on:mousedown="d = true; $el.getContext('2d').beginPath(); $el.getContext('2d').moveTo($event.offsetX, $event.offsetY)"
-                                        x-on:mousemove="if(d){ const c=$el.getContext('2d'); c.lineWidth=2; c.lineTo($event.offsetX, $event.offsetY); c.stroke(); }"
-                                        x-on:mouseup="d = false; sigData = $el.toDataURL('image/png')"></canvas>
-                                </div>
-                                <form method="POST" action="{{ route('registrar.claiming.signature', $sched) }}" class="mt-2">
+                                <form x-ref="sigForm" method="POST" action="{{ route('registrar.claiming.signature', $sched) }}" enctype="multipart/form-data" class="mt-3 space-y-3"
+                                      x-on:signature-change="sigOk = Boolean($event.detail && $event.detail.ok); sigData = ($event.detail && $event.detail.src && $event.detail.src.startsWith('data:')) ? $event.detail.src : ''">
                                     @csrf
                                     <input type="hidden" name="signature_data" x-bind:value="sigData">
-                                    <x-ui.button type="submit" size="sm" x-bind:disabled="!sigData">Save desk signature</x-ui.button>
+                                    <x-ui.signature-upload name="signature_file" :compact="true" />
+                                    <x-ui.button type="button" size="sm" x-bind:disabled="!sigOk" @click="confirmSig = true">Save desk signature</x-ui.button>
                                 </form>
+                                <div x-show="confirmSig" x-cloak @keydown.escape.window="confirmSig = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4" role="dialog" aria-modal="true">
+                                    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl ring-1 ring-gray-200" @click.stop>
+                                        <h3 class="text-sm font-bold text-gray-900">Confirm desk signature</h3>
+                                        <p class="mt-1.5 text-xs text-gray-600">Save this desk signature for {{ $app->student_number }} and proceed to ID printing?</p>
+                                        <div class="mt-4 flex justify-end gap-2">
+                                            <x-ui.button type="button" size="sm" variant="outline" @click="confirmSig = false">Cancel</x-ui.button>
+                                            <x-ui.button type="button" size="sm" @click="$refs.sigForm.submit()">Confirm &amp; Save</x-ui.button>
+                                        </div>
+                                    </div>
+                                </div>
                             @else
                                 <p class="mt-2 text-xs text-gray-500">Complete step 1 first.</p>
                             @endif
