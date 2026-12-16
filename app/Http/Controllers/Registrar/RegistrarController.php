@@ -285,12 +285,16 @@ class RegistrarController extends Controller
     public function captureDeskSignature(Request $request, ClaimSchedule $schedule, ClaimingService $claimingService, DocumentStore $documents): RedirectResponse
     {
         $data = $request->validate([
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
             'signature_data' => ['nullable', 'string'],
             'signature_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
 
-        if (empty($data['signature_data']) && ! $request->hasFile('signature_file')) {
-            return back()->withErrors(['signature' => 'Please draw or upload the student desk signature first.']);
+        $hasPhoto = $request->hasFile('photo');
+        $hasSignature = ! empty($data['signature_data']) || $request->hasFile('signature_file');
+
+        if (! $hasPhoto && ! $hasSignature) {
+            return back()->withErrors(['signature' => 'Please draw/upload a desk signature or select a desk photo first.']);
         }
 
         $claim = $schedule->application->claim;
@@ -299,6 +303,14 @@ class RegistrarController extends Controller
         }
 
         try {
+            if ($hasPhoto) {
+                $photoDoc = $documents->storeUpload($claim->application, DocumentType::PhotoFaceToFace, $request->file('photo'), $request->user());
+                $claim->update(['face_document_id' => $photoDoc->id]);
+                app(ActivityLogger::class)->log('claim.face_photo_updated', $request->user(), $claim->application, [
+                    'document_id' => $photoDoc->id,
+                ]);
+            }
+
             if ($request->hasFile('signature_file')) {
                 $doc = $documents->storeUpload($claim->application, DocumentType::Signature, $request->file('signature_file'), $request->user());
                 $claim->update([
@@ -308,14 +320,14 @@ class RegistrarController extends Controller
                 app(ActivityLogger::class)->log('claim.signature_captured', $request->user(), $claim->application, [
                     'attempts' => $claim->signature_attempts,
                 ]);
-            } else {
+            } elseif (! empty($data['signature_data'])) {
                 $claimingService->captureSignature($claim, $request->user(), (string) $data['signature_data']);
             }
         } catch (DomainException $e) {
             return back()->withErrors(['signature' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Desk signature captured.');
+        return back()->with('status', 'Desk photo and/or signature saved.');
     }
 
     public function createPrintJob(Request $request, Application $application, PrintJobService $printJobService): RedirectResponse
