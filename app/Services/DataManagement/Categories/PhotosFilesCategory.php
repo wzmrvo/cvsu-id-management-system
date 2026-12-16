@@ -100,6 +100,14 @@ class PhotosFilesCategory extends BaseTrashCategory
             $this->fileTrash->purgeFromTrash('application_documents', (int) $id);
         }
 
+        if ($ids !== []) {
+            DB::table('photo_enhancements')->whereIn('source_document_id', $ids)->delete();
+            DB::table('photo_enhancements')->whereIn('result_document_id', $ids)->update(['result_document_id' => null]);
+            DB::table('claims')->whereIn('face_document_id', $ids)->update(['face_document_id' => null]);
+            DB::table('claims')->whereIn('signature_document_id', $ids)->update(['signature_document_id' => null]);
+            DB::table('application_documents')->whereIn('derived_from_id', $ids)->update(['derived_from_id' => null]);
+        }
+
         $purged = $this->purgeTrashedByIds('application_documents', $ids);
 
         return ['affected' => ['application_documents' => $purged], 'total' => $purged];

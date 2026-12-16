@@ -7,6 +7,7 @@ use App\Enums\DataSubjectRequestStatus;
 use App\Enums\DataSubjectRequestType;
 use App\Enums\DocumentState;
 use App\Enums\DocumentType;
+use App\Enums\EnhancementStatus;
 use App\Enums\ImportOperation;
 use App\Enums\MessageCategory;
 use App\Enums\UserRole;
@@ -17,6 +18,7 @@ use App\Models\DataSubjectRequest;
 use App\Models\EnrollmentImport;
 use App\Models\EnrollmentRecord;
 use App\Models\NotificationLog;
+use App\Models\PhotoEnhancement;
 use App\Models\StudentAccountSetting;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -124,7 +126,7 @@ class DataManagementPhaseEightNineTest extends TestCase
 
         // Seed data across every category
         $app = Application::factory()->create(['user_id' => $student->id, 'student_number' => '202499777']);
-        ApplicationDocument::query()->create([
+        $supersededDoc = ApplicationDocument::query()->create([
             'application_id' => $app->id,
             'type' => DocumentType::PhotoSubmitted,
             'disk' => 'local',
@@ -135,6 +137,14 @@ class DataManagementPhaseEightNineTest extends TestCase
             'sha256' => hash('sha256', 'p'),
             'state' => DocumentState::Superseded,
             'uploaded_by' => $student->id,
+        ]);
+        PhotoEnhancement::query()->create([
+            'application_id' => $app->id,
+            'source_document_id' => $supersededDoc->id,
+            'requested_by' => $student->id,
+            'provider' => 'gd',
+            'operations' => ['crop' => true],
+            'status' => EnhancementStatus::Completed,
         ]);
 
         $import = EnrollmentImport::query()->create([
