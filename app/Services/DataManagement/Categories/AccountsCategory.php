@@ -165,7 +165,11 @@ class AccountsCategory extends BaseTrashCategory
 
         if ($action === 'trash' || $action === 'anonymize') {
             $query->whereNull('deleted_at');
-            $filter->applyDateColumn($query, 'created_at', $this->retentionFloorDays());
+            if ($filter->preset === 'deactivated') {
+                $query->where('is_active', false);
+            } else {
+                $filter->applyDateColumn($query, 'created_at', $this->retentionFloorDays());
+            }
 
             // Exclude users with active claim schedules or active print jobs
             $query->whereNotExists(function (Builder $sub): void {

@@ -133,6 +133,16 @@ class DataManagementPhaseTwoThreeTest extends TestCase
 
         $this->assertSame(1, $snapshot['counts']['users']);
         $this->assertSame(2, $snapshot['excluded']['protected_admins_or_self']);
+
+        // Recent deactivated account matches 'deactivated' preset regardless of 90d retention floor
+        $recentDeactivated = User::factory()->create(['role' => UserRole::Student, 'is_active' => false]);
+        $deactivatedSnap = app(SnapshotService::class)->build(
+            'accounts',
+            'trash',
+            DataFilter::fromArray(['preset' => 'deactivated']),
+            $admin1->id,
+        );
+        $this->assertSame(1, $deactivatedSnap['counts']['users']);
     }
 
     public function test_confirmation_service_issues_and_consumes_one_time_token(): void
