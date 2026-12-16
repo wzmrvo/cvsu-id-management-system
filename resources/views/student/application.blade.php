@@ -333,7 +333,7 @@
         </ol>
     </x-ui.card>
 
-    <form x-ref="applicationForm" method="POST" action="{{ route('student.application.store') }}" enctype="multipart/form-data" class="mx-auto max-w-4xl">
+    <form x-ref="applicationForm" method="POST" action="{{ route('student.application.store') }}" enctype="multipart/form-data" class="mx-auto max-w-4xl" x-on:input="window.__cvsuAppDirty = true" x-on:change="window.__cvsuAppDirty = true" x-on:submit="window.__cvsuAppDirty = false">
         @csrf
         <input type="hidden" name="type" x-bind:value="appType">
         <input type="hidden" name="province" x-bind:value="f.province_name">
@@ -626,11 +626,11 @@
             </x-ui.card>
         </div>
 
-        <div class="mt-5 flex items-center justify-between gap-3">
+        <div class="sticky bottom-[4.5rem] z-10 mt-5 flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white/95 p-3 shadow-sm backdrop-blur-xs md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none">
             <div><x-ui.button variant="outline" x-show="step > 1" x-on:click="back()">Back</x-ui.button></div>
         <div x-show="submitError" x-cloak role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700" x-text="submitError"></div>
 
-        <div class="mt-5 flex items-center justify-between gap-3">
+        <div class="sticky bottom-[4.5rem] z-10 mt-5 flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white/95 p-3 shadow-sm backdrop-blur-xs md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none">
             <div><x-ui.button variant="outline" x-show="step > 1" x-on:click="back()">Back</x-ui.button></div>
             <div class="flex gap-2">
                 <x-ui.button type="button" x-show="step < 6" x-on:click="next()">Continue <x-ui.icon name="arrow-right" /></x-ui.button>

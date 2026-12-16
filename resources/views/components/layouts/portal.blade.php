@@ -122,12 +122,9 @@
             <p class="px-1 text-white/75">registrar@cvsu.edu.ph · Indang, Cavite</p>
         </div>
         <div class="border-t border-white/10 p-3">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" title="Sign out" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/85 transition hover:bg-white/10 hover:text-white" :class="collapsed && 'md:justify-center md:px-0'">
-                    <x-ui.icon name="logout" class="h-[18px] w-[18px]" /><span :class="collapsed && 'md:hidden'">Sign out</span>
-                </button>
-            </form>
+            <button type="button" title="Sign out" x-on:click="$dispatch('open-signout', { trigger: $el })" class="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/85 transition hover:bg-white/10 hover:text-white" :class="collapsed && 'md:justify-center md:px-0'">
+                <x-ui.icon name="logout" class="h-[18px] w-[18px]" /><span :class="collapsed && 'md:hidden'">Sign out</span>
+            </button>
         </div>
     </aside>
 
@@ -228,10 +225,7 @@
                     </button>
                     <div x-show="o" x-cloak x-transition class="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 text-sm shadow-lg">
                         <a href="{{ url($person[2]) }}" class="block px-4 py-2 hover:bg-gray-50">{{ $role === 'student' ? 'Profile' : 'My workspace' }}</a>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="block w-full px-4 py-2 text-left text-red-700 hover:bg-red-50">Sign out</button>
-                        </form>
+                        <button type="button" x-on:click="o = false; $dispatch('open-signout', { trigger: $el })" class="block min-h-[44px] w-full px-4 py-2 text-left text-red-700 hover:bg-red-50">Sign out</button>
                     </div>
                 </div>
             </div>
@@ -261,5 +255,51 @@
 <x-legal.cookie-notice />
 <x-ui.toasts />
 <x-ui.confirm-delete-modal />
+
+{{-- Shared Sign-Out Confirmation Modal --}}
+<div
+    x-data="{
+        open: false,
+        dirty: false,
+        triggerEl: null,
+        showModal(detail) {
+            this.triggerEl = detail && detail.trigger ? detail.trigger : document.activeElement;
+            this.dirty = Boolean(window.__cvsuAppDirty);
+            this.open = true;
+            this.$nextTick(() => { this.$refs.cancelBtn && this.$refs.cancelBtn.focus(); });
+        },
+        closeModal() {
+            this.open = false;
+            this.$nextTick(() => { if (this.triggerEl && typeof this.triggerEl.focus === 'function') { this.triggerEl.focus(); } });
+        }
+    }"
+    x-on:open-signout.window="showModal($event.detail)"
+    x-on:keydown.escape.window="if (open) closeModal()"
+    x-show="open"
+    x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="signout-modal-title"
+>
+    <div x-on:click.outside="closeModal()" class="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
+        <h2 id="signout-modal-title" class="text-lg font-semibold text-gray-900">Sign out?</h2>
+        <p class="mt-2 text-sm text-gray-600">You will need to sign in again to continue.</p>
+        <p x-show="dirty" x-cloak class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+            Unsaved changes in your application will be lost.
+        </p>
+        <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" x-ref="cancelBtn" x-on:click="closeModal()" class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                Cancel
+            </button>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800">
+                    Sign out
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
 </body>
 </html>

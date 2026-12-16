@@ -51,5 +51,26 @@ class DirectEmailModuleTest extends TestCase
         $this->actingAs($admin)->postJson('/admin/email/log-open', [
             'typed_email' => 'outsider@gmail.com',
         ])->assertStatus(422);
+
+        // Admin sees Registrar quick-pick; registrar does not
+        $this->actingAs($admin)->get('/admin/email')
+            ->assertOk()
+            ->assertSee("switchMode('registrar')", false);
+        $this->actingAs($registrar)->get('/registrar/email')
+            ->assertOk()
+            ->assertDontSee("switchMode('registrar')", false);
+
+        // Search endpoint omits guardian, address, phone, and student_number
+        $searchJson = $this->actingAs($registrar)->getJson('/registrar/email/users/search?role=student')
+            ->assertOk()
+            ->json('users.0');
+        $this->assertArrayNotHasKey('guardian_name', $searchJson);
+        $this->assertArrayNotHasKey('guardian_contact', $searchJson);
+        $this->assertArrayNotHasKey('student_number', $searchJson);
+
+        // Portal layout includes shared sign-out confirmation modal
+        $this->actingAs($registrar)->get('/registrar/email')
+            ->assertSee('Sign out?')
+            ->assertSee('You will need to sign in again to continue.');
     }
 }

@@ -24,6 +24,7 @@ class DirectEmailController extends Controller
 
         return view('staff.email.index', [
             'role' => $role,
+            'isAdmin' => $user->isAdmin(),
             'canTypeUnlisted' => $user->isAdmin(),
             'allowedDomains' => array_values(array_map('strtolower', (array) $allowedDomains)),
         ]);
@@ -32,27 +33,37 @@ class DirectEmailController extends Controller
     public function searchUsers(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q', ''));
+        $roleFilter = trim((string) $request->query('role', ''));
 
         $users = User::query()
             ->where('is_active', true)
             ->where('approval_status', ApprovalStatus::Approved)
+            ->when(in_array($roleFilter, ['student', 'registrar', 'admin'], true), function ($query) use ($roleFilter): void {
+                $query->where('role', $roleFilter);
+            })
             ->when($q !== '', function ($query) use ($q): void {
                 $query->where(function ($sub) use ($q): void {
                     $sub->where('name', 'like', "%{$q}%")
-                        ->orWhere('email', 'like', "%{$q}%")
-                        ->orWhere('student_number', 'like', "%{$q}%");
+                        ->orWhere('email', 'like', "%{$q}%");
                 });
             })
+            ->with(['applications' => fn ($aq) => $aq->latest('id')->with('claimSchedule')])
             ->orderBy('name')
             ->limit(25)
-            ->get(['public_id', 'name', 'email', 'role', 'student_number'])
-            ->map(fn (User $u): array => [
-                'public_id' => $u->public_id,
-                'name' => $u->name,
-                'email' => $u->email,
-                'role' => ucfirst($u->role->value),
-                'student_number' => $u->student_number,
-            ]);
+            ->get(['id', 'public_id', 'name', 'email', 'role'])
+            ->map(function (User $u): array {
+                $latestApp = $u->applications->first();
+
+                return [
+                    'public_id' => $u->public_id,
+                    'name' => $u->name,
+                    'email' => $u->email,
+                    'role' => ucfirst($u->role->value),
+                    'program' => $latestApp?->program ?? '—',
+                    'status' => $latestApp?->status?->value ? ucfirst(str_replace('_', ' ', $latestApp->status->value)) : 'No application',
+                    'reference_no' => $latestApp?->claimSchedule?->reference_no ?? '',
+                ];
+            });
 
         return response()->json(['users' => $users]);
     }
