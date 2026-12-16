@@ -65,22 +65,28 @@
                         <form method="POST" action="{{ route('student.application.resubmit', $application) }}" enctype="multipart/form-data" class="space-y-4">
                             @csrf
                             @if ($showAll || in_array('photo', $flaggedItems, true))
-                                <div>
-                                    <label class="mb-1 block text-sm font-medium text-gray-700">New 1x1 JPG Photo</label>
-                                    <input type="file" name="photo" accept="image/jpeg" class="block w-full text-sm text-gray-600">
-                                </div>
+                                <x-ui.file-upload
+                                    name="photo"
+                                    label="New 1x1 JPG Photo"
+                                    hint="JPG / JPEG · Max 5 MB"
+                                    accept="image/jpeg"
+                                />
                             @endif
                             @if ($showAll || in_array('signature', $flaggedItems, true))
-                                <div>
-                                    <label class="mb-1 block text-sm font-medium text-gray-700">New Signature Image</label>
-                                    <input type="file" name="signature_file" accept="image/png,image/jpeg" class="block w-full text-sm text-gray-600">
-                                </div>
+                                <x-ui.file-upload
+                                    name="signature_file"
+                                    label="New Signature Image"
+                                    hint="PNG or JPG · Max 2 MB"
+                                    accept="image/png,image/jpeg"
+                                />
                             @endif
                             @if (in_array('affidavit', $flaggedItems, true))
-                                <div>
-                                    <label class="mb-1 block text-sm font-medium text-gray-700">New Affidavit of Loss</label>
-                                    <input type="file" name="affidavit" accept="application/pdf,image/png,image/jpeg" class="block w-full text-sm text-gray-600">
-                                </div>
+                                <x-ui.file-upload
+                                    name="affidavit"
+                                    label="New Affidavit of Loss"
+                                    hint="PDF, PNG, or JPG · Max 5 MB"
+                                    accept="application/pdf,image/png,image/jpeg"
+                                />
                             @endif
                             @if (in_array('guardian', $flaggedItems, true))
                                 <div class="grid gap-3 sm:grid-cols-2">
