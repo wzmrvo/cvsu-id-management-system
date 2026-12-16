@@ -38,6 +38,8 @@
                         ?? $activeDocs->firstWhere('type', \App\Enums\DocumentType::PhotoSubmitted);
                     $appSigDoc = $claim?->signatureDocument
                         ?? $activeDocs->firstWhere('type', \App\Enums\DocumentType::Signature);
+                    $photoFileExists = $appPhotoDoc && $appPhotoDoc->disk && $appPhotoDoc->path && \Illuminate\Support\Facades\Storage::disk($appPhotoDoc->disk)->exists($appPhotoDoc->path);
+                    $sigFileExists = $appSigDoc && $appSigDoc->disk && $appSigDoc->path && \Illuminate\Support\Facades\Storage::disk($appSigDoc->disk)->exists($appSigDoc->path);
                     $readyToPrint = $claim && $claim->info_check_passed && ($claim->signature_document_id || $appSigDoc);
                 @endphp
                 <dl class="grid gap-3 text-sm sm:grid-cols-3">
@@ -67,25 +69,42 @@
                                     <p class="mb-2 text-xs font-semibold text-gray-700">
                                         {{ $claim?->faceDocument ? 'Face-to-Face Replacement Photo' : 'Submitted 1×1 Photo' }}
                                     </p>
-                                    @if ($appPhotoDoc)
+                                    @if ($photoFileExists)
                                         <div class="mx-auto aspect-square w-36 overflow-hidden rounded-lg border border-gray-200 bg-white">
                                             <img src="{{ route('registrar.documents.show', $appPhotoDoc) }}" alt="Student ID photo" class="h-full w-full object-cover">
                                         </div>
                                     @else
-                                        <p class="text-xs text-red-600">No photo on file.</p>
+                                        <p class="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+                                            Photo file is missing from server storage (likely cleared by a server redeploy). Use <strong>Replace photo</strong> below to upload a new 1×1 photo.
+                                        </p>
                                     @endif
                                 </div>
                                 <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
                                     <p class="mb-2 text-xs font-semibold text-gray-700">Retrieved Application E-Signature</p>
-                                    @if ($appSigDoc)
+                                    @if ($sigFileExists)
                                         <div class="mx-auto flex h-36 w-full max-w-xs items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white p-2">
                                             <img src="{{ route('registrar.documents.show', $appSigDoc) }}" alt="Student signature" class="max-h-full max-w-full object-contain">
                                         </div>
                                     @else
-                                        <p class="text-xs text-red-600">No signature on file.</p>
+                                        <p class="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+                                            Signature file is missing from server storage (likely cleared by a server redeploy).
+                                        </p>
                                     @endif
                                 </div>
                             </div>
+
+                            @if ($claim && $claim->info_check_passed && ! $sigFileExists)
+                                <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4" x-data="{ sigData: '' }">
+                                    <p class="mb-2 text-xs font-semibold text-amber-900">Signature file missing on server — capture replacement signature before printing:</p>
+                                    <form method="POST" action="{{ route('registrar.claiming.signature', $sched) }}" enctype="multipart/form-data" class="space-y-3"
+                                          x-on:signature-change="sigData = ($event.detail && $event.detail.src && $event.detail.src.startsWith('data:')) ? $event.detail.src : ''">
+                                        @csrf
+                                        <input type="hidden" name="signature_data" x-bind:value="sigData">
+                                        <x-ui.signature-upload name="signature_file" :compact="true" />
+                                        <x-ui.button type="submit" size="sm" busy>Save replacement signature</x-ui.button>
+                                    </form>
+                                </div>
+                            @endif
 
                             @if ($claim && $claim->info_check_passed)
                                 <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
