@@ -66,4 +66,18 @@ class StudentStatusController extends Controller
 
         return redirect()->route('student.status')->with('status', 'Correction resubmitted for registrar review.');
     }
+
+    public function destroy(Request $request, Application $application): RedirectResponse
+    {
+        Gate::authorize('update', $application);
+
+        try {
+            $this->submissionService->withdrawToTrash($application, $request->user());
+        } catch (DomainException $e) {
+            return back()->withErrors(['application' => $e->getMessage()]);
+        }
+
+        return redirect()->route('student.application')
+            ->with('status', 'Your ID application has been withdrawn and moved to Trash. Any reserved claiming slot was released.');
+    }
 }

@@ -4,6 +4,7 @@
             <h1 class="text-2xl font-bold text-cvsu-ink">Your Data Privacy Rights</h1>
             <p class="mt-2 text-sm text-gray-600">
                 Under Republic Act No. 10173 (Data Privacy Act of 2012), you may submit an access request (view a copy of your data), or request correction, erasure/blocking, or raise an objection or complaint.
+                If you have an un-claimed ID application (including a scheduled appointment), you can also withdraw/delete it directly from <a href="{{ route('student.status') }}" class="font-semibold text-cvsu-green hover:underline">My application</a> to release your slot and move it to Trash.
                 Note that records required for university identity issuance, audit logging, and legal duties may be retained per university policy.
             </p>
 

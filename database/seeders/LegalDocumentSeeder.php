@@ -37,22 +37,22 @@ class LegalDocumentSeeder extends Seeder
         $documents = [
             [
                 'type' => LegalDocumentType::PrivacyPolicy,
-                'version' => '1.1.0',
+                'version' => '1.2.0',
                 'is_material' => true,
                 'title' => 'Privacy Policy — CvSU Student ID Portal',
-                'summary' => 'The short version: Cavite State University collects only the student, emergency contact, photo, and signature details needed to verify your identity, print your CvSU Student ID, and notify you about your claiming schedule.',
+                'summary' => 'The short version: Cavite State University collects only the student, emergency contact, photo, and signature details needed to verify your identity, print your CvSU Student ID, and notify you about your claiming schedule. Deleted items move to Trash before permanent disposal.',
                 'body' => $this->privacyBody(),
             ],
             [
                 'type' => LegalDocumentType::Terms,
-                'version' => '1.0.0',
+                'version' => '1.1.0',
                 'title' => 'Terms and Conditions — CvSU Student ID Portal',
-                'summary' => 'The short version: Provide accurate information and a genuine photo of yourself, keep your @cvsu.edu.ph account secure, and follow Office of the University Registrar verification and claiming rules.',
+                'summary' => 'The short version: Provide accurate information and a genuine photo of yourself, keep your @cvsu.edu.ph account secure, follow Registrar verification and claiming rules, and withdraw un-claimed applications anytime to release your slot.',
                 'body' => $this->termsBody(),
             ],
             [
                 'type' => LegalDocumentType::CookiePolicy,
-                'version' => '1.0.0',
+                'version' => '1.1.0',
                 'title' => 'Cookie Policy — CvSU Student ID Portal',
                 'summary' => 'The short version: This portal uses only strictly necessary cookies to keep you signed in and protect forms; no analytics or advertising cookies are used.',
                 'body' => $this->cookieBody(),
@@ -125,13 +125,14 @@ We collect only the information needed to verify your enrollment, process your a
 ## 6. Who We Share Data With
 Personal data is kept confidential and shared only as necessary for ID issuance or when permitted by law:
 - **Storage & Infrastructure:** {{hosting_location}}
-- **Email Delivery:** {{email_provider}} (receives your `@cvsu.edu.ph` address and non-sensitive status message only; never your address, guardian, photos, or documents).
+- **Email & Messaging:** {{email_provider}} (receives your `@cvsu.edu.ph` address and non-sensitive status notifications only; never your address, guardian, photos, or documents). Staff may also use in-app Messages or open an official compose draft in Gmail.
 - **SMS Provider:** {{sms_provider}}
 - **Optional External AI Tool (Google Gemini):** This portal does **not** send your photo to Google Gemini automatically. If you choose to click "Open Gemini (Free)" yourself, you are sending your photo outside this system under Google's own terms. Your original photo stays inside this portal.
 
-## 7. How Long We Keep Your Data
+## 7. How Long We Keep Your Data & Trash Safeguards
 - **Uploaded photos, signatures, COR, and affidavits:** {{retention_photos_days}}
 - **Application, claim, print, and audit records:** {{retention_records_note}}
+- **Two-step Trash & permanent disposal:** Withdrawn applications, deleted conversations, and removed records are first moved to **Admin Trash** (recoverable during the hold period) before permanent deletion by an authorized System Administrator. Hash-chained audit logs preserve integrity even when older rows are archived.
 
 ## 8. How We Protect Your Data
 - Sensitive fields (street address, guardian name, guardian contact) are encrypted in the database.
@@ -144,6 +145,7 @@ You have the right to:
 - **Access** your personal data by submitting an access request from your Profile ("My privacy" → **Privacy request**);
 - **Rectify / correct** inaccurate data;
 - **Object** or **withdraw optional consent** at any time;
+- **Withdraw an un-claimed application:** If your ID has not yet been claimed, you may withdraw/delete your application (including a scheduled appointment) directly from **My application**, which releases your claiming slot and moves the application to Trash;
 - **Request erasure or blocking** where allowed by law (records required for identity issuance, audit, and university duties may be retained per University policy);
 - **File a complaint** with our Data Protection Officer (**{{dpo_email}}**) or with the National Privacy Commission (NPC).
 
@@ -174,7 +176,8 @@ Keep your `@cvsu.edu.ph` account credentials confidential. You are responsible f
 - **Registrar review:** Submitting an application does not guarantee immediate approval; the Office of the University Registrar makes the final verification decision.
 - **Provisional slot hold:** A claiming slot chosen during Step 5 is a provisional hold and is confirmed with a claiming reference number only after Registrar approval.
 - **Personal claiming reference:** Your claiming reference and QR code are personal to you and valid only for your assigned date and session.
-- **Missed appointments:** Missed claiming slots follow the reschedule limit configured by the Office of the University Registrar.
+- **Flagged corrections:** If the Registrar requests a correction, you may update only the flagged fields or files before the deadline.
+- **Withdrawing your application:** You may withdraw/delete an un-claimed application (including a scheduled appointment) from **My application**; doing so releases your claiming slot and moves the application to Trash.
 
 ## 5. Acceptable Use
 You agree not to scrape, probe, bypass access controls, or attempt to view another user's records. Misuse may result in account suspension and referral to University disciplinary authorities.

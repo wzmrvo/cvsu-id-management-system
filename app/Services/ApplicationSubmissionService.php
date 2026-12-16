@@ -12,13 +12,16 @@ use App\Events\ApplicationStatusChanged;
 use App\Models\Application;
 use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
+use App\Models\DataManagementRun;
 use App\Models\EnrollmentRecord;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\DataManagement\FileTrashService;
 use App\Services\Legal\ConsentService;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ApplicationSubmissionService
 {
@@ -251,6 +254,92 @@ class ApplicationSubmissionService
             );
 
             return $resubmitted;
+        });
+    }
+
+    public function withdrawToTrash(Application $application, User $student): void
+    {
+        if ($application->status === ApplicationStatus::Claimed) {
+            throw new DomainException('Claimed ID applications cannot be withdrawn. Submit a Data Privacy Request if needed.');
+        }
+
+        $batchId = (string) Str::uuid();
+        $now = now();
+        $reason = 'Withdrawn by student';
+
+        DB::transaction(function () use ($application, $student, $batchId, $now, $reason): void {
+            $activeSchedules = ClaimSchedule::query()
+                ->where('application_id', $application->id)
+                ->whereIn('status', [ClaimScheduleStatus::ProvisionalHold->value, ClaimScheduleStatus::Scheduled->value])
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($activeSchedules as $activeSchedule) {
+                $slot = ClaimingSlot::query()->whereKey($activeSchedule->claiming_slot_id)->lockForUpdate()->first();
+                if ($slot !== null && $slot->booked_count > 0) {
+                    $slot->decrement('booked_count');
+                }
+
+                $activeSchedule->update([
+                    'status' => ClaimScheduleStatus::Cancelled,
+                    'active_key' => null,
+                    'revoked_at' => $now,
+                    'revoked_reason' => $reason,
+                ]);
+            }
+
+            $fileTrash = app(FileTrashService::class);
+            $docs = DB::table('application_documents')
+                ->where('application_id', $application->id)
+                ->whereNull('deleted_at')
+                ->get();
+
+            foreach ($docs as $doc) {
+                $fileTrash->moveToTrash(
+                    batchId: $batchId,
+                    sourceTable: 'application_documents',
+                    sourceId: (int) $doc->id,
+                    disk: (string) ($doc->disk ?: 'local'),
+                    originalPath: (string) $doc->path,
+                    mimeType: $doc->mime,
+                    sizeBytes: (int) ($doc->size_bytes ?? 0),
+                    sha256: $doc->sha256,
+                );
+            }
+
+            $trashMeta = [
+                'deleted_at' => $now,
+                'deleted_by' => $student->id,
+                'deleted_reason' => $reason,
+                'trash_batch_id' => $batchId,
+            ];
+
+            DB::table('application_documents')->where('application_id', $application->id)->whereNull('deleted_at')->update($trashMeta);
+            DB::table('photo_enhancements')->where('application_id', $application->id)->whereNull('deleted_at')->update($trashMeta);
+            DB::table('verification_reviews')->where('application_id', $application->id)->whereNull('deleted_at')->update($trashMeta);
+            DB::table('claim_schedules')->where('application_id', $application->id)->whereNull('deleted_at')->update($trashMeta);
+            DB::table('applications')->where('id', $application->id)->whereNull('deleted_at')->update($trashMeta);
+
+            DataManagementRun::query()->create([
+                'batch_id' => $batchId,
+                'actor_id' => $student->id,
+                'actor_role' => $student->role?->value ?? 'student',
+                'action' => 'trash',
+                'category' => 'applications',
+                'filters_json' => ['application_id' => $application->id],
+                'impact_counts_json' => ['applications' => 1],
+                'status' => 'completed',
+                'reason' => $reason,
+                'started_at' => $now,
+                'finished_at' => $now,
+                'created_at' => $now,
+            ]);
+
+            app(ActivityLogger::class)->log('application.withdrawn_to_trash', $student, null, [
+                'application_id' => $application->id,
+                'student_number' => $application->student_number,
+                'batch_id' => $batchId,
+            ]);
         });
     }
 

@@ -73,6 +73,7 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->name('student.')
     Route::get('/submitted', [StudentApplicationController::class, 'submitted'])->name('submitted');
     Route::get('/status', [StudentStatusController::class, 'show'])->name('status');
     Route::post('/application/{application}/resubmit', [StudentStatusController::class, 'resubmit'])->name('application.resubmit');
+    Route::delete('/application/{application}', [StudentStatusController::class, 'destroy'])->name('application.destroy');
     Route::get('/documents/{document}', StudentDocumentController::class)->name('documents.show');
     Route::get('/schedule', [StudentScheduleController::class, 'show'])->name('schedule');
     Route::get('/schedule/{schedule}/slip', [StudentScheduleController::class, 'downloadSlip'])->name('schedule.slip');

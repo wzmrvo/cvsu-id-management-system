@@ -121,6 +121,25 @@
                             <x-ui.button size="sm" href="{{ route('student.schedule') }}">Open claiming slip</x-ui.button>
                         </div>
                     @endif
+                    @if ($application->status->value !== 'claimed')
+                        <div class="mt-4 border-t border-gray-100 pt-3">
+                            <x-ui.button
+                                type="button"
+                                size="sm"
+                                variant="danger-outline"
+                                class="w-full"
+                                @click="$dispatch('open-confirm-delete', {
+                                    title: 'Withdraw & move application to Trash',
+                                    message: 'Withdraw your ID application ({{ $application->student_number }})? Any reserved claiming appointment will be released and the application will be moved to Trash.',
+                                    actionUrl: '{{ route('student.application.destroy', $application) }}',
+                                    method: 'DELETE',
+                                    permanent: false
+                                })"
+                            >
+                                Withdraw / Delete application
+                            </x-ui.button>
+                        </div>
+                    @endif
                 </x-ui.card>
 
                 <x-ui.card title="Uploaded documents">

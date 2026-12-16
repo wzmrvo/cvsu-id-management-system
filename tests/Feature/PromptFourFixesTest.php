@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AcademicStatus;
 use App\Enums\ApplicationStatus;
+use App\Enums\ClaimScheduleStatus;
 use App\Enums\DocumentState;
 use App\Enums\DocumentType;
 use App\Enums\PrintJobDriver;
@@ -13,6 +14,7 @@ use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\CardTemplate;
 use App\Models\Claim;
+use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
 use App\Models\PrintJob;
 use App\Models\StudentAccountSetting;
@@ -20,6 +22,7 @@ use App\Models\User;
 use App\Services\Printing\CardRenderer;
 use App\Services\Printing\PrintJobService;
 use Database\Seeders\CardTemplateSeeder;
+use Database\Seeders\LegalDocumentSeeder;
 use Database\Seeders\SettingsSeeder;
 use DomainException;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -236,5 +239,32 @@ class PromptFourFixesTest extends TestCase
 
         $this->assertSoftDeleted('users', ['id' => $student->id]);
         $this->assertSoftDeleted('student_account_settings', ['id' => $setting->id]);
+    }
+
+    public function test_student_can_withdraw_scheduled_application_to_trash_and_release_slot(): void
+    {
+        $this->seed(LegalDocumentSeeder::class);
+
+        $student = User::factory()->create(['role' => UserRole::Student, 'student_number' => '202499889']);
+        $slot = ClaimingSlot::factory()->create(['capacity' => 10, 'booked_count' => 1]);
+        $app = Application::factory()->create([
+            'user_id' => $student->id,
+            'student_number' => '202499889',
+            'status' => ApplicationStatus::Scheduled,
+        ]);
+        $sched = ClaimSchedule::factory()->create([
+            'application_id' => $app->id,
+            'claiming_slot_id' => $slot->id,
+            'status' => ClaimScheduleStatus::Scheduled,
+        ]);
+
+        $this->actingAs($student)
+            ->delete(route('student.application.destroy', $app))
+            ->assertRedirect(route('student.application'));
+
+        $this->assertSoftDeleted('applications', ['id' => $app->id]);
+        $this->assertSame(0, $slot->refresh()->booked_count);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'application.withdrawn_to_trash']);
+        $this->assertDatabaseHas('legal_documents', ['version' => '1.2.0', 'is_current' => true]);
     }
 }
