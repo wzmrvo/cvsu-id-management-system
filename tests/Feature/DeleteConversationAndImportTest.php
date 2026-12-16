@@ -35,13 +35,20 @@ class DeleteConversationAndImportTest extends TestCase
         $this->actingAs($registrar)->delete("/registrar/messages/{$thread->public_id}")->assertRedirect('/registrar/messages');
         $this->actingAs($registrar)->get('/registrar/messages')->assertOk()->assertDontSee('Student Question');
 
-        // Admin thread delete
+        // Admin thread delete -> moves to Trash immediately
         $adminThread = $svc->createDirectThread($admin, $student, MessageCategory::Account, 'Admin Notice', 'Account check');
         $this->actingAs($admin)->get("/admin/messages/{$adminThread->public_id}")->assertOk()->assertSee('Delete conversation');
         $this->actingAs($admin)->delete("/admin/messages/{$adminThread->public_id}")->assertRedirect('/admin/messages');
         $this->actingAs($admin)->get('/admin/messages')->assertOk()->assertDontSee('Admin Notice');
 
+        $this->assertSoftDeleted('message_threads', ['id' => $thread->id]);
+        $this->assertSoftDeleted('message_threads', ['id' => $adminThread->id]);
         $this->assertDatabaseHas('activity_logs', ['action' => 'messaging.conversation_deleted']);
+        $this->assertDatabaseHas('data_management_runs', ['category' => 'messages', 'action' => 'trash']);
+
+        // Student and Registrar cannot access Admin Trash or permanent purge
+        $this->actingAs($student)->delete(route('admin.data.trash.purge', ['category' => 'messages', 'batch_id' => 'test']))->assertForbidden();
+        $this->actingAs($registrar)->delete(route('admin.data.trash.purge', ['category' => 'messages', 'batch_id' => 'test']))->assertForbidden();
     }
 
     public function test_registrar_can_delete_old_csv_import_and_see_history_log(): void

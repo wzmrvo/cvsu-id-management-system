@@ -79,6 +79,9 @@ class MessagesCategory extends BaseTrashCategory
 
         if ($action === 'restore') {
             $restoredThreads = $this->restoreByIds('message_threads', $threadIds);
+            if ($threadIds !== []) {
+                DB::table('message_threads')->whereIn('id', $threadIds)->update(['hidden_by_user_ids' => null]);
+            }
             $restoredMessages = $this->restoreByIds('messages', $messageIds);
 
             return [

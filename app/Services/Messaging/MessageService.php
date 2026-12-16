@@ -10,6 +10,7 @@ use App\Enums\MessageThreadKind;
 use App\Enums\MessageThreadStatus;
 use App\Enums\UserRole;
 use App\Models\Application;
+use App\Models\DataManagementRun;
 use App\Models\Message;
 use App\Models\MessageRecipient;
 use App\Models\MessageThread;
@@ -18,6 +19,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class MessageService
 {
@@ -206,6 +208,54 @@ class MessageService
                     ->where('user_id', $actor->id)
                     ->whereNull('read_at')
                     ->update(['read_at' => now()]);
+            }
+
+            $freshThread = $thread->fresh();
+            $hiddenIds = array_map('intval', $freshThread?->hidden_by_user_ids ?? []);
+            $participantIds = $messageIds->isNotEmpty()
+                ? MessageRecipient::query()->whereIn('message_id', $messageIds)->distinct()->pluck('user_id')->map(fn ($id): int => (int) $id)->all()
+                : [];
+            $participantIds[] = (int) $thread->created_by;
+            $participantIds = array_values(array_unique(array_filter($participantIds)));
+            $allParticipantsHid = $participantIds !== [] && count(array_diff($participantIds, $hiddenIds)) === 0;
+
+            if ($actor->isAdmin() || $allParticipantsHid) {
+                $batchId = (string) Str::uuid();
+                $now = now();
+
+                if ($messageIds->isNotEmpty()) {
+                    DB::table('messages')->whereIn('id', $messageIds->all())->whereNull('deleted_at')->update([
+                        'deleted_at' => $now,
+                        'deleted_by' => $actor->id,
+                        'deleted_reason' => 'Conversation deleted',
+                        'trash_batch_id' => $batchId,
+                    ]);
+                }
+
+                DB::table('message_threads')->where('id', $thread->id)->whereNull('deleted_at')->update([
+                    'deleted_at' => $now,
+                    'deleted_by' => $actor->id,
+                    'deleted_reason' => 'Conversation deleted',
+                    'trash_batch_id' => $batchId,
+                ]);
+
+                DataManagementRun::query()->create([
+                    'batch_id' => $batchId,
+                    'actor_id' => $actor->id,
+                    'actor_role' => $actor->role?->value ?? 'student',
+                    'action' => 'trash',
+                    'category' => 'messages',
+                    'filters_json' => ['thread_id' => $thread->id],
+                    'impact_counts_json' => [
+                        'message_threads' => 1,
+                        'messages' => $messageIds->count(),
+                    ],
+                    'status' => 'completed',
+                    'reason' => 'Conversation deleted',
+                    'started_at' => $now,
+                    'finished_at' => $now,
+                    'created_at' => $now,
+                ]);
             }
 
             $this->activityLogger->log('messaging.conversation_deleted', $actor, $thread, [
