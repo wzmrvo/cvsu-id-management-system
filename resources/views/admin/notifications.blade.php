@@ -76,6 +76,19 @@
                                             <button type="submit" class="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50">Mark invalid</button>
                                         </form>
                                     @endif
+                                    <button
+                                        type="button"
+                                        @click="$dispatch('open-confirm-delete', {
+                                            title: 'Move notification log to Trash',
+                                            message: 'Move this delivery log entry ({{ $log->template }}) to Trash?',
+                                            actionUrl: '{{ route('admin.notifications.destroy', $log) }}',
+                                            method: 'DELETE',
+                                            permanent: false
+                                        })"
+                                        class="rounded border border-gray-200 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                                    >
+                                        Delete
+                                    </button>
                                 </div>
                             </td>
                         </tr>

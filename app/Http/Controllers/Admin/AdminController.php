@@ -382,6 +382,43 @@ class AdminController extends Controller
         return back()->with('status', 'Address flagged as invalid/bounced.');
     }
 
+    public function destroyNotification(Request $request, NotificationLog $log): RedirectResponse
+    {
+        $batchId = (string) Str::uuid();
+        $now = now();
+
+        DB::transaction(function () use ($log, $request, $batchId, $now): void {
+            DB::table('notification_logs')->where('id', $log->id)->update([
+                'deleted_at' => $now,
+                'deleted_by' => $request->user()->id,
+                'deleted_reason' => 'Deleted from notification delivery log',
+                'trash_batch_id' => $batchId,
+            ]);
+
+            DataManagementRun::query()->create([
+                'batch_id' => $batchId,
+                'actor_id' => $request->user()->id,
+                'actor_role' => $request->user()->role?->value ?? 'admin',
+                'action' => 'trash',
+                'category' => 'notifications',
+                'filters_json' => ['notification_log_id' => $log->id],
+                'impact_counts_json' => ['notification_logs' => 1],
+                'status' => 'completed',
+                'reason' => 'Deleted from notification delivery log',
+                'started_at' => $now,
+                'finished_at' => $now,
+                'created_at' => $now,
+            ]);
+
+            $this->activityLogger->log('admin.notification_deleted', $request->user(), null, [
+                'notification_log_id' => $log->id,
+                'batch_id' => $batchId,
+            ]);
+        });
+
+        return back()->with('status', 'Notification log moved to Trash.');
+    }
+
     public function sendTestEmail(Request $request, MailConfigGuard $guard): RedirectResponse
     {
         $admin = $request->user();

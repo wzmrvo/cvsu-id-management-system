@@ -140,5 +140,18 @@ class DataManagementPhaseFourTest extends TestCase
             ->assertRedirect(route('admin.data.trash'));
 
         $this->assertSame(0, NotificationLog::withTrashed()->count());
+
+        // Delete directly from Notification delivery log -> moves to Trash
+        $log2 = NotificationLog::query()->create([
+            'user_id' => $student->id,
+            'channel' => 'email',
+            'template' => 'status_update',
+            'dedupe_key' => 'dm-p4-2',
+            'status' => 'sent',
+        ]);
+        $this->actingAs($admin)
+            ->delete(route('admin.notifications.destroy', $log2))
+            ->assertRedirect();
+        $this->assertSoftDeleted('notification_logs', ['id' => $log2->id]);
     }
 }
