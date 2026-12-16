@@ -45,10 +45,14 @@
         </div>
     </x-ui.card>
 @else
+@php
+    $hasClaimedId = ($claimedApplication ?? null) !== null;
+@endphp
 <div x-data="{
         step: 1,
         tried: false,
-        appType: '{{ old('type', 'new') }}',
+        appType: '{{ $hasClaimedId ? 'replacement' : old('type', 'new') }}',
+        replacementConfirmed: {{ $hasClaimedId && old('type') !== 'replacement' ? 'false' : 'true' }},
         corRequired: {{ $corRequired ? 'true' : 'false' }},
         recordMatched: false,
         lookupMessage: '',
@@ -298,14 +302,20 @@
     <x-ui.page-header title="Apply for your student ID" subtitle="Only details printed on your physical CvSU ID are collected. Fields marked * are required."
         :crumbs="[['Dashboard', route('student.dashboard')], ['ID application', null]]">
         <x-slot:actions>
-            <div class="inline-flex rounded-lg border border-gray-200 bg-white p-1 text-xs">
-                <button type="button" x-on:click="appType = 'new'"
-                    :class="appType === 'new' ? 'bg-cvsu-green text-white font-semibold' : 'text-gray-600 hover:text-cvsu-ink'"
-                    class="rounded-md px-3 py-1.5 transition">New ID</button>
-                <button type="button" x-on:click="appType = 'replacement'"
-                    :class="appType === 'replacement' ? 'bg-amber-600 text-white font-semibold' : 'text-gray-600 hover:text-cvsu-ink'"
-                    class="rounded-md px-3 py-1.5 transition">Lost ID Replacement</button>
-            </div>
+            @if ($hasClaimedId)
+                <span class="inline-flex items-center rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
+                    Lost ID Replacement
+                </span>
+            @else
+                <div class="inline-flex rounded-lg border border-gray-200 bg-white p-1 text-xs">
+                    <button type="button" x-on:click="appType = 'new'"
+                        :class="appType === 'new' ? 'bg-cvsu-green text-white font-semibold' : 'text-gray-600 hover:text-cvsu-ink'"
+                        class="rounded-md px-3 py-1.5 transition">New ID</button>
+                    <button type="button" x-on:click="appType = 'replacement'"
+                        :class="appType === 'replacement' ? 'bg-amber-600 text-white font-semibold' : 'text-gray-600 hover:text-cvsu-ink'"
+                        class="rounded-md px-3 py-1.5 transition">Lost ID Replacement</button>
+                </div>
+            @endif
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -319,6 +329,30 @@
         </x-ui.alert>
     @endif
 
+    @if ($hasClaimedId)
+        <div x-show="!replacementConfirmed" x-cloak class="mx-auto max-w-2xl">
+            <x-ui.card class="border-l-4 border-l-amber-500">
+                <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800">
+                    Existing Claimed ID Found
+                </span>
+                <h2 class="mt-3 text-lg font-semibold text-cvsu-ink">Did you lose or damage your student ID?</h2>
+                <p class="mt-1.5 text-sm text-gray-600">
+                    Our records show that your CvSU Student ID ({{ $claimedApplication->public_id }}) has already been claimed.
+                    Students who already hold an ID may only apply for a <strong>Lost ID Replacement</strong> (requires an Affidavit of Loss and Cashier Official Receipt).
+                </p>
+                <div class="mt-5 flex flex-wrap gap-3">
+                    <x-ui.button type="button" x-on:click="appType = 'replacement'; replacementConfirmed = true">
+                        Yes — Apply for Lost ID Replacement
+                    </x-ui.button>
+                    <x-ui.button variant="outline" href="{{ route('student.dashboard') }}">
+                        Back to Dashboard
+                    </x-ui.button>
+                </div>
+            </x-ui.card>
+        </div>
+    @endif
+
+    <div x-show="replacementConfirmed" x-cloak>
     <x-ui.card class="mb-6">
         <ol class="grid grid-cols-2 gap-3 text-center text-xs sm:grid-cols-3 lg:grid-cols-6" aria-label="Form steps">
             @foreach(['Student & Guardian Info', 'Requirements', '1x1 photo', 'E-signature', 'Claiming schedule', 'Review & ID preview'] as $i => $l)
@@ -626,8 +660,6 @@
             </x-ui.card>
         </div>
 
-        <div class="sticky bottom-[4.5rem] z-10 mt-5 flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white/95 p-3 shadow-sm backdrop-blur-xs md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none">
-            <div><x-ui.button variant="outline" x-show="step > 1" x-on:click="back()">Back</x-ui.button></div>
         <div x-show="submitError" x-cloak role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700" x-text="submitError"></div>
 
         <div class="sticky bottom-[4.5rem] z-10 mt-5 flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white/95 p-3 shadow-sm backdrop-blur-xs md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none">
@@ -638,6 +670,7 @@
             </div>
         </div>
     </form>
+    </div>
 
     {{-- Submit Confirmation Modal --}}
     <div

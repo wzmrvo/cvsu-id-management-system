@@ -33,10 +33,17 @@ class StudentApplicationController extends Controller
             ->latest('id')
             ->first();
 
+        $claimedApplication = Application::query()
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'claimed')
+            ->latest('id')
+            ->first();
+
         return view('student.application', [
             'user' => $request->user(),
             'corRequired' => (bool) ($corSetting['enabled'] ?? false),
             'activeApplication' => $activeApplication,
+            'claimedApplication' => $claimedApplication,
         ]);
     }
 
@@ -87,6 +94,17 @@ class StudentApplicationController extends Controller
             return back()->withErrors([
                 'application' => 'You already have an active ID application in progress or scheduled for claiming.',
             ]);
+        }
+
+        $hasClaimed = Application::query()
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'claimed')
+            ->exists();
+
+        if ($hasClaimed && $request->input('type') !== 'replacement') {
+            return back()->withErrors([
+                'type' => 'You have already claimed your Student ID. Please submit a Lost ID Replacement application instead.',
+            ])->withInput();
         }
 
         if (app(FileStorageMeter::class)->isUploadBlocked()) {
