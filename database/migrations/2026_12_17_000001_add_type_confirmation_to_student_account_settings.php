@@ -20,6 +20,7 @@ return new class extends Migration
     {
         Schema::table('student_account_settings', function (Blueprint $table): void {
             $table->dropConstrainedForeignId('type_confirmed_by');
+            $table->dropIndex(['type_confirmation_status']);
             $table->dropColumn(['type_confirmation_status', 'type_confirmed_at', 'type_confirmation_remarks']);
         });
     }
