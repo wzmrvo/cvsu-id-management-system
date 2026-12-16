@@ -17,5 +17,5 @@
 @if($href)
     <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }} @if($busy) x-data="{ loading: false }" x-on:click="loading = true" @endif>@if($busy){!! $spinner !!}@endif{{ $slot }}</a>
 @else
-    <button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }} @if($busy) x-data="{ loading: false }" x-on:click="loading = true" @endif>@if($busy){!! $spinner !!}@endif{{ $slot }}</button>
+    <button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }} @if($busy) x-data="{ loading: false }" x-on:click="if ($el.closest('form') && !$el.closest('form').checkValidity()) { return; } loading = true" @endif>@if($busy){!! $spinner !!}@endif{{ $slot }}</button>
 @endif

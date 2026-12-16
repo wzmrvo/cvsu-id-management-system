@@ -127,10 +127,10 @@
         </div>
     </div>
 
-    <div class="grid gap-5 sm:grid-cols-2">
-        <div>
-            <label for="{{ $name }}" class="mb-1.5 block text-sm font-medium text-gray-700">Upload your photo *</label>
-            <label for="{{ $name }}" class="relative flex aspect-square w-full max-w-xs cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 text-center text-sm text-gray-600 transition hover:border-cvsu-green hover:bg-cvsu-green-50/40 focus-within:ring-2 focus-within:ring-cvsu-green/30">
+    <div class="grid items-center gap-6 sm:grid-cols-2">
+        <div class="flex flex-col items-center text-center">
+            <label for="{{ $name }}" class="mb-2 block text-sm font-medium text-gray-700">Upload your photo *</label>
+            <label for="{{ $name }}" class="relative mx-auto flex aspect-square w-full max-w-xs cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 text-center text-sm text-gray-600 transition hover:border-cvsu-green hover:bg-cvsu-green-50/40 focus-within:ring-2 focus-within:ring-cvsu-green/30">
                 <span class="flex flex-col items-center px-5">
                     <span class="mb-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-cvsu-green-50 text-cvsu-green ring-1 ring-cvsu-green/20">
                         <x-ui.icon name="camera" class="h-5 w-5" />
@@ -140,7 +140,7 @@
                 </span>
                 <input id="{{ $name }}" name="{{ $name }}" type="file" accept="image/png,image/jpeg" class="sr-only" x-on:change="pick($event)">
             </label>
-            <p x-show="fileName" x-cloak class="mt-2 text-xs text-gray-600">Selected: <span x-text="fileName" class="font-semibold text-gray-800"></span></p>
+            <p x-show="fileName" x-cloak class="mt-2 text-center text-xs text-gray-600">Selected: <span x-text="fileName" class="font-semibold text-gray-800"></span></p>
         </div>
 
         <div class="flex flex-col justify-between space-y-4">
@@ -164,8 +164,8 @@
         </div>
     </div>
 
-    <div x-show="src" x-cloak class="grid gap-4 sm:grid-cols-2">
-        <figure>
+    <div x-show="src" x-cloak class="grid justify-items-center gap-5 sm:grid-cols-2">
+        <figure class="w-full max-w-xs">
             <figcaption class="mb-2 flex items-center justify-between text-sm font-medium text-gray-700">
                 <span>Original upload</span>
             </figcaption>
@@ -173,7 +173,7 @@
                 <img :src="src" alt="Original uploaded photo" class="h-full w-full object-contain">
             </div>
         </figure>
-        <figure x-show="croppedSrc">
+        <figure x-show="croppedSrc" class="w-full max-w-xs">
             <figcaption class="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-gray-700">
                 <span>1:1 ID preview</span>
                 <span class="rounded-full bg-cvsu-green-50 px-2.5 py-0.5 text-[11px] font-semibold text-cvsu-green-dark">1:1 Ready</span>

@@ -87,6 +87,9 @@
         claimingSlotId: '{{ old('claiming_slot_id', '') }}',
         claimingSlotLabel: '',
         agree: false,
+        confirmSubmitModal: false,
+        submitting: false,
+        submitError: '',
         async init() {
             try {
                 const [provRes, slotsRes] = await Promise.all([
@@ -250,7 +253,46 @@
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
         },
-        back() { this.step--; this.tried = false; }
+        back() { this.step--; this.tried = false; this.submitError = ''; },
+        prepareSubmit() {
+            this.submitError = '';
+            const form = this.$refs.applicationForm;
+            if (!form) return;
+
+            const step4Consent = form.querySelector('input[name="consents[photo_and_signature_processing]"]');
+            if (step4Consent && !step4Consent.checked) {
+                this.step = 4;
+                this.submitError = 'Please tick the photo and e-signature processing consent checkbox in Step 4 before submitting.';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            const step5Consent = form.querySelector('input[name="consents[claiming_and_printing]"]');
+            if (step5Consent && !step5Consent.checked) {
+                this.step = 5;
+                this.submitError = 'Please tick the claiming and printing consent checkbox in Step 5 before submitting.';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            const step6Consent = form.querySelector('input[name="consents[id_application_processing]"]');
+            if (step6Consent && !step6Consent.checked) {
+                this.submitError = 'Please tick the ID application processing consent checkbox above before submitting.';
+                return;
+            }
+
+            if (!this.agree) {
+                this.submitError = 'Please confirm that the information you provided is true.';
+                return;
+            }
+
+            this.confirmSubmitModal = true;
+        },
+        confirmAndSubmit() {
+            if (this.submitting) return;
+            this.submitting = true;
+            this.$refs.applicationForm.submit();
+        }
     }">
     <x-ui.page-header title="Apply for your student ID" subtitle="Only details printed on your physical CvSU ID are collected. Fields marked * are required."
         :crumbs="[['Dashboard', route('student.dashboard')], ['ID application', null]]">
@@ -290,7 +332,7 @@
         </ol>
     </x-ui.card>
 
-    <form method="POST" action="{{ route('student.application.store') }}" enctype="multipart/form-data" class="max-w-4xl">
+    <form x-ref="applicationForm" method="POST" action="{{ route('student.application.store') }}" enctype="multipart/form-data" class="mx-auto max-w-4xl">
         @csrf
         <input type="hidden" name="type" x-bind:value="appType">
         <input type="hidden" name="province" x-bind:value="f.province_name">
@@ -585,12 +627,68 @@
 
         <div class="mt-5 flex items-center justify-between gap-3">
             <div><x-ui.button variant="outline" x-show="step > 1" x-on:click="back()">Back</x-ui.button></div>
+        <div x-show="submitError" x-cloak role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700" x-text="submitError"></div>
+
+        <div class="mt-5 flex items-center justify-between gap-3">
+            <div><x-ui.button variant="outline" x-show="step > 1" x-on:click="back()">Back</x-ui.button></div>
             <div class="flex gap-2">
                 <x-ui.button type="button" x-show="step < 6" x-on:click="next()">Continue <x-ui.icon name="arrow-right" /></x-ui.button>
-                <x-ui.button type="submit" x-show="step === 6" x-cloak x-bind:disabled="!agree" busy>Submit application</x-ui.button>
+                <x-ui.button type="button" x-show="step === 6" x-cloak x-bind:disabled="!agree || submitting" x-on:click="prepareSubmit()">Submit application</x-ui.button>
             </div>
         </div>
     </form>
+
+    {{-- Submit Confirmation Modal --}}
+    <div
+        x-show="confirmSubmitModal"
+        x-cloak
+        @keydown.escape.window="if (!submitting) confirmSubmitModal = false"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="submit-confirm-title"
+    >
+        <div @click.outside="if (!submitting) confirmSubmitModal = false" class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center rounded-full bg-cvsu-green-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-cvsu-green-dark">
+                        Final Confirmation
+                    </span>
+                    <h2 id="submit-confirm-title" class="mt-2 text-lg font-semibold text-gray-900">Submit your ID application?</h2>
+                </div>
+                <button type="button" @click="if (!submitting) confirmSubmitModal = false" class="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600" aria-label="Close modal">✕</button>
+            </div>
+
+            <p class="mt-2 text-xs leading-relaxed text-gray-600">
+                Please verify your details below. Once submitted, your application enters Registrar verification and your claiming slot is provisionally held.
+            </p>
+
+            <dl class="mt-4 space-y-2 rounded-xl border border-gray-200 bg-gray-50 p-3.5 text-xs">
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500">Student number</dt>
+                    <dd class="font-mono font-semibold text-gray-900" x-text="f.student_number"></dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500">Name on ID</dt>
+                    <dd class="font-semibold text-gray-900 text-right" x-text="fullIdName()"></dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500">Claiming hold</dt>
+                    <dd class="font-semibold text-cvsu-green-dark text-right" x-text="claimingDate + ' · ' + claimingSlotLabel"></dd>
+                </div>
+            </dl>
+
+            <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" @click="if (!submitting) confirmSubmitModal = false" :disabled="submitting" class="min-h-[42px] rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                    Review again
+                </button>
+                <button type="button" @click="confirmAndSubmit()" :disabled="submitting" class="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-cvsu-green px-4 py-2 text-xs font-semibold text-white hover:bg-cvsu-green-dark disabled:opacity-70">
+                    <svg x-show="submitting" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                    <span x-text="submitting ? 'Submitting application...' : 'Confirm &amp; Submit'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 @endif
 </x-layouts.portal>
