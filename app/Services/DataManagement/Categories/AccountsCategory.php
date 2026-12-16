@@ -174,7 +174,7 @@ class AccountsCategory extends BaseTrashCategory
             DB::table('activity_logs')->whereIn('actor_id', $ids)->update(['actor_id' => null]);
             DB::table('data_subject_requests')->whereIn('user_id', $ids)->delete();
             DB::table('notification_logs')->whereIn('user_id', $ids)->delete();
-            DB::table('message_recipients')->whereIn('recipient_id', $ids)->delete();
+            DB::table('message_recipients')->whereIn('user_id', $ids)->delete();
             DB::table('message_threads')->whereIn('assigned_to', $ids)->update(['assigned_to' => null]);
 
             if ($actorId > 0) {
@@ -182,6 +182,12 @@ class AccountsCategory extends BaseTrashCategory
                 DB::table('verification_reviews')->whereIn('reviewer_id', $ids)->update(['reviewer_id' => $actorId]);
                 DB::table('application_documents')->whereIn('uploaded_by', $ids)->update(['uploaded_by' => $actorId]);
                 DB::table('photo_enhancements')->whereIn('requested_by', $ids)->update(['requested_by' => $actorId]);
+                DB::table('message_threads')->whereIn('created_by', $ids)->update(['created_by' => $actorId]);
+                DB::table('messages')->whereIn('sender_id', $ids)->update(['sender_id' => $actorId]);
+                DB::table('announcements')->whereIn('confirmed_by', $ids)->update(['confirmed_by' => $actorId]);
+                DB::table('claims')->whereIn('verified_by', $ids)->update(['verified_by' => null]);
+                DB::table('claims')->whereIn('claimed_by', $ids)->update(['claimed_by' => null]);
+                DB::table('print_jobs')->whereIn('requested_by', $ids)->update(['requested_by' => $actorId]);
             }
         }
 

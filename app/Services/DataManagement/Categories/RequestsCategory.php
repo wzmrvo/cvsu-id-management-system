@@ -77,7 +77,7 @@ class RequestsCategory extends BaseTrashCategory
             $query->whereNull('deleted_at')
                 ->whereIn('status', [
                     DataSubjectRequestStatus::Completed->value,
-                    DataSubjectRequestStatus::Rejected->value,
+                    DataSubjectRequestStatus::Declined->value,
                 ]);
             $filter->applyDateColumn($query, 'created_at', $this->retentionFloorDays());
         } else {

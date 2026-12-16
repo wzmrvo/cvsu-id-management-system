@@ -3,14 +3,29 @@
 namespace Tests\Feature;
 
 use App\Enums\AcademicStatus;
+use App\Enums\DataSubjectRequestStatus;
+use App\Enums\DataSubjectRequestType;
+use App\Enums\DocumentState;
+use App\Enums\DocumentType;
 use App\Enums\ImportOperation;
+use App\Enums\MessageCategory;
 use App\Enums\UserRole;
+use App\Models\Application;
+use App\Models\ApplicationDocument;
 use App\Models\DataManagementRun;
+use App\Models\DataSubjectRequest;
 use App\Models\EnrollmentImport;
+use App\Models\EnrollmentRecord;
+use App\Models\NotificationLog;
 use App\Models\StudentAccountSetting;
 use App\Models\User;
+use App\Services\ActivityLogger;
+use App\Services\DataManagement\DataFilter;
+use App\Services\DataManagement\TrashService;
+use App\Services\Messaging\MessageService;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -90,6 +105,78 @@ class DataManagementPhaseEightNineTest extends TestCase
             }
             $contents = file_get_contents($file->getPathname()) ?: '';
             $this->assertDoesNotMatchRegularExpression('/->forceDelete\s*\(|->truncate\s*\(/i', $contents, "Disallowed direct destructive call in {$file->getFilename()}");
+        }
+    }
+
+    public function test_permanent_purge_succeeds_for_every_category_with_foreign_keys_enabled(): void
+    {
+        Storage::fake('local');
+        DB::statement('PRAGMA foreign_keys = ON');
+        config(['data_management.allow_hard_delete' => true]);
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $student = User::factory()->create(['role' => UserRole::Student, 'student_number' => '202499777']);
+        StudentAccountSetting::query()->create([
+            'student_number' => '202499777',
+            'user_id' => $student->id,
+            'academic_status' => AcademicStatus::Enrolled,
+        ]);
+
+        // Seed data across every category
+        $app = Application::factory()->create(['user_id' => $student->id, 'student_number' => '202499777']);
+        ApplicationDocument::query()->create([
+            'application_id' => $app->id,
+            'type' => DocumentType::PhotoSubmitted,
+            'disk' => 'local',
+            'path' => 'apps/photo.jpg',
+            'original_name' => 'photo.jpg',
+            'mime' => 'image/jpeg',
+            'size_bytes' => 10,
+            'sha256' => hash('sha256', 'p'),
+            'state' => DocumentState::Superseded,
+            'uploaded_by' => $student->id,
+        ]);
+
+        $import = EnrollmentImport::query()->create([
+            'filename' => 'fk-test.csv',
+            'operation' => ImportOperation::AddNew,
+            'status' => 'completed',
+            'imported_by' => $student->id,
+        ]);
+        EnrollmentRecord::factory()->create([
+            'student_number' => '202499778',
+            'import_id' => $import->id,
+        ]);
+
+        app(MessageService::class)->createDirectThread($student, $admin, MessageCategory::Account, 'FK Test', 'Hello');
+        NotificationLog::query()->create([
+            'user_id' => $student->id,
+            'channel' => 'email',
+            'template' => 'test',
+            'dedupe_key' => 'fk-test-1',
+            'status' => 'sent',
+        ]);
+        DataSubjectRequest::query()->create([
+            'user_id' => $student->id,
+            'type' => DataSubjectRequestType::Access,
+            'details' => 'Access request',
+            'status' => DataSubjectRequestStatus::Completed,
+        ]);
+        app(ActivityLogger::class)->log('auth.login', $student);
+
+        $trashService = app(TrashService::class);
+        $allFilter = DataFilter::fromArray(['preset' => 'all_eligible']);
+
+        foreach (['photos_files', 'applications', 'student_records', 'messages', 'notifications', 'requests', 'activity_log', 'accounts'] as $cat) {
+            $run = $trashService->execute($admin, 'trash', $cat, $allFilter, "Trash {$cat}");
+            $purgeRun = $trashService->execute(
+                $admin,
+                'purge',
+                $cat,
+                DataFilter::fromArray(['preset' => 'batch_id', 'batch_id' => $run->batch_id]),
+                "Purge {$cat}",
+            );
+            $this->assertSame('completed', $purgeRun->status, "Purge failed for {$cat}");
         }
     }
 }
