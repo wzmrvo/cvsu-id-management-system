@@ -54,8 +54,10 @@ class CardRenderer
      */
     public function renderBinary(Application $application, CardTemplate $template): string
     {
-        $photoDoc = $this->resolveVerifiedPhoto($application);
-        $sigDoc = $this->resolveActiveDocument($application, DocumentType::Signature);
+        $application->loadMissing(['claim.faceDocument', 'claim.signatureDocument']);
+
+        $photoDoc = $application->claim?->faceDocument ?? $this->resolveVerifiedPhoto($application);
+        $sigDoc = $application->claim?->signatureDocument ?? $this->resolveActiveDocument($application, DocumentType::Signature);
 
         $logoPath = public_path('images/cvsu-logo.png');
         $logoDataUri = is_file($logoPath) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath)) : null;
@@ -64,13 +66,30 @@ class CardRenderer
             'name' => 'EDWINA O. RODEROS, RPm',
             'title' => 'University Registrar',
             'signature_path' => null,
+            'signature_data_uri' => null,
         ]);
 
         $signatorySigDataUri = null;
         if (! empty($signatory['signature_path']) && Storage::disk('local')->exists((string) $signatory['signature_path'])) {
             $rawSig = Storage::disk('local')->get((string) $signatory['signature_path']);
-            $signatorySigDataUri = $rawSig !== null ? $this->bytesToDownscaledDataUri($rawSig, 'image/png', 600) : null;
+            $ext = strtolower(pathinfo((string) $signatory['signature_path'], PATHINFO_EXTENSION) ?: 'png');
+            $sigMime = in_array($ext, ['jpg', 'jpeg'], true) ? 'image/jpeg' : 'image/png';
+            $signatorySigDataUri = $rawSig !== null && $rawSig !== '' ? $this->bytesToDownscaledDataUri($rawSig, $sigMime, 600, true) : null;
+        } elseif (! empty($signatory['signature_data_uri']) && preg_match('/^data:(image\/(?:png|jpeg|jpg));base64,(.+)$/', (string) $signatory['signature_data_uri'], $m)) {
+            $rawSig = base64_decode($m[2], true);
+            if ($rawSig !== false && $rawSig !== '') {
+                $signatorySigDataUri = $this->bytesToDownscaledDataUri($rawSig, $m[1], 600, true);
+            }
         }
+
+        $termSemRaw = (string) ($application->semester ?: (Setting::getValue('academic.current_semester', ['value' => '1st'])['value'] ?? '1st'));
+        $semesterLabel = match (strtolower(trim($termSemRaw))) {
+            '1', '1st', 'first', 'first semester', '1st semester' => 'FIRST SEMESTER',
+            '2', '2nd', 'second', 'second semester', '2nd semester' => 'SECOND SEMESTER',
+            'midyear', 'summer' => 'MIDYEAR',
+            default => strtoupper(trim($termSemRaw)),
+        };
+        $academicYear = (string) ($application->academic_year ?: (Setting::getValue('academic.current_year', ['value' => '2026-2027'])['value'] ?? '2026-2027'));
 
         $mi = $application->middle_name ? strtoupper(substr(trim((string) $application->middle_name), 0, 1)).'.' : '';
         $fullName = trim(implode(' ', array_filter([
@@ -95,9 +114,11 @@ class CardRenderer
             'layout' => is_array($template->layout) ? $template->layout : [],
             'fullName' => $fullName !== '' ? $fullName : 'Student Name',
             'fullAddress' => $fullAddress,
+            'semesterLabel' => $semesterLabel,
+            'academicYear' => $academicYear,
             'logoDataUri' => $logoDataUri,
             'photoDataUri' => $this->docToDataUri($photoDoc),
-            'signatureDataUri' => $this->docToDataUri($sigDoc),
+            'signatureDataUri' => $this->docToDataUri($sigDoc, true),
             'signatoryName' => (string) ($signatory['name'] ?? 'University Registrar'),
             'signatoryTitle' => (string) ($signatory['title'] ?? 'University Registrar'),
             'signatorySignatureDataUri' => $signatorySigDataUri,
@@ -124,23 +145,28 @@ class CardRenderer
             ->first();
     }
 
-    private function docToDataUri(?ApplicationDocument $doc): ?string
+    private function docToDataUri(?ApplicationDocument $doc, bool $flattenToWhite = false): ?string
     {
-        if ($doc === null || ! $doc->disk || ! $doc->path || ! Storage::disk($doc->disk)->exists($doc->path)) {
+        if ($doc === null || ! $doc->path) {
             return null;
         }
 
-        $bytes = Storage::disk($doc->disk)->get($doc->path);
+        $diskName = $doc->disk ?: (string) config('filesystems.default', 'local');
+        if (! Storage::disk($diskName)->exists($doc->path)) {
+            return null;
+        }
+
+        $bytes = Storage::disk($diskName)->get($doc->path);
         if ($bytes === null || $bytes === '') {
             return null;
         }
 
         $mime = $doc->mime ?: 'image/png';
 
-        return $this->bytesToDownscaledDataUri($bytes, $mime, 600);
+        return $this->bytesToDownscaledDataUri($bytes, $mime, 600, $flattenToWhite);
     }
 
-    private function bytesToDownscaledDataUri(string $bytes, string $mime, int $maxDim): string
+    private function bytesToDownscaledDataUri(string $bytes, string $mime, int $maxDim, bool $flattenToWhite = false): string
     {
         if (! function_exists('imagecreatefromstring') || ! function_exists('imagepng')) {
             return 'data:'.$mime.';base64,'.base64_encode($bytes);
@@ -154,13 +180,13 @@ class CardRenderer
         $w = imagesx($src);
         $h = imagesy($src);
 
-        if ($w <= $maxDim && $h <= $maxDim) {
+        if (! $flattenToWhite && $w <= $maxDim && $h <= $maxDim) {
             imagedestroy($src);
 
             return 'data:'.$mime.';base64,'.base64_encode($bytes);
         }
 
-        $scale = min($maxDim / max(1, $w), $maxDim / max(1, $h));
+        $scale = min(1.0, min($maxDim / max(1, $w), $maxDim / max(1, $h)));
         $newW = max(1, (int) round($w * $scale));
         $newH = max(1, (int) round($h * $scale));
 
@@ -171,12 +197,21 @@ class CardRenderer
             return 'data:'.$mime.';base64,'.base64_encode($bytes);
         }
 
-        imagealphablending($dst, false);
-        imagesavealpha($dst, true);
+        if ($flattenToWhite) {
+            $white = imagecolorallocate($dst, 255, 255, 255);
+            imagealphablending($dst, true);
+            if ($white !== false) {
+                imagefill($dst, 0, 0, $white);
+            }
+        } else {
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+        }
+
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $w, $h);
 
         ob_start();
-        if ($mime === 'image/jpeg' && function_exists('imagejpeg')) {
+        if (! $flattenToWhite && $mime === 'image/jpeg' && function_exists('imagejpeg')) {
             imagejpeg($dst, null, 85);
         } else {
             imagepng($dst);

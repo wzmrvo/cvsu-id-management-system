@@ -25,6 +25,7 @@ use App\Services\Notifications\MailConfigGuard;
 use App\Services\SystemHealthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -547,16 +548,24 @@ class AdminController extends Controller
 
         $existingSig = Setting::getValue('registrar_signatory', []);
         $sigPath = $existingSig['signature_path'] ?? null;
+        $sigDataUri = $existingSig['signature_data_uri'] ?? null;
 
         if ($request->hasFile('signatory_signature_file')) {
-            $ext = strtolower($request->file('signatory_signature_file')->getClientOriginalExtension() ?: 'png');
-            $sigPath = $request->file('signatory_signature_file')->storeAs('private/signatories', "registrar-signature.{$ext}", 'local');
+            $uploaded = $request->file('signatory_signature_file');
+            $ext = strtolower($uploaded->getClientOriginalExtension() ?: 'png');
+            $sigPath = $uploaded->storeAs('private/signatories', "registrar-signature.{$ext}", 'local');
+            $rawBytes = @file_get_contents($uploaded->getRealPath());
+            if ($rawBytes !== false && $rawBytes !== '') {
+                $mime = $uploaded->getMimeType() ?: ($ext === 'jpg' ? 'image/jpeg' : 'image/png');
+                $sigDataUri = 'data:'.$mime.';base64,'.base64_encode($rawBytes);
+            }
         } elseif (! empty($data['signatory_signature_data']) && preg_match('/^data:image\/(png|jpeg|jpg);base64,(.+)$/', (string) $data['signatory_signature_data'], $m)) {
             $binary = base64_decode($m[2], true);
             if ($binary !== false) {
                 $ext = $m[1] === 'jpeg' ? 'jpg' : $m[1];
                 $sigPath = "private/signatories/registrar-signature.{$ext}";
                 Storage::disk('local')->put($sigPath, $binary);
+                $sigDataUri = (string) $data['signatory_signature_data'];
             }
         }
 
@@ -565,6 +574,7 @@ class AdminController extends Controller
                 'name' => $data['signatory_name'],
                 'title' => $data['signatory_title'],
                 'signature_path' => $sigPath,
+                'signature_data_uri' => $sigDataUri,
             ],
             'updated_by' => $request->user()->id,
         ]);
@@ -598,16 +608,23 @@ class AdminController extends Controller
         return back()->with('status', 'System settings updated.');
     }
 
-    public function signatorySignature(): StreamedResponse
+    public function signatorySignature(): StreamedResponse|Response
     {
         $sig = Setting::getValue('registrar_signatory', []);
         $path = $sig['signature_path'] ?? null;
 
-        if (! $path || ! Storage::disk('local')->exists($path)) {
-            abort(404);
+        if ($path && Storage::disk('local')->exists($path)) {
+            return Storage::disk('local')->response($path);
         }
 
-        return Storage::disk('local')->response($path);
+        if (! empty($sig['signature_data_uri']) && preg_match('/^data:(image\/(?:png|jpeg|jpg));base64,(.+)$/', (string) $sig['signature_data_uri'], $m)) {
+            $binary = base64_decode($m[2], true);
+            if ($binary !== false) {
+                return response($binary, 200, ['Content-Type' => $m[1]]);
+            }
+        }
+
+        abort(404);
     }
 
     private function escapeCsv(string $value): string

@@ -162,6 +162,11 @@
                             <div class="rounded-xl border border-gray-200 p-4">
                                 <p class="text-xs font-semibold uppercase tracking-wider text-cvsu-green">2. Print CR80 ID Card</p>
                                 @if ($readyToPrint)
+                                    @php
+                                        $mi = $app->middle_name ? strtoupper(substr(trim((string) $app->middle_name), 0, 1)).'.' : '';
+                                        $fullIdName = trim(implode(' ', array_filter([$app->first_name, $mi, $app->last_name])));
+                                        $fullIdAddress = implode(', ', array_filter([$app->street_address, $app->barangay, $app->city_municipality, $app->province]));
+                                    @endphp
                                     <div class="mt-3 flex flex-wrap gap-2">
                                         <form method="POST" action="{{ route('registrar.printing.create', $app) }}" class="flex flex-wrap items-center gap-2">
                                             @csrf
@@ -182,6 +187,20 @@
                                                 <span class="inline-flex items-center rounded-full bg-cvsu-green-50 px-2.5 py-1 text-xs font-semibold text-cvsu-green">Printed</span>
                                             @endif
                                         @endif
+                                    </div>
+                                    <div class="mt-4 border-t border-gray-100 pt-4">
+                                        <x-ui.id-card-preview
+                                            :student-number="$app->student_number"
+                                            :full-name="$fullIdName"
+                                            :program="$app->program"
+                                            :photo-src="$photoFileExists ? route('registrar.documents.show', $appPhotoDoc) : null"
+                                            :signature-src="$sigFileExists ? route('registrar.documents.show', $appSigDoc) : null"
+                                            :guardian-name="$app->guardian_name"
+                                            :guardian-contact="$app->guardian_contact"
+                                            :address="$fullIdAddress"
+                                            :sex="$app->sex"
+                                            :blood-type="$app->blood_type"
+                                        />
                                     </div>
                                 @else
                                     <p class="mt-2 text-xs text-gray-500">Complete step 1 first.</p>

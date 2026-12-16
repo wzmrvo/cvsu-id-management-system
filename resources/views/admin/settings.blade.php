@@ -34,7 +34,7 @@
             <div class="mt-5 border-t border-gray-100 pt-5" x-data="{ sigData: '', confirmSigOpen: false }" x-on:signature-change="sigData = ($event.detail && $event.detail.ok && $event.detail.src && $event.detail.src.startsWith('data:image/')) ? $event.detail.src : ''">
                 <p class="mb-2 text-sm font-semibold text-cvsu-ink">Registrar E-Signature (Live Draw or Photo Import)</p>
                 <p class="mb-3 text-xs text-gray-500">Used when the finalized official ID back template is activated.</p>
-                @if (! empty($signatory['signature_path']))
+                @if (! empty($signatory['signature_path']) || ! empty($signatory['signature_data_uri']))
                     <div class="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
                         <p class="mb-1.5 text-xs font-medium text-gray-600">Current saved signatory e-signature:</p>
                         <img src="{{ route('admin.settings.signatory-signature') }}" alt="Current registrar signature" class="max-h-20 object-contain">

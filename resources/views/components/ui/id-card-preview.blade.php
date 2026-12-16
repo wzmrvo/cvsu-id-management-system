@@ -16,13 +16,37 @@
         'name' => 'EDWINA O. RODEROS, RPm',
         'title' => 'University Registrar',
         'signature_path' => null,
+        'signature_data_uri' => null,
     ]);
+
+    $signatorySigSrc = ! empty($dbSignatory['signature_data_uri'])
+        ? (string) $dbSignatory['signature_data_uri']
+        : null;
+
+    if ($signatorySigSrc === null && ! empty($dbSignatory['signature_path']) && \Illuminate\Support\Facades\Storage::disk('local')->exists((string) $dbSignatory['signature_path'])) {
+        $rawSignatoryBytes = \Illuminate\Support\Facades\Storage::disk('local')->get((string) $dbSignatory['signature_path']);
+        if ($rawSignatoryBytes !== null && $rawSignatoryBytes !== '') {
+            $ext = strtolower(pathinfo((string) $dbSignatory['signature_path'], PATHINFO_EXTENSION) ?: 'png');
+            $mime = in_array($ext, ['jpg', 'jpeg'], true) ? 'image/jpeg' : 'image/png';
+            $signatorySigSrc = 'data:'.$mime.';base64,'.base64_encode($rawSignatoryBytes);
+        }
+    }
+
+    $termYear = (string) (\App\Models\Setting::getValue('academic.current_year', ['value' => '2026-2027'])['value'] ?? '2026-2027');
+    $termSemRaw = (string) (\App\Models\Setting::getValue('academic.current_semester', ['value' => '1st'])['value'] ?? '1st');
+    $termSemLabel = match (strtolower(trim($termSemRaw))) {
+        '1', '1st', 'first', 'first semester', '1st semester' => 'FIRST SEMESTER',
+        '2', '2nd', 'second', 'second semester', '2nd semester' => 'SECOND SEMESTER',
+        'midyear', 'summer' => 'MIDYEAR',
+        default => strtoupper(trim($termSemRaw)),
+    };
+    $ayDisplay = 'AY '.str_replace('-', ' - ', $termYear);
 @endphp
 <div x-data="{
         side: 'front',
         sigName: @js($dbSignatory['name'] ?? 'EDWINA O. RODEROS, RPm'),
         sigTitle: @js($dbSignatory['title'] ?? 'University Registrar'),
-        sigImg: null
+        sigImg: @js($signatorySigSrc)
     }" class="space-y-3">
     <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Physical ID Preview</span>
@@ -205,8 +229,8 @@
             {{-- Bottom Validation Footer (Matches clear physical ID photo) --}}
             <div class="flex items-end justify-between border-t border-gray-200 pt-1.5 text-[7px] leading-tight">
                 <div class="font-bold uppercase">
-                    <p>FIRST SEMESTER</p>
-                    <p>AY 2026 - 2027</p>
+                    <p>{{ $termSemLabel }}</p>
+                    <p>{{ $ayDisplay }}</p>
                 </div>
                 <div class="text-right text-gray-600">
                     <p class="uppercase">VALIDATION PERIOD</p>
