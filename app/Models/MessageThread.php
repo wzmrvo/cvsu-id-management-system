@@ -6,6 +6,7 @@ use App\Enums\MessageCategory;
 use App\Enums\MessageThreadKind;
 use App\Enums\MessageThreadStatus;
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\Trashable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class MessageThread extends Model
 {
-    use HasFactory, HasPublicUlid;
+    use HasFactory, HasPublicUlid, Trashable;
 
     /**
      * @return array<string, string>

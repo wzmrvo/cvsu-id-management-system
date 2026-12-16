@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PrintJobDriver;
 use App\Enums\PrintJobStatus;
+use App\Models\Concerns\Trashable;
 use Database\Factories\PrintJobFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PrintJob extends Model
 {
     /** @use HasFactory<PrintJobFactory> */
-    use HasFactory;
+    use HasFactory, Trashable;
 
     /**
      * @return array<string, string>

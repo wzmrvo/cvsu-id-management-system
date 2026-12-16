@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Trashable;
 use Database\Factories\EnrollmentRecordFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -38,7 +39,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class EnrollmentRecord extends Model
 {
     /** @use HasFactory<EnrollmentRecordFactory> */
-    use HasFactory;
+    use HasFactory, Trashable;
 
     /**
      * @return array<string, string>

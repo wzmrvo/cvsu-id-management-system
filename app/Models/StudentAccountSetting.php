@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AcademicStatus;
+use App\Models\Concerns\Trashable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +29,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class StudentAccountSetting extends Model
 {
+    use Trashable;
+
     /**
      * @return array<string, string>
      */

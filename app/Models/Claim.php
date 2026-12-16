@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\SecondVerificationStatus;
+use App\Models\Concerns\Trashable;
 use Database\Factories\ClaimFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Claim extends Model
 {
     /** @use HasFactory<ClaimFactory> */
-    use HasFactory;
+    use HasFactory, Trashable;
 
     /**
      * @return array<string, string>

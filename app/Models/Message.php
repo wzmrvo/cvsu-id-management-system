@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\MessageEmailStatus;
 use App\Enums\MessageSource;
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\Trashable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,7 +29,7 @@ use LogicException;
 ])]
 class Message extends Model
 {
-    use HasFactory, HasPublicUlid;
+    use HasFactory, HasPublicUlid, Trashable;
 
     public const ?string UPDATED_AT = null;
 

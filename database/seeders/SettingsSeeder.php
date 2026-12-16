@@ -43,6 +43,25 @@ class SettingsSeeder extends Seeder
             'printing.max_reprints_per_student' => ['value' => 1, 'note' => 'PLACEHOLDER'],
             'printing.require_eligibility_checklist' => ['enabled' => true],
             'legal.declaration_text' => ['value' => 'I confirm that all information I entered is true, complete, and matches my official Cavite State University records, and I understand that inaccurate declarations may delay or invalidate ID issuance under University Registrar guidelines.'],
+            'trash.hold_days' => ['value' => 30, 'note' => 'PLACEHOLDER'],
+            'trash.hold_days_activity_log' => ['value' => 7, 'note' => 'PLACEHOLDER'],
+            'trash.auto_purge_enabled' => ['enabled' => false],
+            'retention_floor_days' => [
+                'accounts' => 90,
+                'applications' => 90,
+                'photos_files' => 30,
+                'student_records' => 90,
+                'messages' => 30,
+                'notifications' => 30,
+                'requests' => 365,
+                'activity_log' => 30,
+                'note' => 'PLACEHOLDER pending university retention policy',
+            ],
+            'data.max_batch_items' => ['value' => 20000],
+            'data.password_fresh_minutes' => ['value' => 5],
+            'data.cooldown_seconds' => ['value' => 10],
+            'data.token_ttl_minutes' => ['value' => 10],
+            'data.db_limit_mb' => ['value' => 512],
         ];
 
         foreach ($defaults as $key => $value) {

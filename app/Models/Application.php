@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ApplicationStatus;
 use App\Enums\ApplicationType;
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\Trashable;
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -46,7 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Application extends Model
 {
     /** @use HasFactory<ApplicationFactory> */
-    use HasFactory, HasPublicUlid;
+    use HasFactory, HasPublicUlid, Trashable;
 
     /**
      * @return array<string, string>

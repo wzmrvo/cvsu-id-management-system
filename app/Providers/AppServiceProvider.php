@@ -49,6 +49,9 @@ class AppServiceProvider extends ServiceProvider
             if (! $isBuildCommand && (config('app.debug') === true || empty(config('app.key')))) {
                 throw new RuntimeException('Refusing to boot in production with APP_DEBUG=true or missing APP_KEY.');
             }
+            if (! $isBuildCommand && config('data_management.allow_data_reset') === true) {
+                throw new RuntimeException('Refusing to boot in production with ALLOW_DATA_RESET=true.');
+            }
             URL::forceScheme('https');
         }
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ClaimScheduleStatus;
+use App\Models\Concerns\Trashable;
 use Database\Factories\ClaimScheduleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ClaimSchedule extends Model
 {
     /** @use HasFactory<ClaimScheduleFactory> */
-    use HasFactory;
+    use HasFactory, Trashable;
 
     /**
      * @return array<string, string>

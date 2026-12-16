@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ImportOperation;
+use App\Models\Concerns\Trashable;
 use Database\Factories\EnrollmentImportFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -42,7 +43,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class EnrollmentImport extends Model
 {
     /** @use HasFactory<EnrollmentImportFactory> */
-    use HasFactory;
+    use HasFactory, Trashable;
 
     /**
      * @return array<string, string>

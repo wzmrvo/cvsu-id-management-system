@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DocumentState;
 use App\Enums\DocumentType;
+use App\Models\Concerns\Trashable;
 use Database\Factories\ApplicationDocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ApplicationDocument extends Model
 {
     /** @use HasFactory<ApplicationDocumentFactory> */
-    use HasFactory;
+    use HasFactory, Trashable;
 
     /**
      * @return array<string, string>

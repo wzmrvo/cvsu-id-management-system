@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AnnouncementStatus;
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\Trashable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Announcement extends Model
 {
-    use HasPublicUlid;
+    use HasPublicUlid, Trashable;
 
     /**
      * @return array<string, string>
