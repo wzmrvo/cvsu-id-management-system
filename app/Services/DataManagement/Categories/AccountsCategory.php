@@ -174,6 +174,8 @@ class AccountsCategory extends BaseTrashCategory
             DB::table('activity_logs')->whereIn('actor_id', $ids)->update(['actor_id' => null]);
             DB::table('data_subject_requests')->whereIn('user_id', $ids)->delete();
             DB::table('notification_logs')->whereIn('user_id', $ids)->delete();
+            DB::table('message_recipients')->whereIn('recipient_id', $ids)->delete();
+            DB::table('message_threads')->whereIn('assigned_to', $ids)->update(['assigned_to' => null]);
 
             if ($actorId > 0) {
                 DB::table('enrollment_imports')->whereIn('imported_by', $ids)->update(['imported_by' => $actorId]);
