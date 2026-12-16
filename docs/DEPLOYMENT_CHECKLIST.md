@@ -39,3 +39,22 @@ Complete every section in order before pointing public DNS to the production ser
 - [ ] In **Admin → Settings**, confirm all `[TO BE CONFIRMED BY THE UNIVERSITY]` values (`legal.dpo_*`, `legal.controller_name`, `legal.retention_photos_days`, `mail.allowed_domains`, signatory name/image).
 - [ ] Once DPO/counsel approve the legal texts, set `legal.reviewed` to `true`.
 - [ ] Issue production SHA-256 bearer tokens for campus **HID FARGO HDP6600** print-agent workstations and test one end-to-end card print.
+
+## 6. EthioDeploy Hosting, Canonical Domain & Google OAuth Portability
+
+- **Current canonical active URL (EthioDeploy)**: `https://cvsu-id-management-system.ethiodeploy.xyz`
+- **Original hostname (EthioDeploy)**: `https://cvsu-id-management-system.ethiodeploy.app`
+- **Important**: `.app` and `.xyz` are alternate hostnames pointing to the **same** deployed application and database—not separate deployments. Automatic redirection between them is not guaranteed, and hostname availability is controlled by EthioDeploy.
+- **Required EthioDeploy environment variables**:
+  - `APP_URL=https://cvsu-id-management-system.ethiodeploy.xyz`
+  - Leave `GOOGLE_REDIRECT_URI` blank (or set it explicitly to `https://cvsu-id-management-system.ethiodeploy.xyz/auth/google/callback`) so `config/services.php` derives it from `APP_URL`.
+  - Keep `SESSION_DOMAIN` unset (`null`/empty) so session cookies stay host-only and work on `.xyz`, `localhost`, or any future domain.
+- **Google Cloud Console (OAuth 2.0 Web Client)**:
+  - **Authorized JavaScript origins**: `https://cvsu-id-management-system.ethiodeploy.xyz`
+  - **Authorized redirect URIs**: `https://cvsu-id-management-system.ethiodeploy.xyz/auth/google/callback`
+- **Configuration cache refresh procedure after changing `APP_URL`**:
+  - The container entrypoint (`ethiodeploy-start` in `Dockerfile`) runs `php artisan config:cache` on boot. After updating `APP_URL` or `GOOGLE_REDIRECT_URI` in EthioDeploy, **redeploy or restart the service** (or run `php artisan config:clear && php artisan config:cache`) so `bootstrap/cache/config.php` is regenerated with the new canonical URL. Do **not** run destructive database or storage commands.
+- **Future migration to an institution-approved CvSU domain (e.g., `https://id.cvsu.edu.ph`, once confirmed and authorized)**:
+  1. Update `APP_URL` in the host environment to the approved `https://` domain (and clear/update `GOOGLE_REDIRECT_URI` if explicitly set).
+  2. Add the new origin and `/auth/google/callback` URI in Google Cloud Console.
+  3. Restart/redeploy to refresh Laravel's config cache (`php artisan config:clear && php artisan config:cache`). No source-code rewrites are required.

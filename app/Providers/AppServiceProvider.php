@@ -55,6 +55,10 @@ class AppServiceProvider extends ServiceProvider
             if (! $isBuildCommand && config('data_management.allow_data_reset') === true) {
                 throw new RuntimeException('Refusing to boot in production with ALLOW_DATA_RESET=true.');
             }
+            $appUrl = rtrim((string) config('app.url'), '/');
+            if ($appUrl !== '' && filter_var($appUrl, FILTER_VALIDATE_URL) !== false) {
+                URL::forceRootUrl($appUrl);
+            }
             URL::forceScheme('https');
         }
 
