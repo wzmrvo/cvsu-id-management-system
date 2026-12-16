@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -112,6 +113,14 @@ class DataManagementController extends Controller
                 ->with('status', 'Restored batch '.$run->batch_id.' from Trash.');
         } catch (DomainException $e) {
             return redirect()->route('admin.data.trash')->withErrors(['trash' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            Log::error('Trash permanent purge failed', [
+                'category' => $data['category'],
+                'batch_id' => $data['batch_id'],
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('admin.data.trash')->withErrors(['trash' => 'Could not permanently delete this batch: '.$e->getMessage()]);
         }
     }
 
@@ -135,6 +144,14 @@ class DataManagementController extends Controller
                 ->with('status', 'Permanently deleted batch '.$run->batch_id.'.');
         } catch (DomainException $e) {
             return redirect()->route('admin.data.trash')->withErrors(['trash' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            Log::error('Trash permanent purge failed', [
+                'category' => $data['category'],
+                'batch_id' => $data['batch_id'],
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('admin.data.trash')->withErrors(['trash' => 'Could not permanently delete this batch: '.$e->getMessage()]);
         }
     }
 

@@ -154,17 +154,21 @@ class ApplicationsCategory extends BaseTrashCategory
         }
 
         if ($ids !== []) {
-            $docIds = DB::table('application_documents')->whereIn('application_id', $ids)->whereNotNull('deleted_at')->pluck('id')->all();
+            $docIds = DB::table('application_documents')->whereIn('application_id', $ids)->pluck('id')->all();
             foreach ($docIds as $docId) {
                 $this->fileTrash->purgeFromTrash('application_documents', (int) $docId);
             }
 
-            $this->purgeTrashedByIds('print_jobs', DB::table('print_jobs')->whereIn('application_id', $ids)->whereNotNull('deleted_at')->pluck('id')->all());
-            $this->purgeTrashedByIds('claims', DB::table('claims')->whereIn('application_id', $ids)->whereNotNull('deleted_at')->pluck('id')->all());
-            $this->purgeTrashedByIds('claim_schedules', DB::table('claim_schedules')->whereIn('application_id', $ids)->whereNotNull('deleted_at')->pluck('id')->all());
-            $this->purgeTrashedByIds('verification_reviews', DB::table('verification_reviews')->whereIn('application_id', $ids)->whereNotNull('deleted_at')->pluck('id')->all());
-            $this->purgeTrashedByIds('photo_enhancements', DB::table('photo_enhancements')->whereIn('application_id', $ids)->whereNotNull('deleted_at')->pluck('id')->all());
-            $this->purgeTrashedByIds('application_documents', $docIds);
+            DB::table('message_threads')->whereIn('application_id', $ids)->update(['application_id' => null]);
+            DB::table('claims')->whereIn('application_id', $ids)->update(['print_job_id' => null, 'face_document_id' => null, 'signature_document_id' => null]);
+            DB::table('print_jobs')->whereIn('application_id', $ids)->delete();
+            DB::table('claims')->whereIn('application_id', $ids)->delete();
+            DB::table('claim_schedules')->whereIn('application_id', $ids)->update(['previous_schedule_id' => null]);
+            DB::table('claim_schedules')->whereIn('application_id', $ids)->delete();
+            DB::table('verification_reviews')->whereIn('application_id', $ids)->delete();
+            DB::table('photo_enhancements')->whereIn('application_id', $ids)->delete();
+            DB::table('application_documents')->whereIn('application_id', $ids)->update(['derived_from_id' => null]);
+            DB::table('application_documents')->whereIn('application_id', $ids)->delete();
         }
 
         $purgedApps = $this->purgeTrashedByIds('applications', $ids);

@@ -28,10 +28,21 @@ class StudentRecordsCategory extends BaseTrashCategory
         return 'enrollment_records';
     }
 
+    /**
+     * @return list<string>
+     */
+    public function allTables(): array
+    {
+        return ['enrollment_records', 'enrollment_imports'];
+    }
+
     public function preview(string $action, DataFilter $filter, int $actorId): array
     {
         $recordIds = $this->matchingQuery($action, $filter)->pluck('id')->all();
-        $count = count($recordIds);
+        $importIds = $action !== 'trash'
+            ? DB::table('enrollment_imports')->whereNotNull('deleted_at')->when($filter->batchId !== null, fn (Builder $q) => $q->where('trash_batch_id', $filter->batchId))->pluck('id')->all()
+            : [];
+        $count = count($recordIds) + count($importIds);
 
         $samples = DB::table('enrollment_records')
             ->whereIn('id', array_slice($recordIds, 0, 5))
@@ -44,7 +55,10 @@ class StudentRecordsCategory extends BaseTrashCategory
             ->all();
 
         return [
-            'counts' => ['enrollment_records' => $count],
+            'counts' => [
+                'enrollment_records' => count($recordIds),
+                'enrollment_imports' => count($importIds),
+            ],
             'excluded' => [],
             'excluded_reasons' => [
                 'Enrollment records referenced by active non-trashed applications are excluded unless Include Linked is enabled.',
@@ -58,16 +72,37 @@ class StudentRecordsCategory extends BaseTrashCategory
     public function execute(string $action, DataFilter $filter, int $actorId, string $reason, string $batchId): array
     {
         $ids = $this->matchingQuery($action, $filter)->pluck('id')->all();
+        $importIds = $action !== 'trash'
+            ? DB::table('enrollment_imports')->whereNotNull('deleted_at')->when($filter->batchId !== null, fn (Builder $q) => $q->where('trash_batch_id', $filter->batchId))->pluck('id')->all()
+            : [];
 
-        $affected = match ($action) {
-            'trash' => $this->trashByIds('enrollment_records', $ids, $actorId, $reason, $batchId),
-            'restore' => $this->restoreByIds('enrollment_records', $ids),
-            default => $this->purgeTrashedByIds('enrollment_records', $ids),
-        };
+        if ($action === 'trash') {
+            $affected = $this->trashByIds('enrollment_records', $ids, $actorId, $reason, $batchId);
+
+            return ['affected' => ['enrollment_records' => $affected], 'total' => $affected];
+        }
+
+        if ($action === 'restore') {
+            $r = $this->restoreByIds('enrollment_records', $ids);
+            $i = $this->restoreByIds('enrollment_imports', $importIds);
+
+            return ['affected' => ['enrollment_records' => $r, 'enrollment_imports' => $i], 'total' => $r + $i];
+        }
+
+        if ($importIds !== []) {
+            DB::table('enrollment_records')->whereIn('import_id', $importIds)->update(['import_id' => null]);
+            DB::table('enrollment_records')->whereIn('last_import_id', $importIds)->update(['last_import_id' => null]);
+            DB::table('enrollment_records')->whereIn('first_seen_import_id', $importIds)->update(['first_seen_import_id' => null]);
+            DB::table('enrollment_record_changes')->whereIn('import_id', $importIds)->update(['import_id' => null]);
+            DB::table('enrollment_import_rows')->whereIn('import_id', $importIds)->delete();
+        }
+
+        $r = $this->purgeTrashedByIds('enrollment_records', $ids);
+        $i = $this->purgeTrashedByIds('enrollment_imports', $importIds);
 
         return [
-            'affected' => ['enrollment_records' => $affected],
-            'total' => $affected,
+            'affected' => ['enrollment_records' => $r, 'enrollment_imports' => $i],
+            'total' => $r + $i,
         ];
     }
 

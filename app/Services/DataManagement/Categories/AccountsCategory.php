@@ -98,6 +98,11 @@ class AccountsCategory extends BaseTrashCategory
                 : [];
             $trashedApps = $this->trashByIds('applications', $appIds, $actorId, $reason, $batchId);
 
+            if ($ids !== []) {
+                $settingIds = DB::table('student_account_settings')->whereIn('user_id', $ids)->whereNull('deleted_at')->pluck('id')->all();
+                $this->trashByIds('student_account_settings', $settingIds, $actorId, $reason, $batchId);
+            }
+
             return [
                 'affected' => ['users' => $trashedUsers, 'applications' => $trashedApps],
                 'total' => $trashedUsers,
@@ -115,6 +120,11 @@ class AccountsCategory extends BaseTrashCategory
                     ->all()
                 : [];
             $restoredApps = $this->restoreByIds('applications', $appIds);
+
+            if ($ids !== []) {
+                $settingIds = DB::table('student_account_settings')->whereIn('user_id', $ids)->whereNotNull('deleted_at')->pluck('id')->all();
+                $this->restoreByIds('student_account_settings', $settingIds);
+            }
 
             return [
                 'affected' => ['users' => $restoredUsers, 'applications' => $restoredApps],
@@ -145,8 +155,32 @@ class AccountsCategory extends BaseTrashCategory
 
         $purgedApps = 0;
         if ($ids !== []) {
-            $appIds = DB::table('applications')->whereIn('user_id', $ids)->whereNotNull('deleted_at')->pluck('id')->all();
-            $purgedApps = $this->purgeTrashedByIds('applications', $appIds);
+            $appIds = DB::table('applications')->whereIn('user_id', $ids)->pluck('id')->all();
+            if ($appIds !== []) {
+                DB::table('message_threads')->whereIn('application_id', $appIds)->update(['application_id' => null]);
+                DB::table('claims')->whereIn('application_id', $appIds)->update(['print_job_id' => null, 'face_document_id' => null, 'signature_document_id' => null]);
+                DB::table('print_jobs')->whereIn('application_id', $appIds)->delete();
+                DB::table('claims')->whereIn('application_id', $appIds)->delete();
+                DB::table('claim_schedules')->whereIn('application_id', $appIds)->update(['previous_schedule_id' => null]);
+                DB::table('claim_schedules')->whereIn('application_id', $appIds)->delete();
+                DB::table('verification_reviews')->whereIn('application_id', $appIds)->delete();
+                DB::table('photo_enhancements')->whereIn('application_id', $appIds)->delete();
+                DB::table('application_documents')->whereIn('application_id', $appIds)->update(['derived_from_id' => null]);
+                DB::table('application_documents')->whereIn('application_id', $appIds)->delete();
+                $purgedApps = DB::table('applications')->whereIn('id', $appIds)->delete();
+            }
+
+            DB::table('student_account_settings')->whereIn('user_id', $ids)->delete();
+            DB::table('activity_logs')->whereIn('actor_id', $ids)->update(['actor_id' => null]);
+            DB::table('data_subject_requests')->whereIn('user_id', $ids)->delete();
+            DB::table('notification_logs')->whereIn('user_id', $ids)->delete();
+
+            if ($actorId > 0) {
+                DB::table('enrollment_imports')->whereIn('imported_by', $ids)->update(['imported_by' => $actorId]);
+                DB::table('verification_reviews')->whereIn('reviewer_id', $ids)->update(['reviewer_id' => $actorId]);
+                DB::table('application_documents')->whereIn('uploaded_by', $ids)->update(['uploaded_by' => $actorId]);
+                DB::table('photo_enhancements')->whereIn('requested_by', $ids)->update(['requested_by' => $actorId]);
+            }
         }
 
         $purgedUsers = $this->purgeTrashedByIds('users', $ids);
