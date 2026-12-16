@@ -143,6 +143,15 @@ class DataManagementPhaseTwoThreeTest extends TestCase
             $admin1->id,
         );
         $this->assertSame(1, $deactivatedSnap['counts']['users']);
+
+        // Recent active account matches 'all_eligible' preset immediately
+        $allSnap = app(SnapshotService::class)->build(
+            'accounts',
+            'trash',
+            DataFilter::fromArray(['preset' => 'all_eligible']),
+            $admin1->id,
+        );
+        $this->assertSame(2, $allSnap['counts']['users']);
     }
 
     public function test_confirmation_service_issues_and_consumes_one_time_token(): void

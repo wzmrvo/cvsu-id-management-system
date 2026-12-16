@@ -94,6 +94,14 @@ class DataFilter
             }
         }
 
+        if ($this->preset === 'all_eligible') {
+            return [
+                'before' => null,
+                'from' => null,
+                'to' => null,
+            ];
+        }
+
         if ($floorDays !== null && $floorDays > 0 && ! ($this->overrideFloor && config('data_management.allow_floor_override'))) {
             $floorCutoff = $nowManila->copy()->subDays($floorDays)->utc();
 
