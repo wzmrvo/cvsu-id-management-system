@@ -93,7 +93,6 @@ class MessagesCategory extends BaseTrashCategory
         if ($messageIds !== []) {
             DB::table('message_recipients')->whereIn('message_id', $messageIds)->delete();
             DB::table('announcements')->whereIn('message_id', $messageIds)->delete();
-            DB::table('inbound_emails')->whereIn('message_id', $messageIds)->update(['message_id' => null]);
         }
 
         if ($threadIds !== []) {
