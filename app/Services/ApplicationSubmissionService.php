@@ -6,6 +6,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\ApplicationType;
 use App\Enums\ClaimScheduleStatus;
 use App\Enums\ConsentPurpose;
+use App\Enums\DocumentState;
 use App\Enums\DocumentType;
 use App\Events\ApplicationStatusChanged;
 use App\Models\Application;
@@ -198,6 +199,11 @@ class ApplicationSubmissionService
 
         return DB::transaction(function () use ($application, $student, $files): Application {
             if (! empty($files['photo'])) {
+                $application->documents()
+                    ->where('type', DocumentType::PhotoEnhanced->value)
+                    ->where('state', DocumentState::Active->value)
+                    ->update(['state' => DocumentState::Superseded->value]);
+
                 $photoDoc = $this->documentStore->storeUpload($application, DocumentType::PhotoSubmitted, $files['photo'], $student);
 
                 if (! empty($files['enhanced_photo_data'])) {

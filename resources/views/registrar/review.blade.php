@@ -106,7 +106,7 @@
 
             <div class="space-y-6">
                 <x-ui.card title="Submitted photo">
-                    @if ($photoDoc)
+                    @if ($photoDoc && \Illuminate\Support\Facades\Storage::disk($photoDoc->disk)->exists($photoDoc->path))
                         <img src="{{ route('registrar.documents.show', $photoDoc) }}" alt="Student photo" class="mx-auto h-52 w-52 rounded-lg border border-gray-200 object-cover">
                         <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
                             <a href="{{ route('registrar.documents.show', $photoDoc) }}" download class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">Download photo</a>
@@ -123,6 +123,8 @@
                             <input type="file" name="photo" accept="image/jpeg,image/png" required class="block w-full text-xs text-gray-600 file:mr-2 file:rounded-md file:border-0 file:bg-cvsu-green-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-cvsu-green-dark">
                             <x-ui.button type="submit" size="sm" variant="outline" class="w-full justify-center">Upload finalized 1×1 photo</x-ui.button>
                         </form>
+                    @elseif ($photoDoc)
+                        <p class="text-xs text-amber-700">Photo record exists, but the file is missing from server storage (e.g. after a redeploy). Please request a photo correction.</p>
                     @else
                         <p class="text-xs text-gray-500">No photo uploaded.</p>
                     @endif

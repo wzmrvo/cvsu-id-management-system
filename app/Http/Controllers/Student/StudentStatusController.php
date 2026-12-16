@@ -33,7 +33,7 @@ class StudentStatusController extends Controller
         Gate::authorize('update', $application);
 
         $data = $request->validate([
-            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg', 'max:5120'],
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
             'signature_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
             'signature_data' => ['nullable', 'string'],
             'affidavit' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
