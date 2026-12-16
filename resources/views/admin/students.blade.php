@@ -119,24 +119,20 @@
                     @if ($prefix === 'admin' && $student->user)
                         <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
                             @if ($student->user->is_active)
-                                <form method="POST" action="{{ route('admin.students.deactivate', $student) }}" class="flex flex-wrap items-center gap-2">
+                                <form method="POST" action="{{ route('admin.students.deactivate', $student) }}">
                                     @csrf
-                                    <input type="text" name="reason" required placeholder="Deactivation reason" class="min-h-[38px] rounded-lg border border-gray-300 px-2.5 py-1 text-xs">
                                     <x-ui.button type="submit" variant="outline" size="sm">Deactivate sign-in</x-ui.button>
                                 </form>
                             @else
-                                <form method="POST" action="{{ route('admin.students.reactivate', $student) }}" class="flex flex-wrap items-center gap-2">
+                                <form method="POST" action="{{ route('admin.students.reactivate', $student) }}">
                                     @csrf
-                                    <input type="text" name="reason" required placeholder="Reactivation reason" class="min-h-[38px] rounded-lg border border-gray-300 px-2.5 py-1 text-xs">
                                     <x-ui.button type="submit" variant="outline" size="sm">Reactivate sign-in</x-ui.button>
                                 </form>
                             @endif
 
-                            <form method="POST" action="{{ route('admin.students.destroy', $student) }}" class="ml-auto flex flex-wrap items-center gap-2">
+                            <form method="POST" action="{{ route('admin.students.destroy', $student) }}" class="ml-auto" onsubmit="return confirm('Move student account {{ $student->student_number }} to Trash?');">
                                 @csrf
                                 @method('DELETE')
-                                <input type="text" name="reason" required placeholder="Delete reason" class="min-h-[38px] rounded-lg border border-red-200 px-2.5 py-1 text-xs">
-                                <input type="text" name="typed_confirm" required placeholder="Type DELETE" class="w-28 min-h-[38px] rounded-lg border border-red-200 px-2.5 py-1 text-xs">
                                 <x-ui.button type="submit" variant="danger-outline" size="sm">Delete account</x-ui.button>
                             </form>
                         </div>

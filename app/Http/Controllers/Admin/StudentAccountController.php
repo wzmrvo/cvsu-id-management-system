@@ -174,13 +174,14 @@ class StudentAccountController extends Controller
     public function deactivate(Request $request, StudentAccountSetting $student): RedirectResponse
     {
         abort_unless($request->user()->isAdmin(), 403);
-        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:255']]);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+        $reason = trim((string) ($data['reason'] ?? '')) ?: 'Deactivated by administrator';
 
         if ($student->user !== null) {
             $student->user->update(['is_active' => false]);
         }
 
-        $this->activityLogger->log('student_account.deactivated', $request->user(), $student, ['reason' => $data['reason']]);
+        $this->activityLogger->log('student_account.deactivated', $request->user(), $student, ['reason' => $reason]);
 
         return back()->with('status', "Portal sign-in deactivated for {$student->student_number}.");
     }
@@ -188,13 +189,14 @@ class StudentAccountController extends Controller
     public function reactivate(Request $request, StudentAccountSetting $student): RedirectResponse
     {
         abort_unless($request->user()->isAdmin(), 403);
-        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:255']]);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+        $reason = trim((string) ($data['reason'] ?? '')) ?: 'Reactivated by administrator';
 
         if ($student->user !== null) {
             $student->user->update(['is_active' => true]);
         }
 
-        $this->activityLogger->log('student_account.reactivated', $request->user(), $student, ['reason' => $data['reason']]);
+        $this->activityLogger->log('student_account.reactivated', $request->user(), $student, ['reason' => $reason]);
 
         return back()->with('status', "Portal sign-in reactivated for {$student->student_number}.");
     }
@@ -203,9 +205,10 @@ class StudentAccountController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
         $data = $request->validate([
-            'reason' => ['required', 'string', 'min:3', 'max:255'],
-            'typed_confirm' => ['required', 'in:DELETE'],
+            'reason' => ['nullable', 'string', 'max:255'],
+            'typed_confirm' => ['nullable', 'in:DELETE'],
         ]);
+        $reason = trim((string) ($data['reason'] ?? '')) ?: 'Moved to Trash by administrator';
 
         $user = $student->user;
         $hasActiveSchedule = ClaimSchedule::query()
@@ -226,11 +229,11 @@ class StudentAccountController extends Controller
         $batchId = (string) Str::uuid();
         $now = now();
 
-        DB::transaction(function () use ($student, $user, $request, $data, $batchId, $now): void {
+        DB::transaction(function () use ($student, $user, $request, $reason, $batchId, $now): void {
             DB::table('student_account_settings')->where('id', $student->id)->update([
                 'deleted_at' => $now,
                 'deleted_by' => $request->user()->id,
-                'deleted_reason' => $data['reason'],
+                'deleted_reason' => $reason,
                 'trash_batch_id' => $batchId,
             ]);
 
@@ -238,7 +241,7 @@ class StudentAccountController extends Controller
                 DB::table('users')->where('id', $user->id)->update([
                     'deleted_at' => $now,
                     'deleted_by' => $request->user()->id,
-                    'deleted_reason' => $data['reason'],
+                    'deleted_reason' => $reason,
                     'trash_batch_id' => $batchId,
                     'is_active' => false,
                 ]);
@@ -260,7 +263,7 @@ class StudentAccountController extends Controller
                     'users' => $user !== null ? 1 : 0,
                 ],
                 'status' => 'completed',
-                'reason' => $data['reason'],
+                'reason' => $reason,
                 'started_at' => $now,
                 'finished_at' => $now,
                 'created_at' => $now,
@@ -269,7 +272,7 @@ class StudentAccountController extends Controller
             $this->activityLogger->log('student_account.deleted', $request->user(), null, [
                 'student_number' => $student->student_number,
                 'batch_id' => $batchId,
-                'reason' => $data['reason'],
+                'reason' => $reason,
             ]);
         });
 
