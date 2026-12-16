@@ -62,14 +62,19 @@ class DataManagementController extends Controller
             if ($key === 'upkeep') {
                 continue;
             }
-            $table = $category->primaryTable();
-            $rows = DB::table($table)
-                ->whereNotNull('deleted_at')
-                ->selectRaw('trash_batch_id, COUNT(*) as total, MIN(deleted_at) as trashed_at, MAX(deleted_reason) as reason')
-                ->groupBy('trash_batch_id')
-                ->orderByDesc('trashed_at')
-                ->limit(25)
-                ->get();
+            $tables = method_exists($category, 'allTables') ? $category->allTables() : [$category->primaryTable()];
+            $rows = collect();
+
+            foreach ($tables as $table) {
+                $tableRows = DB::table($table)
+                    ->whereNotNull('deleted_at')
+                    ->selectRaw('trash_batch_id, COUNT(*) as total, MIN(deleted_at) as trashed_at, MAX(deleted_reason) as reason')
+                    ->groupBy('trash_batch_id')
+                    ->orderByDesc('trashed_at')
+                    ->limit(25)
+                    ->get();
+                $rows = $rows->merge($tableRows);
+            }
 
             if ($rows->isNotEmpty()) {
                 $trashedSummary[$key] = [

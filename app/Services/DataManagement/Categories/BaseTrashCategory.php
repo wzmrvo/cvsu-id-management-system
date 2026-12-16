@@ -23,6 +23,14 @@ abstract class BaseTrashCategory implements TrashCategory
     }
 
     /**
+     * @return list<string>
+     */
+    public function allTables(): array
+    {
+        return [$this->primaryTable()];
+    }
+
+    /**
      * Mark matching rows as trashed in chunks.
      *
      * @param  list<int|string>  $ids

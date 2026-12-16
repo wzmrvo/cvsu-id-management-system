@@ -28,6 +28,14 @@ class NotificationsCategory extends BaseTrashCategory
         return 'notifications';
     }
 
+    /**
+     * @return list<string>
+     */
+    public function allTables(): array
+    {
+        return ['notifications', 'notification_logs'];
+    }
+
     public function preview(string $action, DataFilter $filter, int $actorId): array
     {
         $notifIds = $this->matchingNotifQuery($action, $filter)->pluck('id')->all();
