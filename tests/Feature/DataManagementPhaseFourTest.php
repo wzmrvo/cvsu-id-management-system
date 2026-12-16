@@ -6,6 +6,8 @@ use App\Enums\UserRole;
 use App\Models\DataManagementRun;
 use App\Models\NotificationLog;
 use App\Models\User;
+use App\Services\DataManagement\DataFilter;
+use App\Services\DataManagement\TrashService;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -107,5 +109,36 @@ class DataManagementPhaseFourTest extends TestCase
             'token' => $token,
             'reason' => 'Replay attempt',
         ])->assertStatus(422);
+
+        $batchId = (string) $execRes->json('batch_id');
+
+        // Direct Restore from Trash UI
+        $this->actingAs($admin)
+            ->post(route('admin.data.trash.restore'), [
+                'category' => 'notifications',
+                'batch_id' => $batchId,
+            ])
+            ->assertRedirect(route('admin.data.trash'));
+
+        $this->assertSame(1, NotificationLog::query()->count());
+
+        // Re-trash and test direct Purge from Trash UI
+        $run2 = app(TrashService::class)->execute(
+            $admin,
+            'trash',
+            'notifications',
+            DataFilter::fromArray(['preset' => 'all_eligible']),
+            'Re-trash for purge test',
+        );
+
+        config(['data_management.allow_hard_delete' => true]);
+        $this->actingAs($admin)
+            ->delete(route('admin.data.trash.purge', [
+                'category' => 'notifications',
+                'batch_id' => $run2->batch_id,
+            ]))
+            ->assertRedirect(route('admin.data.trash'));
+
+        $this->assertSame(0, NotificationLog::withTrashed()->count());
     }
 }

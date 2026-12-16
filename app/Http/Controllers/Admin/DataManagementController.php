@@ -86,9 +86,56 @@ class DataManagementController extends Controller
 
         return view('admin.data.trash', [
             'trashedSummary' => $trashedSummary,
-            'allowHardDelete' => (bool) config('data_management.allow_hard_delete'),
-            'cooldownSeconds' => (int) (Setting::getValue('data.cooldown_seconds')['value'] ?? 10),
+            'allowHardDelete' => (bool) config('data_management.allow_hard_delete')
+                && (! app()->isProduction() || (bool) config('data_management.allow_destructive_in_production')),
+            'cooldownSeconds' => (int) (Setting::getValue('data.cooldown_seconds')['value'] ?? 6),
         ]);
+    }
+
+    public function restoreBatch(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'category' => ['required', 'string', 'max:48'],
+            'batch_id' => ['required', 'string', 'max:36'],
+        ]);
+
+        try {
+            $run = $this->trashService->execute(
+                actor: $request->user(),
+                action: 'restore',
+                categoryKey: $data['category'],
+                filter: DataFilter::fromArray(['preset' => 'batch_id', 'batch_id' => $data['batch_id']]),
+                reason: 'Restored from Trash by administrator',
+            );
+
+            return redirect()->route('admin.data.trash')
+                ->with('status', 'Restored batch '.$run->batch_id.' from Trash.');
+        } catch (DomainException $e) {
+            return redirect()->route('admin.data.trash')->withErrors(['trash' => $e->getMessage()]);
+        }
+    }
+
+    public function purgeBatch(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'category' => ['required', 'string', 'max:48'],
+            'batch_id' => ['required', 'string', 'max:36'],
+        ]);
+
+        try {
+            $run = $this->trashService->execute(
+                actor: $request->user(),
+                action: 'purge',
+                categoryKey: $data['category'],
+                filter: DataFilter::fromArray(['preset' => 'batch_id', 'batch_id' => $data['batch_id']]),
+                reason: 'Permanently deleted from Trash by administrator',
+            );
+
+            return redirect()->route('admin.data.trash')
+                ->with('status', 'Permanently deleted batch '.$run->batch_id.'.');
+        } catch (DomainException $e) {
+            return redirect()->route('admin.data.trash')->withErrors(['trash' => $e->getMessage()]);
+        }
     }
 
     public function activity(): View

@@ -136,6 +136,8 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
     Route::get('/data', [DataManagementController::class, 'overview'])->name('data.overview');
     Route::get('/data/trash', [DataManagementController::class, 'trash'])->name('data.trash');
+    Route::post('/data/trash/restore', [DataManagementController::class, 'restoreBatch'])->name('data.trash.restore');
+    Route::delete('/data/trash/purge', [DataManagementController::class, 'purgeBatch'])->name('data.trash.purge');
     Route::get('/data/activity', [DataManagementController::class, 'activity'])->name('data.activity');
     Route::get('/data/history', [DataManagementController::class, 'history'])->name('data.history');
     Route::get('/data/settings', [DataManagementController::class, 'settings'])->name('data.settings');
@@ -180,6 +182,8 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
     Route::get('/data', [DataManagementController::class, 'overview'])->name('data.overview');
     Route::get('/data/trash', [DataManagementController::class, 'trash'])->name('data.trash');
+    Route::post('/data/trash/restore', [DataManagementController::class, 'restoreBatch'])->name('data.trash.restore');
+    Route::delete('/data/trash/purge', [DataManagementController::class, 'purgeBatch'])->name('data.trash.purge');
     Route::get('/data/activity', [DataManagementController::class, 'activity'])->name('data.activity');
     Route::get('/data/history', [DataManagementController::class, 'history'])->name('data.history');
     Route::get('/data/settings', [DataManagementController::class, 'settings'])->name('data.settings');
@@ -251,6 +255,8 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/students', [StudentAccountController::class, 'index'])->name('students');
     Route::get('/data', [DataManagementController::class, 'overview'])->name('data.overview');
     Route::get('/data/trash', [DataManagementController::class, 'trash'])->name('data.trash');
+    Route::post('/data/trash/restore', [DataManagementController::class, 'restoreBatch'])->name('data.trash.restore');
+    Route::delete('/data/trash/purge', [DataManagementController::class, 'purgeBatch'])->name('data.trash.purge');
     Route::get('/data/activity', [DataManagementController::class, 'activity'])->name('data.activity');
     Route::get('/data/history', [DataManagementController::class, 'history'])->name('data.history');
     Route::get('/data/settings', [DataManagementController::class, 'settings'])->name('data.settings');
