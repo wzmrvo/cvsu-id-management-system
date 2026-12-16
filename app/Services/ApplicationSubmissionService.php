@@ -167,6 +167,25 @@ class ApplicationSubmissionService
             throw new DomainException('Application is not awaiting corrections.');
         }
 
+        $latestReview = $application->reviews()
+            ->where('decision', 'needs_correction')
+            ->latest('id')
+            ->first();
+        $flagged = array_values((array) ($latestReview?->checklist['flagged_items'] ?? []));
+
+        if ($flagged !== []) {
+            $hasUnflagged = (! empty($files['photo']) && ! in_array('photo', $flagged, true))
+                || ((! empty($files['signature_file']) || ! empty($files['signature_data'])) && ! in_array('signature', $flagged, true))
+                || (! empty($files['affidavit']) && ! in_array('affidavit', $flagged, true))
+                || ((! empty($files['guardian_name']) || ! empty($files['guardian_contact'])) && ! in_array('guardian', $flagged, true))
+                || ((! empty($files['street_address']) || ! empty($files['barangay']) || ! empty($files['city_municipality']) || ! empty($files['province'])) && ! in_array('address', $flagged, true))
+                || (! empty($files['blood_type']) && ! in_array('blood_type', $flagged, true));
+
+            if ($hasUnflagged) {
+                throw new DomainException('You can only edit the items flagged by the registrar.');
+            }
+        }
+
         if (! empty($files['photo'])) {
             $photoCheck = $this->photoChecker->inspect(
                 $files['photo'],
@@ -199,6 +218,16 @@ class ApplicationSubmissionService
             }
             if (! empty($files['affidavit'])) {
                 $this->documentStore->storeUpload($application, DocumentType::AffidavitOfLoss, $files['affidavit'], $student);
+            }
+
+            $updates = [];
+            foreach (['guardian_name', 'guardian_contact', 'street_address', 'barangay', 'city_municipality', 'province', 'blood_type'] as $field) {
+                if (isset($files[$field]) && trim((string) $files[$field]) !== '') {
+                    $updates[$field] = trim((string) $files[$field]);
+                }
+            }
+            if ($updates !== []) {
+                $application->update($updates);
             }
 
             $application->increment('correction_round');

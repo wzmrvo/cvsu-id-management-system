@@ -54,17 +54,51 @@
                 </x-ui.card>
 
                 @if ($application->status->value === 'needs_correction')
+                    @php
+                        $flaggedItems = (array) ($latestReview?->checklist['flagged_items'] ?? []);
+                        $showAll = empty($flaggedItems);
+                    @endphp
                     <x-ui.card title="Resubmit requested correction">
+                        @if ($application->correction_deadline_at)
+                            <p class="mb-4 text-xs font-medium text-amber-800">Please resubmit by {{ $application->correction_deadline_at->timezone('Asia/Manila')->format('M j, Y · g:i A') }}.</p>
+                        @endif
                         <form method="POST" action="{{ route('student.application.resubmit', $application) }}" enctype="multipart/form-data" class="space-y-4">
                             @csrf
-                            <div>
-                                <label class="mb-1 block text-sm font-medium text-gray-700">New 1x1 JPG Photo (if requested)</label>
-                                <input type="file" name="photo" accept="image/jpeg" class="block w-full text-sm text-gray-600">
-                            </div>
-                            <div>
-                                <label class="mb-1 block text-sm font-medium text-gray-700">New Signature Image (if requested)</label>
-                                <input type="file" name="signature_file" accept="image/png,image/jpeg" class="block w-full text-sm text-gray-600">
-                            </div>
+                            @if ($showAll || in_array('photo', $flaggedItems, true))
+                                <div>
+                                    <label class="mb-1 block text-sm font-medium text-gray-700">New 1x1 JPG Photo</label>
+                                    <input type="file" name="photo" accept="image/jpeg" class="block w-full text-sm text-gray-600">
+                                </div>
+                            @endif
+                            @if ($showAll || in_array('signature', $flaggedItems, true))
+                                <div>
+                                    <label class="mb-1 block text-sm font-medium text-gray-700">New Signature Image</label>
+                                    <input type="file" name="signature_file" accept="image/png,image/jpeg" class="block w-full text-sm text-gray-600">
+                                </div>
+                            @endif
+                            @if (in_array('affidavit', $flaggedItems, true))
+                                <div>
+                                    <label class="mb-1 block text-sm font-medium text-gray-700">New Affidavit of Loss</label>
+                                    <input type="file" name="affidavit" accept="application/pdf,image/png,image/jpeg" class="block w-full text-sm text-gray-600">
+                                </div>
+                            @endif
+                            @if (in_array('guardian', $flaggedItems, true))
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <x-ui.field label="Guardian full name" name="guardian_name" :value="$application->guardian_name" />
+                                    <x-ui.field label="Guardian contact" name="guardian_contact" :value="$application->guardian_contact" />
+                                </div>
+                            @endif
+                            @if (in_array('address', $flaggedItems, true))
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <x-ui.field label="Street / House No." name="street_address" :value="$application->street_address" />
+                                    <x-ui.field label="Barangay" name="barangay" :value="$application->barangay" />
+                                    <x-ui.field label="City / Municipality" name="city_municipality" :value="$application->city_municipality" />
+                                    <x-ui.field label="Province" name="province" :value="$application->province" />
+                                </div>
+                            @endif
+                            @if (in_array('blood_type', $flaggedItems, true))
+                                <x-ui.field label="Blood type" name="blood_type" :value="$application->blood_type" />
+                            @endif
                             <x-ui.button type="submit">Resubmit for verification</x-ui.button>
                         </form>
                     </x-ui.card>

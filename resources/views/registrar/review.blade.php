@@ -85,7 +85,10 @@
                     </x-ui.table>
                 </x-ui.card>
 
-                <x-ui.card title="ID Card Layout Preview (Front &amp; Back)">
+                <x-ui.card title="ID Card Layout Preview (Front & Back)">
+                    <x-slot:actions>
+                        <a href="{{ route('registrar.verification.preview-pdf', $application) }}" target="_blank" rel="noopener" class="inline-flex min-h-[36px] items-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Preview PDF</a>
+                    </x-slot:actions>
                     <x-ui.id-card-preview
                         :student-number="$application->student_number"
                         :full-name="$fullName"
@@ -149,6 +152,24 @@
                 <x-ui.card title="Decision">
                     <form method="POST" action="{{ route('registrar.verification.decide', $application) }}" class="space-y-4">
                         @csrf
+                        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                            <p class="mb-2 text-xs font-semibold text-gray-700">Items to flag if requesting correction:</p>
+                            <div class="grid grid-cols-2 gap-2 text-xs text-gray-700">
+                                @foreach ([
+                                    'photo' => '1x1 Photo',
+                                    'signature' => 'E-signature',
+                                    'guardian' => 'Guardian info',
+                                    'address' => 'Home address',
+                                    'blood_type' => 'Blood type',
+                                    'affidavit' => 'Affidavit of Loss',
+                                ] as $flagKey => $flagLabel)
+                                    <label class="flex items-center gap-1.5">
+                                        <input type="checkbox" name="flagged_items[]" value="{{ $flagKey }}" class="h-3.5 w-3.5 rounded border-gray-300 text-cvsu-green">
+                                        <span>{{ $flagLabel }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
                         <x-ui.textarea label="Remarks (required for correction / rejection)" name="remarks" rows="3"></x-ui.textarea>
                         <div class="grid gap-2">
                             <x-ui.button type="submit" name="decision" value="approved" x-bind:disabled="!all"><x-ui.icon name="check" /> Approve &amp; issue QR</x-ui.button>

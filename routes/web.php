@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Admin\DataManagementController;
 use App\Http\Controllers\Admin\StudentAccountController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\LegalController;
@@ -54,6 +55,8 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.update');
 });
 
 Route::post('/sign-out', [AuthenticatedSessionController::class, 'destroy'])
@@ -91,6 +94,7 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/', [RegistrarController::class, 'overview'])->name('overview');
     Route::get('/verification', [RegistrarController::class, 'verification'])->name('verification');
     Route::get('/verification/review', [RegistrarController::class, 'review'])->name('verification.review');
+    Route::get('/verification/{application}/preview-pdf', [RegistrarController::class, 'previewPdf'])->name('verification.preview-pdf');
     Route::post('/verification/{application}/decide', [RegistrarController::class, 'decide'])->name('verification.decide');
     Route::post('/verification/{application}/spot-edit', [RegistrarController::class, 'spotEdit'])->name('verification.spot-edit');
     Route::post('/verification/{application}/enhance-photo', [RegistrarController::class, 'enhancePhoto'])->name('verification.enhance-photo');

@@ -74,8 +74,9 @@ class PrintJobService
             }
         }
 
-        return DB::transaction(function () use ($application, $claim, $template, $staff, $driver, $reprintReason): PrintJob {
-            $rendered = $this->renderer->renderToPrivatePdf($application, $template);
+        $rendered = $this->renderer->renderToPrivatePdf($application, $template);
+
+        return DB::transaction(function () use ($application, $claim, $template, $staff, $driver, $reprintReason, $rendered): PrintJob {
 
             $job = PrintJob::query()->create([
                 'application_id' => $application->id,

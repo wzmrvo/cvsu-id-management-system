@@ -32,11 +32,18 @@ class StudentStatusController extends Controller
     {
         Gate::authorize('update', $application);
 
-        $request->validate([
+        $data = $request->validate([
             'photo' => ['nullable', 'file', 'mimes:jpg,jpeg', 'max:5120'],
             'signature_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
             'signature_data' => ['nullable', 'string'],
             'affidavit' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'guardian_name' => ['nullable', 'string', 'max:120'],
+            'guardian_contact' => ['nullable', 'string', 'max:32'],
+            'street_address' => ['nullable', 'string', 'max:255'],
+            'barangay' => ['nullable', 'string', 'max:120'],
+            'city_municipality' => ['nullable', 'string', 'max:120'],
+            'province' => ['nullable', 'string', 'max:120'],
+            'blood_type' => ['nullable', 'string', 'max:16'],
         ]);
 
         try {
@@ -45,6 +52,13 @@ class StudentStatusController extends Controller
                 'signature_file' => $request->file('signature_file'),
                 'signature_data' => $request->input('signature_data'),
                 'affidavit' => $request->file('affidavit'),
+                'guardian_name' => $data['guardian_name'] ?? null,
+                'guardian_contact' => $data['guardian_contact'] ?? null,
+                'street_address' => $data['street_address'] ?? null,
+                'barangay' => $data['barangay'] ?? null,
+                'city_municipality' => $data['city_municipality'] ?? null,
+                'province' => $data['province'] ?? null,
+                'blood_type' => $data['blood_type'] ?? null,
             ]);
         } catch (DomainException $e) {
             return back()->withErrors(['resubmit' => $e->getMessage()]);

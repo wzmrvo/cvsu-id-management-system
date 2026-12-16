@@ -11,6 +11,7 @@ use App\Enums\SecondVerificationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
+use App\Models\CardTemplate;
 use App\Models\ClaimingSlot;
 use App\Models\ClaimSchedule;
 use App\Models\EnrollmentImport;
@@ -22,11 +23,13 @@ use App\Services\CsvEnrollmentImportService;
 use App\Services\DocumentStore;
 use App\Services\GdPhotoEnhancer;
 use App\Services\Legal\ConsentService;
+use App\Services\Printing\CardRenderer;
 use App\Services\Printing\PrintJobService;
 use App\Services\VerificationService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -91,9 +94,16 @@ class RegistrarController extends Controller
             'decision' => ['required', 'in:approved,needs_correction,rejected'],
             'remarks' => ['nullable', 'string', 'max:1000'],
             'checklist' => ['nullable', 'array'],
+            'flagged_items' => ['nullable', 'array'],
+            'flagged_items.*' => ['string', 'in:photo,signature,guardian,address,blood_type,affidavit'],
             'eligibility_override' => ['nullable', 'boolean'],
             'override_reason' => ['nullable', 'string', 'max:255'],
         ]);
+
+        $checklist = $data['checklist'] ?? [];
+        if (($data['decision'] ?? '') === 'needs_correction' && ! empty($data['flagged_items'])) {
+            $checklist['flagged_items'] = array_values(array_unique($data['flagged_items']));
+        }
 
         try {
             $verificationService->decide(
@@ -101,7 +111,7 @@ class RegistrarController extends Controller
                 reviewer: $request->user(),
                 decision: ReviewDecision::from($data['decision']),
                 remarks: $data['remarks'] ?? null,
-                checklist: $data['checklist'] ?? [],
+                checklist: $checklist,
                 eligibilityOverrideConfirmed: (bool) ($data['eligibility_override'] ?? false),
                 overrideReason: $data['override_reason'] ?? null,
             );
@@ -313,14 +323,39 @@ class RegistrarController extends Controller
 
     public function markJobPrinted(Request $request, PrintJob $job, PrintJobService $printJobService): RedirectResponse
     {
-        $printJobService->markPrinted($job, $request->user());
+        try {
+            $printJobService->markPrinted($job, $request->user());
+        } catch (DomainException $e) {
+            return back()->withErrors(['print' => $e->getMessage()]);
+        }
 
         return back()->with('status', 'Print job marked as printed.');
     }
 
-    public function streamPrintJobPdf(PrintJob $job): StreamedResponse
+    public function previewPdf(Application $application, CardRenderer $renderer): Response|RedirectResponse
     {
-        abort_if($job->file_path === null || ! Storage::disk('local')->exists($job->file_path), 404);
+        $template = CardTemplate::query()->where('is_active', true)->latest('version')->first();
+        if ($template === null) {
+            return back()->withErrors(['print' => 'No active card template is configured.']);
+        }
+
+        try {
+            $binary = $renderer->renderBinary($application, $template);
+
+            return response($binary, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="preview-'.$application->student_number.'.pdf"',
+            ]);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['print' => 'Could not render ID card PDF preview.']);
+        }
+    }
+
+    public function streamPrintJobPdf(PrintJob $job): StreamedResponse|RedirectResponse
+    {
+        if ($job->file_path === null || ! Storage::disk('local')->exists($job->file_path)) {
+            return back()->withErrors(['print' => 'The print PDF file is no longer available. Please generate a new print job.']);
+        }
 
         return Storage::disk('local')->response($job->file_path, "cvsu-card-job-{$job->id}.pdf", [
             'Content-Type' => 'application/pdf',
