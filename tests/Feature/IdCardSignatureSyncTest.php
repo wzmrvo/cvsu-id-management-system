@@ -176,5 +176,29 @@ class IdCardSignatureSyncTest extends TestCase
 
         $this->assertStringStartsWith('%PDF-', $pdf);
         $this->assertGreaterThan(1000, strlen($pdf));
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
+
+        $renderedHtml = view('pdf.id-card', [
+            'application' => $app->fresh(),
+            'template' => $template,
+            'layout' => ['campus' => 'Indang, Cavite'],
+            'fullName' => 'TEST STUDENT',
+            'fullAddress' => 'INDANG, CAVITE',
+            'semesterLabel' => 'FIRST SEMESTER',
+            'academicYear' => '2026-2027',
+            'logoDataUri' => null,
+            'photoDataUri' => $dataUri,
+            'signatureDataUri' => $dataUri,
+            'signatoryName' => 'EDWINA O. RODEROS, RPm',
+            'signatoryTitle' => 'University Registrar',
+            'signatorySignatureDataUri' => $dataUri,
+        ])->render();
+
+        $this->assertStringContainsString('TRUTH · EXCELLENCE · SERVICE', $renderedHtml);
+        $this->assertStringContainsString('FIRST SEMESTER', $renderedHtml);
+        $this->assertStringContainsString('AY 2026 - 2027', $renderedHtml);
+        $this->assertStringContainsString('VALIDATION PERIOD', $renderedHtml);
+        $this->assertStringContainsString('(Library Sticker)', $renderedHtml);
+        $this->assertSame(3, substr_count($renderedHtml, $dataUri));
     }
 }
