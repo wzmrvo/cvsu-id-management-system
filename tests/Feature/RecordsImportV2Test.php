@@ -154,4 +154,55 @@ class RecordsImportV2Test extends TestCase
         $this->assertSame(['202499003'], $blocked);
         $this->assertDatabaseHas('enrollment_records', ['student_number' => '202499003']);
     }
+
+    public function test_live_student_records_add_edit_export_and_trash_delete(): void
+    {
+        $registrar = User::factory()->registrar()->create();
+
+        // Add single student record without CSV
+        $this->actingAs($registrar)->post(route('registrar.records.manual-add'), [
+            'student_number' => '202499555',
+            'last_name' => 'Santos',
+            'first_name' => 'Elena',
+            'program' => 'BS Information Technology',
+            'academic_year' => '2026-2027',
+            'semester' => '1st',
+            'email' => 'elena.santos@cvsu.edu.ph',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $record = EnrollmentRecord::query()->where('student_number', '202499555')->firstOrFail();
+        $this->assertSame('manual', $record->source);
+
+        // Search live table
+        $this->actingAs($registrar)->get(route('registrar.records', ['q' => '202499555']))
+            ->assertOk()
+            ->assertSee('Elena')
+            ->assertSee('202499555');
+
+        // Edit in real time
+        $this->actingAs($registrar)->post(route('registrar.records.manual-edit', $record), [
+            'last_name' => 'Santos-Cruz',
+            'first_name' => 'Elena',
+            'program' => 'BS Computer Science',
+        ])->assertRedirect();
+
+        $record->refresh();
+        $this->assertSame('Santos-Cruz', $record->last_name);
+        $this->assertContains('last_name', $record->manual_fields ?? []);
+
+        // Export Live Master CSV reflects the edited record
+        $export = $this->actingAs($registrar)->get(route('registrar.records.export'));
+        $export->assertOk();
+        $csvText = $export->streamedContent();
+        $this->assertStringContainsString('202499555', $csvText);
+        $this->assertStringContainsString('Santos-Cruz', $csvText);
+
+        // Delete moves to Trash and excludes from live export
+        $this->actingAs($registrar)->delete(route('registrar.records.manual-delete', $record))
+            ->assertRedirect();
+        $this->assertSoftDeleted('enrollment_records', ['id' => $record->id]);
+
+        $exportAfter = $this->actingAs($registrar)->get(route('registrar.records.export'));
+        $this->assertStringNotContainsString('202499555', $exportAfter->streamedContent());
+    }
 }

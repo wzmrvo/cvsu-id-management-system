@@ -23,7 +23,10 @@
 
     <x-ui.page-header title="Official records &amp; CSV import" subtitle="Upload, map columns, preview changes, and apply official CvSU student records safely." :crumbs="[[$prefix === 'admin' ? 'System administration' : 'Registrar workspace', route($prefix === 'admin' ? 'admin.dashboard' : 'registrar.overview')], ['Records', null]]">
         <x-slot:actions>
-            <x-ui.button variant="outline" size="sm" href="{{ route($prefix.'.records.template') }}">Download CSV template</x-ui.button>
+            <div class="flex flex-wrap gap-2">
+                <x-ui.button variant="outline" size="sm" href="{{ route($prefix.'.records.export') }}">Download Live Master CSV</x-ui.button>
+                <x-ui.button variant="outline" size="sm" href="{{ route($prefix.'.records.template') }}">Download CSV template</x-ui.button>
+            </div>
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -142,6 +145,159 @@
             </form>
         </x-ui.card>
     @endif
+
+    <x-ui.card title="Live Student Records ({{ $records->total() }})" class="mb-6" x-data="{ addOpen: false, editOpen: false, editUrl: '', editRecord: {} }">
+        <x-slot:actions>
+            <x-ui.button type="button" size="sm" @click="addOpen = true">+ Add student</x-ui.button>
+        </x-slot:actions>
+
+        <form method="GET" action="{{ route($prefix.'.records') }}" class="mb-4 flex flex-wrap gap-2">
+            <input type="text" name="q" value="{{ $search }}" placeholder="Search student no., name, program, or AY..." class="min-h-[40px] flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm">
+            <x-ui.button type="submit" size="sm" variant="outline">Search</x-ui.button>
+            @if ($search !== '')
+                <x-ui.button href="{{ route($prefix.'.records') }}" size="sm" variant="ghost">Clear</x-ui.button>
+            @endif
+        </form>
+
+        @if ($records->isEmpty())
+            <p class="text-sm text-gray-500">No student records found.</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-left text-xs">
+                    <thead class="bg-gray-50 text-gray-600">
+                        <tr>
+                            <th class="px-3 py-2 font-semibold">Student No.</th>
+                            <th class="px-3 py-2 font-semibold">Name</th>
+                            <th class="px-3 py-2 font-semibold">Program &amp; Term</th>
+                            <th class="px-3 py-2 font-semibold">Source</th>
+                            <th class="px-3 py-2 text-right font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($records as $rec)
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-3 py-2.5 font-mono font-semibold text-cvsu-ink">{{ $rec->student_number }}</td>
+                                <td class="px-3 py-2.5">
+                                    <p class="font-medium text-gray-900">{{ $rec->last_name }}, {{ $rec->first_name }} {{ $rec->middle_name }}</p>
+                                    <p class="text-[11px] text-gray-500">{{ $rec->email ?? '—' }}</p>
+                                </td>
+                                <td class="px-3 py-2.5 text-gray-700">
+                                    <p>{{ $rec->program }}</p>
+                                    <p class="text-[11px] text-gray-500">{{ $rec->year_level ?? '—' }} {{ $rec->section ? '· '.$rec->section : '' }} {{ $rec->academic_year ? '· AY '.$rec->academic_year : '' }}</p>
+                                </td>
+                                <td class="px-3 py-2.5">
+                                    <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ ! empty($rec->manual_fields) || $rec->source === 'manual' ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-700' }}">
+                                        {{ $rec->source === 'manual' ? 'Manual' : (! empty($rec->manual_fields) ? 'CSV + Edited' : 'CSV') }}
+                                    </span>
+                                </td>
+                                <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            data-record="{{ json_encode([
+                                                'student_number' => $rec->student_number,
+                                                'last_name' => $rec->last_name,
+                                                'first_name' => $rec->first_name,
+                                                'middle_name' => $rec->middle_name ?? '',
+                                                'program' => $rec->program,
+                                                'year_level' => $rec->year_level ?? '',
+                                                'section' => $rec->section ?? '',
+                                                'academic_year' => $rec->academic_year ?? '',
+                                                'semester' => $rec->semester ?? '',
+                                                'email' => $rec->email ?? '',
+                                                'sex' => $rec->sex ?? '',
+                                                'blood_type' => $rec->blood_type ?? '',
+                                                'guardian_name' => $rec->guardian_name ?? '',
+                                                'guardian_contact' => $rec->guardian_contact ?? '',
+                                                'address' => $rec->address ?? '',
+                                            ]) }}"
+                                            @click="editRecord = JSON.parse($el.dataset.record); editUrl = '{{ route($prefix.'.records.manual-edit', $rec) }}'; editOpen = true"
+                                            class="font-semibold text-cvsu-green hover:underline"
+                                        >Edit</button>
+                                        <button
+                                            type="button"
+                                            @click="$dispatch('open-confirm-delete', {
+                                                title: 'Move student record to Trash',
+                                                message: 'Move {{ addslashes($rec->last_name) }}, {{ addslashes($rec->first_name) }} ({{ $rec->student_number }}) to Trash?',
+                                                actionUrl: '{{ route($prefix.'.records.manual-delete', $rec) }}',
+                                                method: 'DELETE',
+                                                permanent: false
+                                            })"
+                                            class="font-semibold text-red-700 hover:underline"
+                                        >Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-4">{{ $records->links() }}</div>
+        @endif
+
+        {{-- Add Student Modal --}}
+        <div x-show="addOpen" x-cloak @keydown.escape.window="addOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true">
+            <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl ring-1 ring-gray-200 max-h-[90dvh] overflow-y-auto" @click.stop>
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                    <h3 class="text-base font-bold text-gray-900">Add Student Record</h3>
+                    <button type="button" @click="addOpen = false" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100">✕</button>
+                </div>
+                <form method="POST" action="{{ route($prefix.'.records.manual-add') }}" class="mt-4 grid gap-3 sm:grid-cols-2">
+                    @csrf
+                    <x-ui.field label="Student number *" name="student_number" required />
+                    <x-ui.field label="Program *" name="program" required />
+                    <x-ui.field label="Last name *" name="last_name" required />
+                    <x-ui.field label="First name *" name="first_name" required />
+                    <x-ui.field label="Middle name" name="middle_name" />
+                    <x-ui.field label="CvSU email" name="email" type="email" />
+                    <x-ui.field label="Year level" name="year_level" placeholder="e.g. 1st year" />
+                    <x-ui.field label="Section" name="section" />
+                    <x-ui.field label="Academic year" name="academic_year" placeholder="2026-2027" />
+                    <x-ui.field label="Semester" name="semester" placeholder="1st" />
+                    <x-ui.field label="Sex" name="sex" placeholder="Male or Female" />
+                    <x-ui.field label="Blood type" name="blood_type" />
+                    <x-ui.field label="Guardian name" name="guardian_name" />
+                    <x-ui.field label="Guardian contact" name="guardian_contact" />
+                    <div class="sm:col-span-2"><x-ui.field label="Address" name="address" /></div>
+                    <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-gray-100">
+                        <x-ui.button type="button" variant="outline" @click="addOpen = false">Cancel</x-ui.button>
+                        <x-ui.button type="submit">Save student</x-ui.button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Edit Student Modal --}}
+        <div x-show="editOpen" x-cloak @keydown.escape.window="editOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true">
+            <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl ring-1 ring-gray-200 max-h-[90dvh] overflow-y-auto" @click.stop>
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                    <h3 class="text-base font-bold text-gray-900">Edit Record · <span class="font-mono" x-text="editRecord.student_number"></span></h3>
+                    <button type="button" @click="editOpen = false" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100">✕</button>
+                </div>
+                <form method="POST" :action="editUrl" class="mt-4 grid gap-3 sm:grid-cols-2">
+                    @csrf
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Last name *</label><input type="text" name="last_name" x-model="editRecord.last_name" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">First name *</label><input type="text" name="first_name" x-model="editRecord.first_name" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Middle name</label><input type="text" name="middle_name" x-model="editRecord.middle_name" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Program *</label><input type="text" name="program" x-model="editRecord.program" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Email</label><input type="email" name="email" x-model="editRecord.email" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Year level</label><input type="text" name="year_level" x-model="editRecord.year_level" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Section</label><input type="text" name="section" x-model="editRecord.section" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Academic year</label><input type="text" name="academic_year" x-model="editRecord.academic_year" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Semester</label><input type="text" name="semester" x-model="editRecord.semester" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Sex</label><select name="sex" x-model="editRecord.sex" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"><option value="">—</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Blood type</label><input type="text" name="blood_type" x-model="editRecord.blood_type" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Guardian name</label><input type="text" name="guardian_name" x-model="editRecord.guardian_name" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Guardian contact</label><input type="text" name="guardian_contact" x-model="editRecord.guardian_contact" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div class="sm:col-span-2"><label class="block text-xs font-medium text-gray-700 mb-1">Address</label><input type="text" name="address" x-model="editRecord.address" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-gray-100">
+                        <x-ui.button type="button" variant="outline" @click="editOpen = false">Cancel</x-ui.button>
+                        <x-ui.button type="submit">Save changes</x-ui.button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </x-ui.card>
 
     <x-ui.card title="Step 1 · Upload CSV file" class="mb-6">
         <form method="POST" action="{{ route($prefix.'.records.upload') }}" enctype="multipart/form-data" class="space-y-5" x-data="{ op: '{{ old('operation', 'add_new') }}' }">

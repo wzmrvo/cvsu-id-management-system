@@ -126,6 +126,9 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
 
     Route::get('/records', [RecordsImportController::class, 'index'])->name('records');
     Route::get('/records/template', [RecordsImportController::class, 'templateCsv'])->name('records.template');
+    Route::get('/records/export', [RecordsImportController::class, 'exportCsv'])->name('records.export');
+    Route::post('/records/manual-add', [RecordsImportController::class, 'manualStore'])->name('records.manual-add');
+    Route::delete('/records/manual/{record}', [RecordsImportController::class, 'destroyRecord'])->name('records.manual-delete');
     Route::post('/records/upload', [RecordsImportController::class, 'upload'])->middleware('throttle:15,1')->name('records.upload');
     Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
     Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
@@ -159,6 +162,9 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
 
     Route::get('/records', [RecordsImportController::class, 'index'])->name('records');
     Route::get('/records/template', [RecordsImportController::class, 'templateCsv'])->name('records.template');
+    Route::get('/records/export', [RecordsImportController::class, 'exportCsv'])->name('records.export');
+    Route::post('/records/manual-add', [RecordsImportController::class, 'manualStore'])->name('records.manual-add');
+    Route::delete('/records/manual/{record}', [RecordsImportController::class, 'destroyRecord'])->name('records.manual-delete');
     Route::post('/records/upload', [RecordsImportController::class, 'upload'])->middleware('throttle:15,1')->name('records.upload');
     Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
     Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');
@@ -233,6 +239,9 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
 
     Route::get('/records', [RecordsImportController::class, 'index'])->name('records');
     Route::get('/records/template', [RecordsImportController::class, 'templateCsv'])->name('records.template');
+    Route::get('/records/export', [RecordsImportController::class, 'exportCsv'])->name('records.export');
+    Route::post('/records/manual-add', [RecordsImportController::class, 'manualStore'])->name('records.manual-add');
+    Route::delete('/records/manual/{record}', [RecordsImportController::class, 'destroyRecord'])->name('records.manual-delete');
     Route::post('/records/upload', [RecordsImportController::class, 'upload'])->middleware('throttle:15,1')->name('records.upload');
     Route::post('/records/{import}/stage', [RecordsImportController::class, 'stage'])->name('records.stage');
     Route::post('/records/{import}/confirm', [RecordsImportController::class, 'confirm'])->name('records.confirm');

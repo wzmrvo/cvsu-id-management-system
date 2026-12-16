@@ -271,7 +271,7 @@ class RecordsImportService
      */
     public function manualEditRecord(EnrollmentRecord $record, array $fields, User $actor, string $reason): void
     {
-        $editable = ['last_name', 'first_name', 'middle_name', 'program', 'sex', 'blood_type', 'guardian_name', 'guardian_contact'];
+        $editable = ['last_name', 'first_name', 'middle_name', 'program', 'year_level', 'section', 'academic_year', 'semester', 'email', 'sex', 'blood_type', 'guardian_name', 'guardian_contact', 'address'];
         $before = [];
         $after = [];
         $manualFields = $record->manual_fields ?? [];
