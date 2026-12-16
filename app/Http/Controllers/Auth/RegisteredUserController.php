@@ -75,7 +75,7 @@ class RegisteredUserController extends Controller
         if (! $isStaffRequest) {
             $studentNumber = $request->string('student_number')->toString();
 
-            if (User::query()->where('student_number', $studentNumber)->exists()) {
+            if (User::withTrashed()->where('student_number', $studentNumber)->exists()) {
                 $this->activityLogger->log('auth.registration_duplicate_number', null, null, [], $request->ip(), $request->userAgent());
 
                 return back()->withInput()->withErrors([
