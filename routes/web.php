@@ -72,6 +72,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/account/security', [AccountPasswordController::class, 'show'])->name('account.security');
     Route::post('/account/password/send-code', [AccountPasswordController::class, 'sendCode'])->name('account.password.send-code');
     Route::post('/account/password/update', [AccountPasswordController::class, 'update'])->name('account.password.update');
+    Route::post('/account/password/forgot/send-code', [AccountPasswordController::class, 'sendForgotCode'])->name('account.password.forgot.send-code');
+    Route::post('/account/password/forgot/reset', [AccountPasswordController::class, 'resetForgot'])->name('account.password.forgot.reset');
 });
 
 Route::post('/sign-out', [AuthenticatedSessionController::class, 'destroy'])

@@ -94,4 +94,84 @@ class AccountPasswordController extends Controller
 
         return back()->with('password_status', 'Your password has been updated and other sessions were signed out.');
     }
+
+    public function sendForgotCode(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $throttleKey = 'forgot-pw-inapp-otp|'.$user->id.'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->with('password_tab', 'forgot')
+                ->withErrors(['forgot_code' => "Please wait {$seconds} seconds before requesting another code."]);
+        }
+        RateLimiter::hit($throttleKey, 60);
+
+        try {
+            $this->otpService->send($user, 'forgot_password');
+        } catch (\Throwable $e) {
+            return back()
+                ->with('password_tab', 'forgot')
+                ->withErrors(['forgot_code' => 'Could not send verification email right now. Please check mail configuration.']);
+        }
+
+        return back()
+            ->with('password_tab', 'forgot')
+            ->with('forgot_password_status', "A 6-digit password reset code was sent to {$user->email}.");
+    }
+
+    public function resetForgot(Request $request): RedirectResponse
+    {
+        $validator = validator($request->all(), [
+            'forgot_code' => ['required', 'digits:6'],
+            'forgot_password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [], [
+            'forgot_code' => '6-digit verification code',
+            'forgot_password' => 'new password',
+        ]);
+
+        if ($validator->fails()) {
+            return back()
+                ->with('password_tab', 'forgot')
+                ->withErrors($validator)
+                ->withInput($request->except(['forgot_password', 'forgot_password_confirmation']));
+        }
+
+        $user = $request->user();
+
+        try {
+            $this->otpService->verifyAndConsume((string) $user->email, 'forgot_password', (string) $request->input('forgot_code'));
+        } catch (DomainException $e) {
+            return back()
+                ->with('password_tab', 'forgot')
+                ->withErrors(['forgot_code' => $e->getMessage()]);
+        }
+
+        $user->forceFill([
+            'password' => Hash::make((string) $request->input('forgot_password')),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+        }
+
+        $this->activityLogger->log(
+            'auth.password_reset_via_profile',
+            $user,
+            $user,
+            [],
+            $request->ip(),
+            $request->userAgent(),
+        );
+
+        return back()
+            ->with('password_tab', 'forgot')
+            ->with('forgot_password_status', 'Your password has been reset via 6-digit email verification and other sessions were signed out.');
+    }
 }

@@ -30,6 +30,11 @@ class OtpAndGoogleAuthTest extends TestCase
             'password' => Hash::make('OldPassword123!'),
         ]);
 
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertSee('Send 6-digit code')
+            ->assertDontSee('Send reset link');
+
         $this->post(route('password.email'), ['email' => 'otp.student@cvsu.edu.ph'])
             ->assertRedirect(route('password.code.form', ['email' => 'otp.student@cvsu.edu.ph']));
 
@@ -99,6 +104,45 @@ class OtpAndGoogleAuthTest extends TestCase
 
         $this->assertTrue(Hash::check('BrandNewPass123!', $student->refresh()->password));
         $this->assertDatabaseHas('activity_logs', ['action' => 'auth.password_changed']);
+    }
+
+    public function test_logged_in_forgot_password_6_digit_otp_in_profile_and_security_page(): void
+    {
+        Mail::fake();
+
+        $student = User::factory()->create([
+            'role' => UserRole::Student,
+            'email' => 'forgot.inapp@cvsu.edu.ph',
+            'password' => Hash::make('ForgottenPass123!'),
+        ]);
+
+        $this->actingAs($student)->get(route('student.profile'))
+            ->assertOk()
+            ->assertSee('Forgot password')
+            ->assertSee('Send 6-digit code');
+
+        $this->actingAs($student)->post(route('account.password.forgot.send-code'))
+            ->assertRedirect()
+            ->assertSessionHas('password_tab', 'forgot')
+            ->assertSessionHas('forgot_password_status');
+
+        $capturedCode = null;
+        Mail::assertSent(EmailOtpCodeMail::class, function (EmailOtpCodeMail $mail) use (&$capturedCode): bool {
+            $capturedCode = $mail->code;
+
+            return strlen($mail->code) === 6;
+        });
+
+        $this->actingAs($student)->post(route('account.password.forgot.reset'), [
+            'forgot_code' => $capturedCode,
+            'forgot_password' => 'RecoveredPass123!',
+            'forgot_password_confirmation' => 'RecoveredPass123!',
+        ])->assertRedirect()
+            ->assertSessionHas('password_tab', 'forgot')
+            ->assertSessionHas('forgot_password_status');
+
+        $this->assertTrue(Hash::check('RecoveredPass123!', $student->refresh()->password));
+        $this->assertDatabaseHas('activity_logs', ['action' => 'auth.password_reset_via_profile']);
     }
 
     public function test_google_oauth_login_and_new_cvsu_student_signup(): void
