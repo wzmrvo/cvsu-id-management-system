@@ -3,15 +3,17 @@ FROM mlocati/php-extension-installer:2 AS php-ext
 # Stage 1: Build frontend assets (Node/npm stays out of the final runtime image)
 FROM node:22-slim AS node-build
 WORKDIR /build
-COPY package.json package-lock.json vite.config.js ./
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY vite.config.js ./
 COPY resources ./resources
-RUN npm ci && npm run build
+RUN npm run build
 
 # Stage 2: Production PHP 8.4 + Nginx runtime
 FROM php:8.4-fpm
 
 COPY --from=php-ext /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions bcmath intl opcache pcntl pdo_mysql pdo_pgsql zip gd @composer
+RUN install-php-extensions bcmath intl opcache pcntl pdo_mysql zip gd @composer
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends nginx unzip \
@@ -21,7 +23,7 @@ RUN cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini
 
 RUN printf '%s\n' \
     'expose_php = Off' \
-    'memory_limit = 256M' \
+    'memory_limit = 128M' \
     'upload_max_filesize = 12M' \
     'post_max_size = 12M' \
     'session.upload_progress.enabled = 0' \
@@ -31,11 +33,10 @@ RUN printf '%s\n' \
 RUN printf '%s\n' \
     '[www]' \
     'clear_env = no' \
-    'pm = dynamic' \
-    'pm.max_children = 10' \
-    'pm.start_servers = 2' \
-    'pm.min_spare_servers = 1' \
-    'pm.max_spare_servers = 3' \
+    'pm = ondemand' \
+    'pm.max_children = 4' \
+    'pm.process_idle_timeout = 10s' \
+    'pm.max_requests = 200' \
     'decorate_workers_output = no' \
     > /usr/local/etc/php-fpm.d/zz-app.conf
 
@@ -78,18 +79,23 @@ RUN printf '%s\n' \
     'php artisan config:cache || true' \
     'php artisan route:cache || true' \
     'php artisan view:cache || true' \
-    '(while true; do php /app/artisan queue:work --sleep=3 --tries=3 --max-time=3600 --queue=critical,default,notifications,notifications-low >&2 || true; sleep 2; done) &' \
-    '(while true; do php /app/artisan schedule:work >&2 || true; sleep 5; done) &' \
+    'if [ "${RUN_BACKGROUND_WORKERS:-true}" = "true" ]; then' \
+    '    (while true; do php /app/artisan queue:work --sleep=10 --tries=3 --max-time=1800 --memory=64 --queue=critical,default,notifications,notifications-low >&2 || true; sleep 5; done) &' \
+    '    (while true; do sleep 60; php /app/artisan schedule:run --no-interaction >&2 || true; done) &' \
+    'fi' \
     'php-fpm -D' \
     'exec nginx -g "daemon off;"' \
     > /usr/local/bin/ethiodeploy-start \
     && chmod +x /usr/local/bin/ethiodeploy-start
 
 WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --prefer-dist --no-interaction
+
 COPY . .
 COPY --from=node-build /build/public/build ./public/build
 
-RUN composer install --no-dev --optimize-autoloader --no-interaction \
+RUN composer dump-autoload --no-dev --optimize --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache
 
 CMD ["ethiodeploy-start"]
