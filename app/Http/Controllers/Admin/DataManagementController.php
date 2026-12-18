@@ -165,6 +165,138 @@ class DataManagementController extends Controller
         }
     }
 
+    public function restoreBulk(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'entries' => ['required', 'array', 'min:1'],
+            'entries.*' => ['required', 'string', 'max:96'],
+        ]);
+
+        $parsed = $this->parseBulkEntries($data['entries']);
+        if (empty($parsed)) {
+            return redirect()->route('admin.data.trash')->withErrors(['trash' => 'No valid trashed batches were selected.']);
+        }
+
+        $succeeded = 0;
+        $errors = [];
+
+        foreach ($parsed as [$category, $batchId]) {
+            try {
+                $this->trashService->execute(
+                    actor: $request->user(),
+                    action: 'restore',
+                    categoryKey: $category,
+                    filter: DataFilter::fromArray(['preset' => 'batch_id', 'batch_id' => $batchId]),
+                    reason: 'Bulk restored from Trash by administrator',
+                );
+                $succeeded++;
+            } catch (DomainException $e) {
+                $errors[] = "{$category} ({$batchId}): ".$e->getMessage();
+            } catch (\Throwable $e) {
+                Log::error('Bulk trash restore failed', [
+                    'category' => $category,
+                    'batch_id' => $batchId,
+                    'error' => $e->getMessage(),
+                ]);
+                $errors[] = "{$category} ({$batchId}): ".$e->getMessage();
+            }
+        }
+
+        $redirect = redirect()->route('admin.data.trash');
+        if ($succeeded > 0) {
+            $redirect->with('status', "Restored {$succeeded} batch(es) from Trash.");
+        }
+        if (! empty($errors)) {
+            $redirect->withErrors(['trash' => implode(' | ', $errors)]);
+        }
+
+        return $redirect;
+    }
+
+    public function purgeBulk(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'entries' => ['required', 'array', 'min:1'],
+            'entries.*' => ['required', 'string', 'max:96'],
+        ]);
+
+        $parsed = $this->parseBulkEntries($data['entries']);
+        if (empty($parsed)) {
+            return redirect()->route('admin.data.trash')->withErrors(['trash' => 'No valid trashed batches were selected.']);
+        }
+
+        $order = [
+            'photos_files' => 1,
+            'applications' => 2,
+            'messages' => 3,
+            'notifications' => 4,
+            'requests' => 5,
+            'student_records' => 6,
+            'activity_log' => 7,
+            'accounts' => 8,
+        ];
+        usort($parsed, fn (array $a, array $b): int => ($order[$a[0]] ?? 9) <=> ($order[$b[0]] ?? 9));
+
+        $succeeded = 0;
+        $errors = [];
+
+        foreach ($parsed as [$category, $batchId]) {
+            try {
+                $this->trashService->execute(
+                    actor: $request->user(),
+                    action: 'purge',
+                    categoryKey: $category,
+                    filter: DataFilter::fromArray(['preset' => 'batch_id', 'batch_id' => $batchId]),
+                    reason: 'Bulk permanently deleted from Trash by administrator',
+                );
+                $succeeded++;
+            } catch (DomainException $e) {
+                $errors[] = "{$category} ({$batchId}): ".$e->getMessage();
+            } catch (\Throwable $e) {
+                Log::error('Bulk trash permanent purge failed', [
+                    'category' => $category,
+                    'batch_id' => $batchId,
+                    'error' => $e->getMessage(),
+                ]);
+                $errors[] = "{$category} ({$batchId}): ".$e->getMessage();
+            }
+        }
+
+        $redirect = redirect()->route('admin.data.trash');
+        if ($succeeded > 0) {
+            $redirect->with('status', "Permanently deleted {$succeeded} batch(es) from Trash.");
+        }
+        if (! empty($errors)) {
+            $redirect->withErrors(['trash' => implode(' | ', $errors)]);
+        }
+
+        return $redirect;
+    }
+
+    /**
+     * Parse unique "category|batch_id" entries submitted by the bulk trash UI.
+     *
+     * @param  array<int, string>  $rawEntries
+     * @return list<array{0: string, 1: string}>
+     */
+    private function parseBulkEntries(array $rawEntries): array
+    {
+        $parsed = [];
+        foreach (array_values(array_unique($rawEntries)) as $entry) {
+            if (! str_contains($entry, '|')) {
+                continue;
+            }
+            [$category, $batchId] = explode('|', $entry, 2);
+            $category = trim($category);
+            $batchId = trim($batchId);
+            if ($category !== '' && $batchId !== '') {
+                $parsed[] = [$category, $batchId];
+            }
+        }
+
+        return $parsed;
+    }
+
     public function activity(): View
     {
         $totalLogs = DB::table('activity_logs')->count();
@@ -385,7 +517,7 @@ class DataManagementController extends Controller
         $total = array_sum($counts);
 
         return redirect()->route('admin.data.overview')
-            ->with('status', "Upkeep completed: {$total} expired/temporary item(s) cleaned.");
+            ->with('status', "Temporary data cleared: {$total} expired/temporary item(s) cleaned.");
     }
 
     public function downloadArchive(DataManagementRun $run): StreamedResponse

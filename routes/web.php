@@ -200,7 +200,9 @@ Route::prefix('registrar')->middleware(['auth', 'role:registrar'])->name('regist
     Route::get('/data', [DataManagementController::class, 'overview'])->name('data.overview');
     Route::get('/data/trash', [DataManagementController::class, 'trash'])->name('data.trash');
     Route::post('/data/trash/restore', [DataManagementController::class, 'restoreBatch'])->name('data.trash.restore');
+    Route::post('/data/trash/restore-bulk', [DataManagementController::class, 'restoreBulk'])->name('data.trash.restore-bulk');
     Route::delete('/data/trash/purge', [DataManagementController::class, 'purgeBatch'])->name('data.trash.purge');
+    Route::delete('/data/trash/purge-bulk', [DataManagementController::class, 'purgeBulk'])->name('data.trash.purge-bulk');
     Route::get('/data/activity', [DataManagementController::class, 'activity'])->name('data.activity');
     Route::get('/data/history', [DataManagementController::class, 'history'])->name('data.history');
     Route::get('/data/settings', [DataManagementController::class, 'settings'])->name('data.settings');
@@ -285,7 +287,9 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/data', [DataManagementController::class, 'overview'])->name('data.overview');
     Route::get('/data/trash', [DataManagementController::class, 'trash'])->name('data.trash');
     Route::post('/data/trash/restore', [DataManagementController::class, 'restoreBatch'])->name('data.trash.restore');
+    Route::post('/data/trash/restore-bulk', [DataManagementController::class, 'restoreBulk'])->name('data.trash.restore-bulk');
     Route::delete('/data/trash/purge', [DataManagementController::class, 'purgeBatch'])->name('data.trash.purge');
+    Route::delete('/data/trash/purge-bulk', [DataManagementController::class, 'purgeBulk'])->name('data.trash.purge-bulk');
     Route::get('/data/activity', [DataManagementController::class, 'activity'])->name('data.activity');
     Route::get('/data/history', [DataManagementController::class, 'history'])->name('data.history');
     Route::get('/data/settings', [DataManagementController::class, 'settings'])->name('data.settings');

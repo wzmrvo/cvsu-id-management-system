@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\AcademicStatus;
+use App\Enums\ApplicationStatus;
 use App\Enums\DataSubjectRequestStatus;
 use App\Enums\DataSubjectRequestType;
 use App\Enums\DocumentState;
@@ -188,5 +189,100 @@ class DataManagementPhaseEightNineTest extends TestCase
             );
             $this->assertSame('completed', $purgeRun->status, "Purge failed for {$cat}");
         }
+    }
+
+    public function test_bulk_trash_select_all_restore_and_permanent_purge_with_foreign_keys_enabled(): void
+    {
+        DB::statement('PRAGMA foreign_keys = ON');
+        config(['data_management.allow_hard_delete' => true]);
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $student = User::factory()->create([
+            'role' => UserRole::Student,
+            'student_number' => '202499888',
+            'is_active' => true,
+        ]);
+
+        $app = Application::factory()->create([
+            'user_id' => $student->id,
+            'student_number' => '202499888',
+            'status' => ApplicationStatus::Submitted,
+        ]);
+        $supersededDoc = ApplicationDocument::factory()->create([
+            'application_id' => $app->id,
+            'type' => DocumentType::PhotoSubmitted,
+            'state' => DocumentState::Superseded,
+            'uploaded_by' => $student->id,
+        ]);
+        app(MessageService::class)->createDirectThread($student, $admin, MessageCategory::Account, 'Bulk Trash Test', 'Body');
+
+        $student->update(['is_active' => false]);
+
+        $trashService = app(TrashService::class);
+        $allFilter = DataFilter::fromArray(['preset' => 'all_eligible']);
+
+        $photoRun = $trashService->execute($admin, 'trash', 'photos_files', $allFilter, 'Trash photos');
+        $appRun = $trashService->execute($admin, 'trash', 'applications', $allFilter, 'Trash apps');
+        $msgRun = $trashService->execute($admin, 'trash', 'messages', $allFilter, 'Trash msgs');
+        $acctRun = $trashService->execute($admin, 'trash', 'accounts', $allFilter, 'Trash accts');
+
+        $page = $this->actingAs($admin)->get(route('admin.data.trash'));
+        $page->assertOk()
+            ->assertSee('Select all trash')
+            ->assertSee('Select category')
+            ->assertSee('Restore selected')
+            ->assertSee('Delete selected permanently');
+
+        $entries = [
+            'photos_files|'.$photoRun->batch_id,
+            'applications|'.$appRun->batch_id,
+            'messages|'.$msgRun->batch_id,
+            'accounts|'.$acctRun->batch_id,
+        ];
+
+        // Bulk restore all selected batches
+        $this->actingAs($admin)->post(route('admin.data.trash.restore-bulk'), ['entries' => $entries])
+            ->assertRedirect(route('admin.data.trash'))
+            ->assertSessionHas('status');
+
+        $this->assertNull($app->fresh()->deleted_at);
+        $this->assertNull($student->fresh()->deleted_at);
+        $this->assertNull($supersededDoc->fresh()->deleted_at);
+
+        // Re-trash and bulk permanent purge (intentional out-of-order entries to verify server-side FK sorting)
+        $photoRun2 = $trashService->execute($admin, 'trash', 'photos_files', $allFilter, 'Re-trash photos');
+        $appRun2 = $trashService->execute($admin, 'trash', 'applications', $allFilter, 'Re-trash apps');
+        $msgRun2 = $trashService->execute($admin, 'trash', 'messages', $allFilter, 'Re-trash msgs');
+        $acctRun2 = $trashService->execute($admin, 'trash', 'accounts', $allFilter, 'Re-trash accts');
+
+        $this->actingAs($admin)->delete(route('admin.data.trash.purge-bulk'), [
+            'entries' => [
+                'accounts|'.$acctRun2->batch_id,
+                'applications|'.$appRun2->batch_id,
+                'messages|'.$msgRun2->batch_id,
+                'photos_files|'.$photoRun2->batch_id,
+            ],
+        ])->assertRedirect(route('admin.data.trash'))
+            ->assertSessionHas('status')
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('application_documents', ['id' => $supersededDoc->id]);
+        $this->assertDatabaseMissing('applications', ['id' => $app->id]);
+        $this->assertDatabaseMissing('users', ['id' => $student->id]);
+    }
+
+    public function test_clear_temporary_data_button_modal_and_endpoint(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)->get(route('admin.data.overview'))
+            ->assertOk()
+            ->assertSee('Clear temporary data')
+            ->assertSee('Clear temporary data?')
+            ->assertDontSee('Run safe upkeep');
+
+        $this->actingAs($admin)->post(route('admin.data.upkeep'))
+            ->assertRedirect(route('admin.data.overview'))
+            ->assertSessionHas('status', fn (string $msg) => str_contains($msg, 'Temporary data cleared:'));
     }
 }

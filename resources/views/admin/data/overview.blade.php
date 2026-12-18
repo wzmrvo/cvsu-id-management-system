@@ -1,10 +1,7 @@
 <x-layouts.portal role="admin" active="data" title="Data Management">
     <x-ui.page-header title="Data Management" subtitle="Trash, restore, archive, and storage governance." :crumbs="[['System administration', route('admin.dashboard')], ['Data Management', null]]">
         <x-slot:actions>
-            <form method="POST" action="{{ route('admin.data.upkeep') }}">
-                @csrf
-                <x-ui.button type="submit" variant="outline">Run safe upkeep</x-ui.button>
-            </form>
+            <x-ui.button type="button" variant="outline" @click="$dispatch('open-clear-temp-modal')">Clear temporary data</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -108,4 +105,49 @@
     </div>
 
     @include('admin.data._wizard', ['cooldownSeconds' => $cooldownSeconds])
+
+    {{-- Clear temporary data confirmation modal --}}
+    <div
+        x-data="{ open: false }"
+        x-on:open-clear-temp-modal.window="open = true"
+        x-on:keydown.escape.window="open = false"
+        x-show="open"
+        x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
+        style="display: none;"
+    >
+        <div
+            @click.away="open = false"
+            class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl ring-1 ring-gray-200"
+        >
+            <h3 class="text-base font-bold text-gray-900">Clear temporary data?</h3>
+            <p class="mt-2 text-xs text-gray-600">
+                This cleans out expired background data to keep the portal running smoothly. No student accounts, ID applications, messages, or uploaded files will be affected.
+            </p>
+            <ul class="mt-3 list-disc space-y-1 pl-5 text-xs text-gray-700">
+                <li>Expired login sessions (older than 7 days)</li>
+                <li>Expired password reset tokens (older than 24 hours)</li>
+                <li>Finished queue job history (older than 7 days)</li>
+                <li>Old temporary photos, PDFs &amp; archives</li>
+            </ul>
+            <div class="mt-5 flex items-center justify-end gap-2">
+                <button
+                    type="button"
+                    @click="open = false"
+                    class="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50"
+                >
+                    Cancel
+                </button>
+                <form method="POST" action="{{ route('admin.data.upkeep') }}">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="rounded-lg bg-cvsu-green px-4 py-2 text-xs font-semibold text-white hover:bg-cvsu-green-dark"
+                    >
+                        Confirm &amp; Clear
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 </x-layouts.portal>

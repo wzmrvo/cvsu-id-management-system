@@ -18,7 +18,7 @@ class UpkeepCategory extends BaseTrashCategory
 
     public function label(): string
     {
-        return 'System Upkeep (Sessions, Tokens, Temp Files)';
+        return 'Clear Temporary Data (Expired Sessions, Tokens & Temp Files)';
     }
 
     public function description(): string
