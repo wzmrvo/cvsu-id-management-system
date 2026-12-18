@@ -187,6 +187,7 @@ class IdCardSignatureSyncTest extends TestCase
             'semesterLabel' => 'FIRST SEMESTER',
             'academicYear' => '2026-2027',
             'logoDataUri' => null,
+            'ribbonDataUri' => 'data:image/svg+xml;base64,ZmFrZQ==',
             'photoDataUri' => $dataUri,
             'signatureDataUri' => $dataUri,
             'signatoryName' => 'EDWINA O. RODEROS, RPm',
@@ -199,6 +200,46 @@ class IdCardSignatureSyncTest extends TestCase
         $this->assertStringContainsString('AY 2026 - 2027', $renderedHtml);
         $this->assertStringContainsString('VALIDATION PERIOD', $renderedHtml);
         $this->assertStringContainsString('(Library Sticker)', $renderedHtml);
+        $this->assertStringContainsString('class="top-ribbon"', $renderedHtml);
+        $this->assertStringContainsString('class="sig-img"', $renderedHtml);
+        $this->assertStringContainsString('class="signatory-img"', $renderedHtml);
+        $this->assertStringContainsString('class="emer-table"', $renderedHtml);
+        $this->assertStringNotContainsString('accent-bar', $renderedHtml);
         $this->assertSame(3, substr_count($renderedHtml, $dataUri));
+    }
+
+    public function test_card_renderer_falls_back_to_sample_signature_svg_when_no_custom_signatory_is_saved(): void
+    {
+        Storage::fake('local');
+
+        Setting::query()->updateOrCreate(['key' => 'registrar_signatory'], [
+            'value' => [
+                'name' => 'EDWINA O. RODEROS, RPm',
+                'title' => 'University Registrar',
+                'signature_path' => null,
+                'signature_data_uri' => null,
+            ],
+        ]);
+
+        $template = CardTemplate::query()->create([
+            'name' => 'CvSU Official',
+            'version' => 1,
+            'width_mm' => 53.98,
+            'height_mm' => 85.60,
+            'is_active' => true,
+            'official_confirmed' => true,
+            'layout' => ['campus' => 'Indang, Cavite'],
+        ]);
+
+        $student = User::factory()->create(['role' => UserRole::Student]);
+        $app = Application::factory()->create([
+            'user_id' => $student->id,
+            'status' => ApplicationStatus::Scheduled,
+        ]);
+
+        $pdf = app(CardRenderer::class)->renderBinary($app, $template);
+
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
     }
 }

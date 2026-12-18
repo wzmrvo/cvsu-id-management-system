@@ -17,30 +17,41 @@
         body { font-family: DejaVu Sans, sans-serif; width: {{ $wMm }}mm; color: #0F172A; }
         .page { width: {{ $wMm }}mm; height: {{ $hMm }}mm; position: relative; overflow: hidden; page-break-after: always; background: #FFFFFF; }
         .page:last-child { page-break-after: auto; }
+
+        /* Front */
         .header-table { width: 100%; border-collapse: collapse; height: 12mm; }
         .logo-cell { width: 12mm; height: 12mm; background: #D69E2E; text-align: center; vertical-align: middle; }
+        .logo-badge { width: 9mm; height: 9mm; margin: 0 auto; border-radius: 50%; background: #F8FAFC; padding: 0.5mm; text-align: center; }
         .title-cell { height: 12mm; background: #154D32; color: #FFFFFF; padding: 1.5mm 2.2mm; vertical-align: middle; }
-        .accent-bar { height: 1.2mm; width: 100%; background: #D69E2E; }
-        .photo-box { width: 22mm; height: 22mm; margin: 3.5mm auto 1.2mm; border: 0.5mm solid #D97724; background: #F8FAFC; overflow: hidden; text-align: center; }
-        .sig-box { width: 36mm; height: 8.5mm; margin: 0.5mm auto 0; text-align: center; overflow: hidden; }
-        .bottom-band { position: absolute; top: 57.5mm; left: 0; width: 100%; height: {{ max(20, $hMm - 57.5) }}mm; background: #5C7A4B; text-align: center; }
-        .name-bar { background: #113D28; color: #FFFFFF; font-size: 7.2pt; font-weight: bold; padding: 1.2mm 1.5mm; text-transform: uppercase; letter-spacing: 0.2pt; }
-        .prog-bar { background: #DED8C8; color: #1E293B; font-size: 5.3pt; font-weight: bold; padding: 0.9mm 1.5mm; text-transform: uppercase; line-height: 1.2; }
-        .num-bar { background: #5C7A4B; padding: 1.5mm 1mm 1.2mm; }
-        .num-pill { display: inline-block; background: #C94D32; color: #FFFFFF; font-size: 7pt; font-weight: bold; padding: 0.7mm 3.5mm; border-radius: 3mm; }
-        .motto-row { background: #5C7A4B; text-align: right; padding-top: 0.6mm; }
-        .motto { display: inline-block; background: #D99B38; color: #FFFFFF; font-size: 4.5pt; font-weight: bold; padding: 0.6mm 1.8mm; letter-spacing: 0.3pt; }
-        .back-pad { padding: 2.5mm 3mm 0 3mm; }
-        .important { text-align: center; font-size: 8.5pt; font-weight: bold; text-decoration: underline; letter-spacing: 0.3pt; }
-        .notice { text-align: center; font-size: 5pt; font-weight: bold; margin-top: 1.1mm; text-transform: uppercase; line-height: 1.25; }
-        .emer-bar { background: #000000; color: #FFFFFF; text-align: center; font-size: 5.1pt; font-weight: bold; padding: 0.8mm 2mm; margin-top: 1.4mm; width: 100%; letter-spacing: 0.2pt; }
-        .emer-box { border: 0.3mm solid #0F172A; padding: 1.6mm 2mm; font-size: 5pt; line-height: 1.35; margin: 1.5mm 3mm 0 3mm; }
-        .emer-line { border-bottom: 0.2mm solid #64748B; padding-bottom: 0.2mm; font-weight: bold; text-transform: uppercase; }
-        .signatory { position: absolute; top: 55mm; left: 3mm; right: 3mm; text-align: center; font-size: 5.3pt; }
-        .footer-wrap { position: absolute; top: 74mm; left: 3mm; width: {{ $wMm - 6 }}mm; border-top: 0.25mm solid #CBD5E1; padding-top: 1.2mm; }
-        .footer-table { width: 100%; border-collapse: collapse; font-size: 4.7pt; }
+        .top-ribbon { position: absolute; top: 12mm; right: 0; width: 17.5mm; height: 6mm; display: block; }
+        .photo-box { width: 24mm; height: 24mm; margin: 6.5mm auto 0; border: 0.45mm solid #D97724; background: #F8FAFC; overflow: hidden; text-align: center; }
+        .sig-box { width: 36mm; height: 9.5mm; margin: 2mm auto 0; text-align: center; overflow: hidden; }
+        .sig-img { display: inline-block; max-height: 9mm; max-width: 34mm; width: auto; height: auto; vertical-align: middle; }
+        .bottom-band { position: absolute; bottom: 0; left: 0; width: 100%; background: #5C7A4B; text-align: center; }
+        .name-bar { background: #113D28; color: #FFFFFF; font-size: 6.8pt; font-weight: bold; padding: 1.4mm 1.8mm; text-transform: uppercase; letter-spacing: 0.2pt; }
+        .prog-bar { background: #DED8C8; color: #1E293B; font-size: 5pt; font-weight: bold; padding: 1mm 1.8mm; text-transform: uppercase; line-height: 1.25; }
+        .num-bar { position: relative; background: #5C7A4B; padding: 1.6mm 1.5mm 4.8mm; text-align: center; }
+        .num-pill { display: inline-block; background: #C94D32; color: #FFFFFF; font-size: 6.4pt; font-weight: bold; padding: 0.65mm 3.8mm; border-radius: 3mm; letter-spacing: 0.3pt; }
+        .motto { position: absolute; bottom: 0; right: 0; background: #D99B38; color: #FFFFFF; font-size: 4.3pt; font-weight: bold; padding: 0.55mm 2.2mm; letter-spacing: 0.25pt; }
+
+        /* Back */
+        .back-pad { padding: 3mm 3mm 0 3mm; }
+        .important { text-align: center; font-size: 8.4pt; font-weight: bold; text-decoration: underline; letter-spacing: 0.3pt; color: #0F172A; }
+        .notice { text-align: center; font-size: 4.7pt; font-weight: normal; margin-top: 1.6mm; text-transform: uppercase; line-height: 1.3; color: #0F172A; }
+        .emer-bar { background: #000000; color: #FFFFFF; text-align: center; font-size: 4.8pt; font-weight: bold; padding: 0.9mm 2mm; margin-top: 2mm; width: 100%; letter-spacing: 0.2pt; }
+        .emer-box { border: 0.28mm solid #1E293B; padding: 1.8mm 2.2mm; font-size: 4.5pt; line-height: 1.35; margin: 2mm 3mm 0 3mm; color: #0F172A; }
+        .emer-table { width: 100%; border-collapse: collapse; }
+        .emer-label { white-space: nowrap; width: 1%; padding-right: 1mm; color: #1F2937; vertical-align: bottom; padding-bottom: 0.35mm; }
+        .emer-val { border-bottom: 0.22mm solid #4B5563; font-weight: bold; text-transform: uppercase; vertical-align: bottom; padding-bottom: 0.35mm; }
+        .emer-addr { margin-top: 0.5mm; min-height: 9.5mm; font-size: 4.4pt; font-weight: bold; text-transform: uppercase; line-height: 1.65; text-decoration: underline; }
+        .signatory { position: absolute; bottom: 13.5mm; left: 3mm; right: 3mm; text-align: center; color: #0F172A; }
+        .signatory-img { display: inline-block; max-height: 7.5mm; max-width: 30mm; width: auto; height: auto; margin-bottom: -0.6mm; }
+        .signatory-name { font-size: 5.3pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; }
+        .signatory-title { font-size: 4.6pt; color: #1F2937; }
+        .footer-wrap { position: absolute; bottom: 2.8mm; left: 3mm; width: {{ $wMm - 6 }}mm; border-top: 0.2mm solid #E5E7EB; padding-top: 1.3mm; }
+        .footer-table { width: 100%; border-collapse: collapse; font-size: 4.5pt; }
         .footer-left { text-align: left; font-weight: bold; vertical-align: top; text-transform: uppercase; line-height: 1.3; }
-        .footer-right { text-align: right; color: #64748B; vertical-align: top; line-height: 1.3; }
+        .footer-right { text-align: right; color: #4B5563; vertical-align: top; line-height: 1.3; }
     </style>
 </head>
 <body>
@@ -50,27 +61,31 @@
             <tr>
                 <td class="logo-cell">
                     @if ($logoDataUri)
-                        <img src="{{ $logoDataUri }}" style="width: 9mm; height: 9mm; display: block; margin: 0 auto;">
+                        <div class="logo-badge">
+                            <img src="{{ $logoDataUri }}" style="width: 8mm; height: 8mm; display: block; margin: 0 auto;">
+                        </div>
                     @endif
                 </td>
                 <td class="title-cell">
-                    <div style="font-size: 4.5pt;">Republic of the Philippines</div>
-                    <div style="font-size: 6.5pt; font-weight: bold;">CAVITE STATE UNIVERSITY</div>
-                    <div style="font-size: 5pt; color: #F6D57E;">{{ $campus }}</div>
+                    <div style="font-size: 4.3pt; color: #FFFFFF;">Republic of the Philippines</div>
+                    <div style="font-size: 6.3pt; font-weight: bold; color: #FFFFFF;">CAVITE STATE UNIVERSITY</div>
+                    <div style="font-size: 4.8pt; color: #F6D57E;">{{ $campus }}</div>
                 </td>
             </tr>
         </table>
-        <div class="accent-bar"></div>
+        @if (! empty($ribbonDataUri))
+            <img src="{{ $ribbonDataUri }}" alt="" class="top-ribbon">
+        @endif
 
         <div class="photo-box">
             @if ($photoDataUri)
-                <img src="{{ $photoDataUri }}" style="width: 22mm; height: 22mm; display: block;">
+                <img src="{{ $photoDataUri }}" style="width: 24mm; height: 24mm; display: block;">
             @endif
         </div>
 
         <div class="sig-box">
             @if ($signatureDataUri)
-                <img src="{{ $signatureDataUri }}" style="height: 8mm; width: auto; max-width: 34mm; display: block; margin: 0 auto;">
+                <img src="{{ $signatureDataUri }}" class="sig-img">
             @endif
         </div>
 
@@ -79,8 +94,6 @@
             <div class="prog-bar">{{ $application->program ?: 'PROGRAM' }}</div>
             <div class="num-bar">
                 <span class="num-pill">{{ $application->student_number }}</span>
-            </div>
-            <div class="motto-row">
                 <span class="motto">{{ $motto }}</span>
             </div>
         </div>
@@ -95,22 +108,38 @@
         <div class="emer-bar">IN CASE OF EMERGENCY PLEASE CONTACT:</div>
 
         <div class="emer-box">
-            <div>Name of Guardian: <span class="emer-line">{{ strtoupper((string) ($application->guardian_name ?? '—')) }}</span></div>
-            <div style="margin-top: 0.7mm;">Contact No.: <span class="emer-line">{{ $application->guardian_contact ?? '—' }}</span></div>
-            <div style="margin-top: 0.8mm;">Address:<br><span style="font-weight: bold; text-transform: uppercase; text-decoration: underline;">{{ $fullAddress !== '' ? strtoupper($fullAddress) : '—' }}</span></div>
-            <div style="margin-top: 1.2mm;">
-                Sex: <span class="emer-line">{{ strtoupper((string) ($application->sex ?? '—')) }}</span>
-                &nbsp;&nbsp;&nbsp;&nbsp;
-                Blood Type: <span class="emer-line">{{ strtoupper((string) ($application->blood_type ?? '—')) }}</span>
+            <table class="emer-table">
+                <tr>
+                    <td class="emer-label">Name of Guardian:</td>
+                    <td class="emer-val">{{ strtoupper((string) ($application->guardian_name ?? '—')) }}</td>
+                </tr>
+            </table>
+            <table class="emer-table" style="margin-top: 1.5mm;">
+                <tr>
+                    <td class="emer-label">Contact No.:</td>
+                    <td class="emer-val">{{ $application->guardian_contact ?? '—' }}</td>
+                </tr>
+            </table>
+            <div style="margin-top: 1.5mm;">
+                <div style="color: #1F2937;">Address:</div>
+                <div class="emer-addr">{{ $fullAddress !== '' ? strtoupper($fullAddress) : '—' }}</div>
             </div>
+            <table class="emer-table" style="margin-top: 1.6mm;">
+                <tr>
+                    <td class="emer-label">Sex:</td>
+                    <td class="emer-val">{{ strtoupper((string) ($application->sex ?? '—')) }}</td>
+                    <td class="emer-label" style="padding-left: 2.5mm;">Blood Type:</td>
+                    <td class="emer-val" style="width: 10mm; text-align: center;">{{ strtoupper((string) ($application->blood_type ?? '—')) }}</td>
+                </tr>
+            </table>
         </div>
 
         <div class="signatory">
             @if ($signatorySignatureDataUri)
-                <img src="{{ $signatorySignatureDataUri }}" style="height: 7mm; width: auto; max-width: 32mm; display: block; margin: 0 auto 0.3mm;">
+                <img src="{{ $signatorySignatureDataUri }}" class="signatory-img">
             @endif
-            <strong>{{ strtoupper($signatoryName) }}</strong><br>
-            <span>{{ $signatoryTitle }}</span>
+            <div class="signatory-name">{{ strtoupper($signatoryName) }}</div>
+            <div class="signatory-title">{{ $signatoryTitle }}</div>
         </div>
 
         <div class="footer-wrap">

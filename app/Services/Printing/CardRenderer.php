@@ -75,10 +75,17 @@ class CardRenderer
             $ext = strtolower(pathinfo((string) $signatory['signature_path'], PATHINFO_EXTENSION) ?: 'png');
             $sigMime = in_array($ext, ['jpg', 'jpeg'], true) ? 'image/jpeg' : 'image/png';
             $signatorySigDataUri = $rawSig !== null && $rawSig !== '' ? $this->bytesToDownscaledDataUri($rawSig, $sigMime, 600, true) : null;
-        } elseif (! empty($signatory['signature_data_uri']) && preg_match('/^data:(image\/(?:png|jpeg|jpg));base64,(.+)$/', (string) $signatory['signature_data_uri'], $m)) {
+        }
+        if ($signatorySigDataUri === null && ! empty($signatory['signature_data_uri']) && preg_match('/^data:(image\/(?:png|jpeg|jpg));base64,(.+)$/', (string) $signatory['signature_data_uri'], $m)) {
             $rawSig = base64_decode($m[2], true);
             if ($rawSig !== false && $rawSig !== '') {
                 $signatorySigDataUri = $this->bytesToDownscaledDataUri($rawSig, $m[1], 600, true);
+            }
+        }
+        if ($signatorySigDataUri === null) {
+            $sampleSigPath = public_path('images/sample-signature.svg');
+            if (is_file($sampleSigPath)) {
+                $signatorySigDataUri = 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents($sampleSigPath));
             }
         }
 
@@ -117,12 +124,30 @@ class CardRenderer
             'semesterLabel' => $semesterLabel,
             'academicYear' => $academicYear,
             'logoDataUri' => $logoDataUri,
+            'ribbonDataUri' => $this->buildTopRibbonDataUri(),
             'photoDataUri' => $this->docToDataUri($photoDoc),
             'signatureDataUri' => $this->docToDataUri($sigDoc, true),
             'signatoryName' => (string) ($signatory['name'] ?? 'University Registrar'),
             'signatoryTitle' => (string) ($signatory['title'] ?? 'University Registrar'),
             'signatorySignatureDataUri' => $signatorySigDataUri,
         ])->setPaper([0, 0, $wPt, $hPt])->output();
+    }
+
+    /**
+     * Build a DomPDF-safe slanted green-to-gold corner ribbon SVG matching the web card preview.
+     */
+    private function buildTopRibbonDataUri(): string
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="35" viewBox="0 0 100 35" preserveAspectRatio="none">'
+            .'<polygon points="8,0 100,0 100,35 33,35" fill="#1E6B45" fill-opacity="0.16"/>'
+            .'<polygon points="26,0 100,0 100,35 44,35" fill="#1E6B45" fill-opacity="0.28"/>'
+            .'<polygon points="42,0 100,0 100,35 55,35" fill="#1E6B45" fill-opacity="0.45"/>'
+            .'<polygon points="60,0 100,0 100,35 68,35" fill="#6E833B" fill-opacity="0.55"/>'
+            .'<polygon points="74,0 100,0 100,35 80,35" fill="#D69E2E" fill-opacity="0.72"/>'
+            .'<polygon points="86,0 100,0 100,35 90,35" fill="#D69E2E" fill-opacity="0.80"/>'
+            .'</svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     /**
