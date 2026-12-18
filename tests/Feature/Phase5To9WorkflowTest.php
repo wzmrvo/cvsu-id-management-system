@@ -12,6 +12,8 @@ use App\Enums\PrintJobDriver;
 use App\Enums\PrintJobStatus;
 use App\Enums\ReviewDecision;
 use App\Enums\SecondVerificationStatus;
+use App\Enums\UserRole;
+use App\Events\ApplicationStatusChanged;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\CardTemplate;
@@ -37,6 +39,7 @@ use App\Services\VerificationService;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -408,5 +411,86 @@ class Phase5To9WorkflowTest extends TestCase
             'is_open' => false,
             'blocked_reason' => 'Replaced by standard schedule',
         ]);
+    }
+
+    public function test_calendar_supports_bulk_multi_date_enable_and_disable_for_registrar_and_admin(): void
+    {
+        $registrar = User::factory()->registrar()->create();
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $student = User::factory()->create(['role' => UserRole::Student]);
+
+        $d1 = now()->addDays(10)->toDateString();
+        $d2 = now()->addDays(11)->toDateString();
+        $d3 = now()->addDays(12)->toDateString();
+        $d4 = now()->addDays(13)->toDateString();
+
+        // Bulk enable multiple unset dates via Registrar
+        $this->actingAs($registrar)
+            ->post('/registrar/claiming-calendar/date', [
+                'slot_dates' => [$d1, $d2],
+                'mode' => 'all_day',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Claiming calendar updated for 2 dates (All Day Open).');
+
+        foreach ([$d1, $d2] as $date) {
+            $openLabels = ClaimingSlot::query()->where('slot_date', $date)->where('is_open', true)->pluck('label')->all();
+            $this->assertEqualsCanonicalizing(['AM', 'PM'], $openLabels);
+        }
+
+        // Bulk enable AM Only via Admin
+        $this->actingAs($admin)
+            ->post('/admin/claiming-calendar/date', [
+                'slot_dates' => [$d3, $d4],
+                'mode' => 'am_only',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Claiming calendar updated for 2 dates (AM Only).');
+
+        foreach ([$d3, $d4] as $date) {
+            $openLabels = ClaimingSlot::query()->where('slot_date', $date)->where('is_open', true)->pluck('label')->all();
+            $this->assertSame(['AM'], $openLabels);
+        }
+
+        // Bulk disable multiple dates and notify affected scheduled student
+        $amSlot = ClaimingSlot::query()->where('slot_date', $d1)->where('label', 'AM')->firstOrFail();
+        $app = Application::factory()->create(['user_id' => $student->id, 'status' => ApplicationStatus::Scheduled]);
+        ClaimSchedule::factory()->create([
+            'application_id' => $app->id,
+            'claiming_slot_id' => $amSlot->id,
+            'status' => ClaimScheduleStatus::Scheduled,
+        ]);
+
+        Event::fake([ApplicationStatusChanged::class]);
+
+        $this->actingAs($registrar)
+            ->post('/registrar/claiming-calendar/date', [
+                'slot_dates' => [$d1, $d2],
+                'mode' => 'unavailable',
+                'blocked_reason' => 'National Holiday',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Claiming calendar updated for 2 dates (Unavailable / Closed).');
+
+        foreach ([$d1, $d2] as $date) {
+            $this->assertSame(0, ClaimingSlot::query()->where('slot_date', $date)->where('is_open', true)->count());
+            $this->assertDatabaseHas('claiming_slots', [
+                'slot_date' => $date,
+                'is_open' => false,
+                'blocked_reason' => 'National Holiday',
+            ]);
+        }
+
+        Event::assertDispatched(ApplicationStatusChanged::class, function (ApplicationStatusChanged $event): bool {
+            return $event->eventKey === 'claiming_slot_cancelled';
+        });
+
+        // Calendar page renders quick bulk selection controls
+        $this->actingAs($registrar)
+            ->get('/registrar/claiming-calendar')
+            ->assertOk()
+            ->assertSee('Select unset weekdays')
+            ->assertSee('Enable Selected')
+            ->assertSee('Disable Selected');
     }
 }

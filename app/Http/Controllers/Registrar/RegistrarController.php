@@ -201,7 +201,9 @@ class RegistrarController extends Controller
     public function updateCalendarDate(Request $request, ClaimingCalendarService $calendar): RedirectResponse
     {
         $data = $request->validate([
-            'slot_date' => ['required', 'date'],
+            'slot_date' => ['nullable', 'required_without:slot_dates', 'date'],
+            'slot_dates' => ['nullable', 'required_without:slot_date', 'array', 'min:1', 'max:62'],
+            'slot_dates.*' => ['required', 'date'],
             'mode' => ['required', 'in:all_day,am_only,pm_only,custom,unavailable'],
             'blocked_reason' => ['nullable', 'string', 'max:180'],
             'custom_label' => ['nullable', 'string', 'max:32'],
@@ -210,9 +212,14 @@ class RegistrarController extends Controller
             'custom_capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
-        $calendar->updateDate($data['slot_date'], $data['mode'], $request->user(), $data);
+        $dates = ! empty($data['slot_dates']) ? $data['slot_dates'] : [$data['slot_date']];
+        $count = $calendar->updateDates($dates, $data['mode'], $request->user(), $data);
 
-        return back()->with('status', "Claiming calendar updated for {$data['slot_date']}.");
+        $statusMessage = $count === 1
+            ? "Claiming calendar updated for {$dates[0]}."
+            : "Claiming calendar updated for {$count} dates ({$calendar->modeLabel($data['mode'])}).";
+
+        return back()->with('status', $statusMessage);
     }
 
     public function toggleSlot(Request $request, ClaimingSlot $slot): RedirectResponse

@@ -15,6 +15,47 @@ class ClaimingCalendarService
     public function __construct(private readonly ActivityLogger $activityLogger) {}
 
     /**
+     * Human-readable label for a claiming calendar availability mode.
+     */
+    public function modeLabel(string $mode): string
+    {
+        return match ($mode) {
+            'all_day' => 'All Day Open',
+            'am_only' => 'AM Only',
+            'pm_only' => 'PM Only',
+            'custom' => 'Custom Time Window',
+            default => 'Unavailable / Closed',
+        };
+    }
+
+    /**
+     * Update slot availability across one or more dates inside a single transaction.
+     *
+     * @param  array<int, string>  $slotDates
+     * @param  array<string, mixed>  $data
+     */
+    public function updateDates(array $slotDates, string $mode, User $actor, array $data = []): int
+    {
+        $normalized = array_values(array_unique(array_filter(array_map(
+            static fn (mixed $date): string => trim((string) $date),
+            $slotDates,
+        ))));
+        sort($normalized);
+
+        if ($normalized === []) {
+            return 0;
+        }
+
+        DB::transaction(function () use ($normalized, $mode, $actor, $data): void {
+            foreach ($normalized as $slotDate) {
+                $this->updateDate($slotDate, $mode, $actor, $data);
+            }
+        });
+
+        return count($normalized);
+    }
+
+    /**
      * Update slot availability for a specific date (all_day, am_only, pm_only, custom, unavailable).
      *
      * @param  array<string, mixed>  $data

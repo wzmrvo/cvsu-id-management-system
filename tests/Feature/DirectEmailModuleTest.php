@@ -32,9 +32,15 @@ class DirectEmailModuleTest extends TestCase
         $page = $this->actingAs($registrar)->get('/registrar/email');
         $page->assertOk();
         $page->assertSee('Compose in Gmail');
+        $page->assertSee('Office of the University Registrar — Official Correspondence');
         $page->assertSee('Open in Gmail');
+        $page->assertSee('Clear draft');
         $page->assertSee('This opens your own Gmail. The text goes to Google and is not recorded by this system.');
         $page->assertDontSee('Send via portal SMTP');
+        $page->assertDontSee('1. Who');
+        $page->assertDontSee('2. Topic');
+        $page->assertDontSee('3. Review');
+        $page->assertDontSee('Live email preview');
 
         // Log open writes event without subject/body/full typed email
         $this->actingAs($registrar)->postJson('/registrar/email/log-open', [
@@ -52,9 +58,10 @@ class DirectEmailModuleTest extends TestCase
             'typed_email' => 'outsider@gmail.com',
         ])->assertStatus(422);
 
-        // Admin sees Registrar quick-pick; registrar does not
+        // Admin sees Registrar quick-pick and System Administration letterhead; registrar does not
         $this->actingAs($admin)->get('/admin/email')
             ->assertOk()
+            ->assertSee('System Administration — Official Correspondence')
             ->assertSee("switchMode('registrar')", false);
         $this->actingAs($registrar)->get('/registrar/email')
             ->assertOk()

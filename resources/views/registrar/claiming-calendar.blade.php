@@ -1,5 +1,5 @@
 <x-layouts.portal role="registrar" active="claiming_calendar" title="Claiming calendar">
-    <x-ui.page-header title="Claiming calendar" subtitle="Select any date to open All Day, AM Only, PM Only, Custom Time, or mark it Unavailable with a reason label." :crumbs="[['Registrar workspace', route('registrar.overview')], ['Claiming day', route('registrar.claiming')], ['Claiming calendar', null]]" />
+    <x-ui.page-header title="Claiming calendar" subtitle="Select one or more dates (or use quick weekday selectors) to enable claiming slots or mark dates unavailable in bulk." :crumbs="[['Registrar workspace', route('registrar.overview')], ['Claiming day', route('registrar.claiming')], ['Claiming calendar', null]]" />
 
     @if (session('status'))
         <x-ui.alert variant="success" class="mb-6">{{ session('status') }}</x-ui.alert>
