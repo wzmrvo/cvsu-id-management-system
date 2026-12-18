@@ -65,3 +65,13 @@ Complete every section in order before pointing public DNS to the production ser
   1. Update `APP_URL` in the host environment to the approved `https://` domain (and clear/update `GOOGLE_REDIRECT_URI` if explicitly set).
   2. Add the new origin and `/auth/google/callback` URI in Google Cloud Console.
   3. Restart/redeploy to refresh Laravel's config cache (`php artisan config:clear && php artisan config:cache`). No source-code rewrites are required.
+
+### 6.1 Application vs. Infrastructure Error Boundaries & Diagnostics
+- **Application-level custom error pages**: Laravel renders unified CvSU-branded templates from `resources/views/errors/*.blade.php` (`400`, `401`, `403`, `404`, `405`, `408`, `419`, `422`, `429`, `500`, `502`, `503`, `504`) backed by `App\Services\Errors\ErrorHandlerService` and `App\Http\Middleware\AttachRequestId`. Every error response includes an `X-Request-Id` header and structured non-PII server-side logs (status, method, path, route name, `Allow` header for `405`, `Retry-After` for `429`, exception class, request ID, timestamp, environment — no secrets, cookies, or student PII).
+- **Testing-phase banner & support contact**: Controlled via `APP_TESTING_PHASE` (defaults to `true`) and `APP_SUPPORT_EMAIL` (defaults to `registrar@cvsu.edu.ph`) in `.env`. Set `APP_TESTING_PHASE=false` when transitioning from testing/preview to general production launch.
+- **Infrastructure-level limitations (cannot be intercepted by Laravel)**:
+  - **DNS resolution failures** (e.g., `DNS_PROBE_FINISHED_NXDOMAIN` if `.app` or another host record is withdrawn by the hosting provider).
+  - **Outer proxy / Cloudflare gateway errors** (`502`, `503`, `504`, `524` timed-out responses returned before a request reaches the container's Nginx/PHP-FPM workers).
+  - **Container cold-start or sleep wake failures** occurring at the EthioDeploy platform edge prior to PHP execution.
+  - **Upstream network/firewall timeouts** between the client, CDN, and origin host.
+  These platform-level conditions must be monitored and customized at the EthioDeploy / DNS / CDN proxy layer rather than in Laravel templates alone.

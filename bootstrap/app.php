@@ -1,12 +1,15 @@
 <?php
 
+use App\Http\Middleware\AttachRequestId;
 use App\Http\Middleware\EnsureConsent;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
+use App\Services\Errors\ErrorHandlerService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(AttachRequestId::class);
         $middleware->redirectGuestsTo('/sign-in');
         $middleware->redirectUsersTo(function (Request $request): string {
             $user = $request->user();
@@ -39,4 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
+            return app(ErrorHandlerService::class)->finalizeResponse($response, $e, $request);
+        });
     })->create();

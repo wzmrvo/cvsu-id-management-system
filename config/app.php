@@ -123,4 +123,15 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Testing Phase & Portal Support Metadata
+    |--------------------------------------------------------------------------
+    */
+
+    'testing_phase' => (bool) env('APP_TESTING_PHASE', true),
+    'testing_phase_label' => env('APP_TESTING_PHASE_LABEL', 'TESTING ENVIRONMENT'),
+    'testing_phase_message' => env('APP_TESTING_PHASE_MESSAGE', 'This system is currently undergoing testing and evaluation. Some features may be temporarily unavailable.'),
+    'support_email' => env('APP_SUPPORT_EMAIL', 'registrar@cvsu.edu.ph'),
+
 ];
