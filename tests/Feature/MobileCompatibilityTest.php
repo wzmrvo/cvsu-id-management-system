@@ -76,4 +76,16 @@ class MobileCompatibilityTest extends TestCase
             'student_number' => '202400059',
         ]);
     }
+
+    public function test_password_fields_default_to_static_password_type_with_eye_toggle(): void
+    {
+        foreach (['/sign-in', '/create-account'] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('type="password"', false)
+                ->assertSee('data-eye-show', false)
+                ->assertSee('data-eye-hide', false)
+                ->assertSee('aria-label="Show password"', false);
+        }
+    }
 }
