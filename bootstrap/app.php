@@ -30,7 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 default => route('student.dashboard'),
             };
         });
-        $middleware->trustProxies(at: env('TRUSTED_PROXIES'));
+        $trustedProxies = env('TRUSTED_PROXIES');
+        if ($trustedProxies === null || $trustedProxies === '') {
+            $trustedProxies = env('APP_ENV') === 'production' ? '*' : null;
+        }
+        $middleware->trustProxies(at: $trustedProxies);
         $middleware->web(append: [
             SecurityHeaders::class,
         ]);

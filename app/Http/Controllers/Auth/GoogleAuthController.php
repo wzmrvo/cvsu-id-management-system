@@ -13,6 +13,7 @@ use App\Models\StudentTypeOption;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Legal\ConsentService;
+use GuzzleHttp\Exception\BadResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,14 +47,20 @@ class GoogleAuthController extends Controller
         $callbackPort = is_array($parsedRedirect) && isset($parsedRedirect['port']) ? ':'.$parsedRedirect['port'] : '';
 
         if ($callbackHost !== '' && strtolower($request->getHost()) !== $callbackHost) {
-            return redirect()->away("{$callbackScheme}://{$callbackHost}{$callbackPort}/auth/google");
+            $redirectScheme = app()->isProduction() || $callbackScheme === 'https' ? 'https' : $callbackScheme;
+
+            return redirect()->away("{$redirectScheme}://{$callbackHost}{$callbackPort}/auth/google");
         }
 
         $domain = (string) config('services.google.allowed_domain', 'cvsu.edu.ph');
 
-        return Socialite::driver('google')
+        $response = Socialite::driver('google')
             ->with(['hd' => $domain, 'prompt' => 'select_account'])
             ->redirect();
+
+        $request->session()->save();
+
+        return $response;
     }
 
     public function callback(Request $request): RedirectResponse
@@ -61,8 +68,11 @@ class GoogleAuthController extends Controller
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (Throwable $e) {
+            $errorCode = $this->extractSafeOAuthErrorCode($request, $e);
+
             Log::warning('Google OAuth callback failed', [
                 'exception' => $e::class,
+                'oauth_error_code' => $errorCode,
                 'host' => $request->getHost(),
                 'has_code' => $request->filled('code'),
                 'has_state' => $request->filled('state'),
@@ -72,9 +82,9 @@ class GoogleAuthController extends Controller
             ]);
 
             $message = match (true) {
-                $request->filled('error') => 'Google sign-in was cancelled or denied. Please try again.',
-                $e instanceof InvalidStateException => 'Your sign-in session expired or switched domains during Google login. Please click Continue with Google again.',
-                default => 'Google authentication failed or could not be completed. Please try again.',
+                $request->filled('error') => "Google sign-in was cancelled or denied. Please try again. (code: {$errorCode})",
+                $e instanceof InvalidStateException => "Your sign-in session expired or switched domains during Google login. Please click Continue with Google again. (code: {$errorCode})",
+                default => "Google authentication failed or could not be completed. Please try again. (code: {$errorCode})",
             };
 
             return $this->sameHostRedirect($request, route('login', [], false))->withErrors([
@@ -121,6 +131,12 @@ class GoogleAuthController extends Controller
             return $this->sameHostRedirect($request, $target);
         }
 
+        if (User::onlyTrashed()->where('email', $email)->exists()) {
+            return $this->sameHostRedirect($request, route('login', [], false))->withErrors([
+                'email' => 'This account is currently deactivated or in Trash. Please contact the administrator.',
+            ]);
+        }
+
         if (! str_ends_with($email, '@'.$allowedDomain)) {
             return $this->sameHostRedirect($request, route('login', [], false))->withErrors([
                 'email' => "Please sign in with your official @{$allowedDomain} Google account.",
@@ -141,7 +157,9 @@ class GoogleAuthController extends Controller
     {
         $pending = $request->session()->get('google_pending_user');
         if (! is_array($pending) || empty($pending['email'])) {
-            return $this->sameHostRedirect($request, route('login', [], false));
+            return $this->sameHostRedirect($request, route('login', [], false))->withErrors([
+                'email' => 'Your Google sign-up session expired. Please click Continue with Google again.',
+            ]);
         }
 
         return view('auth.google-complete', [
@@ -154,7 +172,9 @@ class GoogleAuthController extends Controller
     {
         $pending = $request->session()->get('google_pending_user');
         if (! is_array($pending) || empty($pending['email'])) {
-            return $this->sameHostRedirect($request, route('login', [], false));
+            return $this->sameHostRedirect($request, route('login', [], false))->withErrors([
+                'email' => 'Your Google sign-up session expired. Please click Continue with Google again.',
+            ]);
         }
 
         $data = $request->validate([
@@ -253,24 +273,68 @@ class GoogleAuthController extends Controller
             return null;
         }
 
+        $path = null;
+        $query = '';
+
         if (str_starts_with($intended, '/') && ! str_starts_with($intended, '//')) {
-            return $intended;
+            $parsed = parse_url($intended);
+            if (! is_array($parsed)) {
+                return null;
+            }
+
+            $path = '/'.ltrim((string) ($parsed['path'] ?? '/'), '/');
+            $query = isset($parsed['query']) && $parsed['query'] !== '' ? '?'.$parsed['query'] : '';
+        } else {
+            $parsed = parse_url($intended);
+            if (! is_array($parsed)) {
+                return null;
+            }
+
+            $host = strtolower((string) ($parsed['host'] ?? ''));
+            if ($host === '' || $host !== strtolower($request->getHost())) {
+                return null;
+            }
+
+            $path = '/'.ltrim((string) ($parsed['path'] ?? '/'), '/');
+            $query = isset($parsed['query']) && $parsed['query'] !== '' ? '?'.$parsed['query'] : '';
         }
 
-        $parsed = parse_url($intended);
-        if (! is_array($parsed)) {
+        $normalizedPath = strtolower($path);
+        $blockedExact = ['/', '/sign-in', '/create-account', '/forgot-password'];
+        if (
+            in_array($normalizedPath, $blockedExact, true)
+            || str_starts_with($normalizedPath, '/auth/google')
+            || str_starts_with($normalizedPath, '/reset-password')
+        ) {
             return null;
         }
-
-        $host = strtolower((string) ($parsed['host'] ?? ''));
-        if ($host === '' || $host !== strtolower($request->getHost())) {
-            return null;
-        }
-
-        $path = '/'.ltrim((string) ($parsed['path'] ?? '/'), '/');
-        $query = isset($parsed['query']) && $parsed['query'] !== '' ? '?'.$parsed['query'] : '';
 
         return $path.$query;
+    }
+
+    private function extractSafeOAuthErrorCode(Request $request, Throwable $e): string
+    {
+        if ($request->filled('error')) {
+            $sanitized = preg_replace('/[^a-z0-9_\-]/i', '', strtolower((string) $request->query('error')));
+
+            return $sanitized !== '' && $sanitized !== null ? substr($sanitized, 0, 40) : 'access_denied';
+        }
+
+        if ($e instanceof InvalidStateException) {
+            return 'invalid_state';
+        }
+
+        if ($e instanceof BadResponseException) {
+            $decoded = json_decode((string) $e->getResponse()->getBody(), true);
+            if (is_array($decoded) && ! empty($decoded['error']) && is_string($decoded['error'])) {
+                $sanitized = preg_replace('/[^a-z0-9_\-]/i', '', strtolower($decoded['error']));
+                if ($sanitized !== '' && $sanitized !== null) {
+                    return substr($sanitized, 0, 40);
+                }
+            }
+        }
+
+        return 'oauth_error';
     }
 
     private function sameHostRedirect(Request $request, string $relativePath): RedirectResponse
@@ -280,6 +344,14 @@ class GoogleAuthController extends Controller
             $normalized = $this->resolveSafeIntendedPath($request, $relativePath) ?? '/';
         }
 
-        return redirect()->to($request->getSchemeAndHttpHost().$normalized);
+        $useHttps = app()->isProduction()
+            || $request->isSecure()
+            || strtolower((string) $request->header('X-Forwarded-Proto', '')) === 'https'
+            || str_starts_with(strtolower((string) config('app.url')), 'https://');
+
+        $scheme = $useHttps ? 'https' : $request->getScheme();
+        $hostWithPort = $request->getHttpHost();
+
+        return redirect()->to("{$scheme}://{$hostWithPort}{$normalized}");
     }
 }

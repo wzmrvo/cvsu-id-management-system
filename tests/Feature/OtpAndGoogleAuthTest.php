@@ -8,6 +8,9 @@ use App\Models\EnrollmentRecord;
 use App\Models\User;
 use Database\Seeders\LegalDocumentSeeder;
 use Database\Seeders\StudentTypeOptionSeeder;
+use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Psr7\Request as Psr7Request;
+use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -232,12 +235,131 @@ class OtpAndGoogleAuthTest extends TestCase
         $this->get(route('auth.google.callback'))
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors([
-                'email' => 'Your sign-in session expired or switched domains during Google login. Please click Continue with Google again.',
+                'email' => 'Your sign-in session expired or switched domains during Google login. Please click Continue with Google again. (code: invalid_state)',
             ]);
 
         Log::shouldHaveReceived('warning')
             ->withArgs(fn (string $message, array $context): bool => $message === 'Google OAuth callback failed'
-                && ($context['exception'] ?? null) === InvalidStateException::class)
+                && ($context['exception'] ?? null) === InvalidStateException::class
+                && ($context['oauth_error_code'] ?? null) === 'invalid_state')
+            ->once();
+    }
+
+    public function test_google_oauth_callback_enforces_https_behind_proxy(): void
+    {
+        $student = User::factory()->create([
+            'role' => UserRole::Student,
+            'email' => 'proxy.student@cvsu.edu.ph',
+            'is_active' => true,
+        ]);
+
+        $googleUser = Mockery::mock(SocialiteUser::class);
+        $googleUser->shouldReceive('getEmail')->andReturn('proxy.student@cvsu.edu.ph');
+        $googleUser->shouldReceive('getId')->andReturn('google-proxy-789');
+        $googleUser->shouldReceive('getName')->andReturn($student->name);
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->once()->andReturn($googleUser);
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $this->withHeaders(['X-Forwarded-Proto' => 'https'])
+            ->get('http://cvsu-id-management-system.ethiodeploy.xyz/auth/google/callback')
+            ->assertRedirect('https://cvsu-id-management-system.ethiodeploy.xyz/student/dashboard');
+
+        $this->assertAuthenticatedAs($student);
+    }
+
+    public function test_google_oauth_ignores_signin_and_auth_intended_urls(): void
+    {
+        $student = User::factory()->create([
+            'role' => UserRole::Student,
+            'email' => 'intended.student@cvsu.edu.ph',
+            'is_active' => true,
+        ]);
+
+        foreach (['/sign-in', '/auth/google'] as $blockedIntended) {
+            $googleUser = Mockery::mock(SocialiteUser::class);
+            $googleUser->shouldReceive('getEmail')->andReturn('intended.student@cvsu.edu.ph');
+            $googleUser->shouldReceive('getId')->andReturn('google-intended-123');
+            $googleUser->shouldReceive('getName')->andReturn($student->name);
+
+            $provider = Mockery::mock();
+            $provider->shouldReceive('user')->once()->andReturn($googleUser);
+            Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+            $this->withSession(['url.intended' => $blockedIntended])
+                ->get(route('auth.google.callback'))
+                ->assertRedirect(route('student.dashboard'));
+
+            $this->assertAuthenticatedAs($student);
+            $this->post(route('logout'));
+        }
+    }
+
+    public function test_google_oauth_rejects_soft_deleted_user_with_clear_message(): void
+    {
+        $trashed = User::factory()->create([
+            'role' => UserRole::Student,
+            'email' => 'trashed.student@cvsu.edu.ph',
+            'is_active' => true,
+        ]);
+        $trashed->forceFill(['deleted_at' => now()])->save();
+
+        $googleUser = Mockery::mock(SocialiteUser::class);
+        $googleUser->shouldReceive('getEmail')->andReturn('trashed.student@cvsu.edu.ph');
+        $googleUser->shouldReceive('getId')->andReturn('google-trashed-111');
+        $googleUser->shouldReceive('getName')->andReturn($trashed->name);
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->once()->andReturn($googleUser);
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors([
+                'email' => 'This account is currently deactivated or in Trash. Please contact the administrator.',
+            ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_google_complete_without_pending_session_shows_expired_error(): void
+    {
+        $this->get(route('auth.google.complete.form'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors([
+                'email' => 'Your Google sign-up session expired. Please click Continue with Google again.',
+            ]);
+    }
+
+    public function test_google_oauth_client_exception_exposes_safe_error_code_only(): void
+    {
+        Log::spy();
+
+        $exception = new ClientException(
+            'Client error',
+            new Psr7Request('POST', 'https://oauth2.googleapis.com/token'),
+            new Psr7Response(400, ['Content-Type' => 'application/json'], json_encode([
+                'error' => 'redirect_uri_mismatch',
+                'error_description' => 'secret-like details',
+            ])),
+        );
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->once()->andThrow($exception);
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $response = $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('login'));
+
+        $response->assertSessionHasErrors('email');
+        $errorMessage = (string) session('errors')->first('email');
+        $this->assertStringContainsString('(code: redirect_uri_mismatch)', $errorMessage);
+        $this->assertStringNotContainsString('secret-like details', $errorMessage);
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Google OAuth callback failed'
+                && ($context['oauth_error_code'] ?? null) === 'redirect_uri_mismatch')
             ->once();
     }
 }
