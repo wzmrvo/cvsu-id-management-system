@@ -10,9 +10,12 @@ use Database\Seeders\LegalDocumentSeeder;
 use Database\Seeders\StudentTypeOptionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Mockery;
 use Tests\TestCase;
 
@@ -176,5 +179,65 @@ class OtpAndGoogleAuthTest extends TestCase
             'google_id' => 'google-uid-123',
             'student_number' => '202488777',
         ]);
+    }
+
+    public function test_google_oauth_aligns_redirect_host_and_keeps_existing_login_on_callback_host(): void
+    {
+        config([
+            'app.url' => 'https://cvsu-id-management-system.ethiodeploy.app',
+            'services.google.client_id' => 'test-client-id.apps.googleusercontent.com',
+            'services.google.client_secret' => 'test-client-secret',
+            'services.google.redirect' => 'https://cvsu-id-management-system.ethiodeploy.xyz/auth/google/callback',
+        ]);
+        URL::forceRootUrl('https://cvsu-id-management-system.ethiodeploy.app');
+
+        try {
+            // Starting OAuth on .app while callback URI is .xyz redirects to .xyz/auth/google first
+            $this->get('https://cvsu-id-management-system.ethiodeploy.app/auth/google')
+                ->assertRedirect('https://cvsu-id-management-system.ethiodeploy.xyz/auth/google');
+
+            // Existing CvSU user finishing OAuth on .xyz stays on .xyz/student/dashboard (no cross-host bounce to .app)
+            $student = User::factory()->create([
+                'role' => UserRole::Student,
+                'email' => 'existing.student@cvsu.edu.ph',
+                'is_active' => true,
+            ]);
+
+            $googleUser = Mockery::mock(SocialiteUser::class);
+            $googleUser->shouldReceive('getEmail')->andReturn('existing.student@cvsu.edu.ph');
+            $googleUser->shouldReceive('getId')->andReturn('google-existing-456');
+            $googleUser->shouldReceive('getName')->andReturn($student->name);
+
+            $provider = Mockery::mock();
+            $provider->shouldReceive('user')->once()->andReturn($googleUser);
+            Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+            $this->get('https://cvsu-id-management-system.ethiodeploy.xyz/auth/google/callback')
+                ->assertRedirect('https://cvsu-id-management-system.ethiodeploy.xyz/student/dashboard');
+
+            $this->assertAuthenticatedAs($student);
+        } finally {
+            URL::forceRootUrl(null);
+        }
+    }
+
+    public function test_google_oauth_invalid_state_logs_warning_and_returns_clear_message(): void
+    {
+        Log::spy();
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException('Invalid state'));
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors([
+                'email' => 'Your sign-in session expired or switched domains during Google login. Please click Continue with Google again.',
+            ]);
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Google OAuth callback failed'
+                && ($context['exception'] ?? null) === InvalidStateException::class)
+            ->once();
     }
 }
