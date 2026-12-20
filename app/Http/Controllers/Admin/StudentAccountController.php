@@ -16,6 +16,7 @@ use App\Models\StudentAccountChange;
 use App\Models\StudentAccountSetting;
 use App\Models\StudentTypeOption;
 use App\Models\User;
+use App\Notifications\StudentTypeDecisionNotification;
 use App\Services\ActivityLogger;
 use App\Services\Records\RecordsImportService;
 use Illuminate\Http\RedirectResponse;
@@ -60,6 +61,7 @@ class StudentAccountController extends Controller
         $statusFilter = (string) $request->query('academic_status', '');
         $typeFilter = (string) $request->query('student_type_code', '');
         $flagFilter = (string) $request->query('identity_flag', '');
+        $programFilter = trim((string) $request->query('program', ''));
 
         $students = StudentAccountSetting::query()
             ->with('user')
@@ -72,6 +74,12 @@ class StudentAccountController extends Controller
             ->when($statusFilter !== '', fn ($q) => $q->where('academic_status', $statusFilter))
             ->when($typeFilter !== '', fn ($q) => $q->where('student_type_code', $typeFilter))
             ->when($flagFilter !== '', fn ($q) => $q->where('identity_flag', $flagFilter))
+            ->when($programFilter !== '', function ($q) use ($programFilter): void {
+                $matchingNumbers = EnrollmentRecord::query()
+                    ->where('program', $programFilter)
+                    ->pluck('student_number');
+                $q->whereIn('student_number', $matchingNumbers);
+            })
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
@@ -89,15 +97,34 @@ class StudentAccountController extends Controller
             ->unique('student_number')
             ->keyBy('student_number');
 
+        $studentTypes = StudentTypeOption::query()->where('group', 'student_type')->orderBy('sort_order')->get();
+        if ($studentTypes->isEmpty()) {
+            $studentTypes = collect([
+                (object) ['code' => 'new_freshman', 'label' => 'New student (first-time freshman)'],
+                (object) ['code' => 'regular', 'label' => 'Regular'],
+                (object) ['code' => 'irregular', 'label' => 'Irregular'],
+            ]);
+        }
+
+        $irregularReasons = StudentTypeOption::query()->where('group', 'irregular_reason')->orderBy('sort_order')->get();
+        if ($irregularReasons->isEmpty()) {
+            $irregularReasons = collect([
+                (object) ['code' => 'shiftee', 'label' => 'Shiftee'],
+                (object) ['code' => 'transferee', 'label' => 'Transferee'],
+                (object) ['code' => 'returning_after_stop', 'label' => 'Returning after a stop'],
+                (object) ['code' => 'not_sure', 'label' => 'Not sure'],
+            ]);
+        }
+
         return view('admin.students', [
             'role' => $role,
             'students' => $students,
             'recordsByNumber' => $recordsByNumber,
             'applicationsByNumber' => $applicationsByNumber,
-            'studentTypes' => StudentTypeOption::query()->where('group', 'student_type')->orderBy('sort_order')->get(),
-            'irregularReasons' => StudentTypeOption::query()->where('group', 'irregular_reason')->orderBy('sort_order')->get(),
+            'studentTypes' => $studentTypes,
+            'irregularReasons' => $irregularReasons,
             'freshness' => $this->importService->freshnessInfo(),
-            'filters' => compact('search', 'statusFilter', 'typeFilter', 'flagFilter'),
+            'filters' => compact('search', 'statusFilter', 'typeFilter', 'flagFilter', 'programFilter'),
         ]);
     }
 
@@ -114,6 +141,9 @@ class StudentAccountController extends Controller
         if ($isAdmin) {
             $rules['year_level'] = ['nullable', 'string', 'max:32'];
             $rules['expected_graduation_year'] = ['nullable', 'integer', 'min:2020', 'max:2045'];
+        } else {
+            $rules['student_type_code'] = ['nullable', 'in:new_freshman,regular,irregular'];
+            $rules['irregular_reason_code'] = ['nullable', 'in:shiftee,transferee,returning_after_stop,not_sure'];
         }
 
         $data = $request->validate($rules);
@@ -132,6 +162,10 @@ class StudentAccountController extends Controller
             $student->status_reason = $data['status_reason'];
         }
 
+        $typeDecision = null;
+        $oldType = (string) ($student->student_type_code ?? '');
+        $oldReason = (string) ($student->irregular_reason_code ?? '');
+
         if ($isAdmin) {
             foreach (['year_level'] as $field) {
                 $val = $data[$field] ?? null;
@@ -146,6 +180,31 @@ class StudentAccountController extends Controller
                 $student->expected_graduation_year = $gradYear;
                 $student->expected_graduation_source = $gradYear !== null ? 'manual' : 'tbd';
             }
+        } elseif (array_key_exists('student_type_code', $data) && $data['student_type_code'] !== null && $data['student_type_code'] !== '') {
+            $wasUnconfirmed = $student->type_confirmed_at === null;
+            $newType = (string) $data['student_type_code'];
+            $newReason = $newType === 'irregular' ? ($data['irregular_reason_code'] ?? null) : null;
+
+            if ($newType !== $oldType || (string) $newReason !== $oldReason) {
+                $student->student_type_code = $newType;
+                $student->irregular_reason_code = $newReason;
+                $student->type_confirmation_status = 'confirmed';
+                $student->type_confirmed_at = now();
+                $student->type_confirmed_by = $request->user()->id;
+                $student->type_confirmation_remarks = $data['status_reason'] ?? null;
+                $changes[] = [
+                    'student_type_code',
+                    $oldType.($oldReason !== '' ? ":{$oldReason}" : ''),
+                    $newType.($newReason ? ":{$newReason}" : ''),
+                ];
+                $typeDecision = 'change';
+            } elseif ($newType === 'irregular' && $wasUnconfirmed) {
+                $student->type_confirmation_status = 'confirmed';
+                $student->type_confirmed_at = now();
+                $student->type_confirmed_by = $request->user()->id;
+                $student->type_confirmation_remarks = $data['status_reason'] ?? null;
+                $typeDecision = 'confirm';
+            }
         }
 
         $student->staff_notes = $data['staff_notes'] ?? $student->staff_notes;
@@ -158,8 +217,31 @@ class StudentAccountController extends Controller
                 'field' => $field,
                 'old_value' => $old,
                 'new_value' => $new,
-                'reason' => $data['status_reason'] ?? null,
+                'reason' => $data['status_reason'] ?? ($field === 'student_type_code' ? 'Registrar classification update' : null),
             ]);
+        }
+
+        if ($typeDecision === 'change') {
+            $this->activityLogger->log('student.type_changed', $request->user(), $student->user, [
+                'old' => $oldType,
+                'new' => (string) $student->student_type_code,
+                'reason_code' => $student->irregular_reason_code,
+            ], $request->ip(), $request->userAgent());
+        } elseif ($typeDecision === 'confirm') {
+            $this->activityLogger->log('student.type_confirmed', $request->user(), $student->user, [
+                'old' => $oldType,
+                'new' => $oldType,
+                'reason_code' => $student->irregular_reason_code,
+            ], $request->ip(), $request->userAgent());
+        }
+
+        if ($typeDecision !== null && $student->user !== null) {
+            $student->user->notify(new StudentTypeDecisionNotification(
+                decision: $typeDecision,
+                studentTypeCode: (string) $student->student_type_code,
+                irregularReasonCode: $student->irregular_reason_code,
+                remarks: $student->type_confirmation_remarks,
+            ));
         }
 
         $this->activityLogger->log('student_account.updated', $request->user(), $student, [

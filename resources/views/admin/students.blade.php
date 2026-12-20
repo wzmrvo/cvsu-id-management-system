@@ -15,7 +15,7 @@
     </x-ui.alert>
 
     <x-ui.card title="Filter student accounts" class="mb-6">
-        <form method="GET" action="{{ route($prefix.'.students') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <form method="GET" action="{{ route($prefix.'.students') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <x-ui.field label="Search" name="q" value="{{ $filters['search'] }}" placeholder="Name or student number" />
             <div>
                 <label for="academic_status" class="mb-1.5 block text-sm font-medium text-gray-700">Academic status</label>
@@ -35,6 +35,7 @@
                     @endforeach
                 </select>
             </div>
+            <x-ui.program-select label="Program" name="program" :value="$filters['programFilter'] ?? ''" placeholder="All programs" />
             <div>
                 <label for="identity_flag" class="mb-1.5 block text-sm font-medium text-gray-700">Identity flag</label>
                 <select id="identity_flag" name="identity_flag" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
@@ -61,6 +62,18 @@
                 @endphp
                 <x-ui.card :title="($student->user?->name ?? trim(($rec?->first_name ?? '').' '.($rec?->last_name ?? ''))) ?: $student->student_number">
                     <x-slot:actions>
+                        @php
+                            $isPendingIrregular = $student->student_type_code === 'irregular' && $student->type_confirmed_at === null;
+                            $typeDisplay = match ((string) ($student->student_type_code ?? '')) {
+                                'new_freshman' => 'New student',
+                                'regular' => 'Regular',
+                                'irregular' => $isPendingIrregular ? 'Irregular · Pending confirmation' : 'Irregular',
+                                default => 'Unset',
+                            };
+                        @endphp
+                        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $isPendingIrregular ? 'bg-amber-100 text-amber-900' : 'bg-gray-100 text-gray-700' }}">
+                            {{ $typeDisplay }}
+                        </span>
                         <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $student->academic_status->blocksIdIssuance() ? 'bg-red-100 text-red-800' : 'bg-cvsu-green-50 text-cvsu-green-dark' }}">
                             {{ $student->academic_status->label() }}
                         </span>
@@ -80,7 +93,7 @@
                         <div><dt class="text-xs text-gray-500">ID application</dt><dd class="font-medium">{{ $latestApp ? ucfirst(str_replace('_', ' ', $latestApp->status->value)) : 'None yet' }}</dd></div>
                     </dl>
 
-                    <form method="POST" action="{{ route($prefix.'.students.update', $student) }}" class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <form method="POST" action="{{ route($prefix.'.students.update', $student) }}" x-data="{ stType: '{{ $student->student_type_code ?? '' }}' }" class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
                         @csrf
                         <div>
                             <label class="mb-1 block text-xs font-medium text-gray-700">Academic status</label>
@@ -90,6 +103,29 @@
                                 @endforeach
                             </select>
                         </div>
+                        @if ($prefix === 'registrar')
+                            <div>
+                                <label class="mb-1 block text-xs font-medium text-gray-700">Student type</label>
+                                <select name="student_type_code" x-model="stType" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+                                    <option value="">Unset</option>
+                                    @foreach ($studentTypes as $opt)
+                                        <option value="{{ $opt->code }}" @selected($student->student_type_code === $opt->code)>{{ $opt->label }}</option>
+                                    @endforeach
+                                </select>
+                                @if ($student->student_type_code === 'irregular' && $student->type_confirmed_at === null)
+                                    <p class="mt-1 text-[11px] font-medium text-amber-800">Saving confirms this Irregular classification and unblocks ID printing.</p>
+                                @endif
+                            </div>
+                            <div x-show="stType === 'irregular'" x-cloak>
+                                <label class="mb-1 block text-xs font-medium text-gray-700">Irregular reason</label>
+                                <select name="irregular_reason_code" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm">
+                                    <option value="">None / Select reason</option>
+                                    @foreach ($irregularReasons as $reasonOpt)
+                                        <option value="{{ $reasonOpt->code }}" @selected($student->irregular_reason_code === $reasonOpt->code)>{{ $reasonOpt->label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
                         @if ($prefix === 'admin')
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-gray-700">Student type</label>

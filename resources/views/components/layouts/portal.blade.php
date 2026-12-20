@@ -19,7 +19,6 @@
             'noshows' => ['No-shows & reschedules', 'No-shows', '/registrar/no-shows', 'user-x', false],
             'records' => ['Records', 'Records', '/registrar/records', 'folder', false],
             'students' => ['Student accounts', 'Students', '/registrar/students', 'users', false],
-            'student_types' => ['Student types', 'Types', '/registrar/student-types', 'users', false],
             'messages' => ['Messages', 'Messages', '/registrar/messages', 'mail', false],
             'email' => ['Send email', 'Email', '/registrar/email', 'bell', false],
         ],

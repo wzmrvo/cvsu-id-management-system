@@ -18,7 +18,7 @@ class RegistrarStudentTypeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registrar_owns_student_type_confirmation_and_admin_is_read_only(): void
+    public function test_student_types_module_is_removed_and_managed_inside_registrar_student_accounts(): void
     {
         $this->seed(StudentTypeOptionSeeder::class);
         Notification::fake();
@@ -31,6 +31,7 @@ class RegistrarStudentTypeTest extends TestCase
         ]);
         EnrollmentRecord::factory()->create([
             'student_number' => '202499100',
+            'program' => 'Bachelor of Science in Information Technology',
             'guardian_name' => 'Secret Guardian',
             'guardian_contact' => '09171234567',
         ]);
@@ -45,8 +46,9 @@ class RegistrarStudentTypeTest extends TestCase
             'academic_status' => AcademicStatus::Enrolled,
         ]);
 
-        // Admin cannot access registrar student-types queue
-        $this->actingAs($admin)->get(route('registrar.student-types'))->assertForbidden();
+        // Standalone student-types module routes are removed
+        $this->actingAs($registrar)->get('/registrar/student-types')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/student-types')->assertNotFound();
 
         // Admin student accounts view shows Managed by Registrar and cannot overwrite student_type_code
         $this->actingAs($admin)->get(route('admin.students'))
@@ -63,16 +65,22 @@ class RegistrarStudentTypeTest extends TestCase
         $eligibilityBefore = app(EligibilityService::class)->check('202499100');
         $this->assertSame('blocked', $eligibilityBefore['status']);
 
-        // Registrar queue does not leak guardian or address data
-        $this->actingAs($registrar)->get(route('registrar.student-types'))
+        // Registrar sidebar omits removed Student types link; Registrar Student Accounts exposes editable dropdown
+        $this->actingAs($registrar)->get(route('registrar.students'))
             ->assertOk()
+            ->assertDontSee('/registrar/student-types')
             ->assertSee('202499100')
+            ->assertSee('Irregular · Pending confirmation')
+            ->assertSee('name="student_type_code"', false)
+            ->assertSee('name="irregular_reason_code"', false)
             ->assertDontSee('Secret Guardian')
             ->assertDontSee('09171234567');
 
-        // Registrar confirms irregular type -> student notified, eligibility unblocked
-        $this->actingAs($registrar)->post(route('registrar.student-types.decide', $setting), [
-            'decision' => 'confirm',
+        // Saving unconfirmed irregular classification via Registrar Student Accounts confirms it & unblocks printing
+        $this->actingAs($registrar)->post(route('registrar.students.update', $setting), [
+            'academic_status' => 'enrolled',
+            'student_type_code' => 'irregular',
+            'irregular_reason_code' => 'transferee',
         ])->assertRedirect();
 
         $this->assertNotNull($setting->fresh()->type_confirmed_at);
@@ -81,5 +89,42 @@ class RegistrarStudentTypeTest extends TestCase
 
         $eligibilityAfter = app(EligibilityService::class)->check('202499100');
         $this->assertNotSame('blocked', $eligibilityAfter['status']);
+
+        // Registrar can switch student from Irregular to Regular (clears irregular_reason_code & logs change)
+        $this->actingAs($registrar)->post(route('registrar.students.update', $setting), [
+            'academic_status' => 'enrolled',
+            'student_type_code' => 'regular',
+            'irregular_reason_code' => 'transferee',
+        ])->assertRedirect();
+
+        $fresh = $setting->fresh();
+        $this->assertSame('regular', $fresh->student_type_code);
+        $this->assertNull($fresh->irregular_reason_code);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'student.type_changed']);
+        $this->assertDatabaseHas('student_account_changes', [
+            'student_account_setting_id' => $setting->id,
+            'field' => 'student_type_code',
+            'new_value' => 'regular',
+        ]);
+    }
+
+    public function test_official_cvsu_program_dropdown_renders_across_application_records_and_students(): void
+    {
+        $student = User::factory()->create(['role' => UserRole::Student]);
+        $registrar = User::factory()->registrar()->create();
+
+        foreach ([
+            [$student, '/student/application'],
+            [$registrar, '/registrar/records'],
+            [$registrar, '/registrar/students'],
+        ] as [$user, $url]) {
+            $this->actingAs($user)->get($url)
+                ->assertOk()
+                ->assertSee('College of Engineering and Information Technology (CEIT)')
+                ->assertSee('Bachelor of Science in Information Technology')
+                ->assertSee('Bachelor of Science in Nursing')
+                ->assertSee('Doctor of Veterinary Medicine')
+                ->assertSee('Bachelor of Science in Criminology');
+        }
     }
 }

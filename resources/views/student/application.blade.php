@@ -397,7 +397,15 @@
                     <x-ui.field label="Last name *" name="last_name" x-model="f.last_name" readonly />
                     <x-ui.field label="First name *" name="first_name" x-model="f.first_name" readonly />
                     <x-ui.field label="Middle name / initial" name="middle_name" x-model="f.middle_name" readonly />
-                    <x-ui.field label="Program *" name="program" x-model="f.program" readonly hint="Printed below your name on the front of the ID." />
+                    <x-ui.program-select
+                        label="Program *"
+                        name="program"
+                        x-model="f.program"
+                        required
+                        hint="Autofilled from your CvSU record; select your official degree program if needed."
+                        error-when="tried && !f.program"
+                        error-text="Select your CvSU degree program."
+                    />
 
                     <div>
                         <label for="sex" class="mb-1.5 block text-sm font-medium text-gray-700">Sex *</label>

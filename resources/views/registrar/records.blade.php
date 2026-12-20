@@ -247,7 +247,7 @@
                 <form method="POST" action="{{ route($prefix.'.records.manual-add') }}" class="mt-4 grid gap-3 sm:grid-cols-2">
                     @csrf
                     <x-ui.field label="Student number *" name="student_number" placeholder="e.g. 202400059" required />
-                    <x-ui.field label="Program *" name="program" placeholder="e.g. Bachelor of Science in Information Technology" required />
+                    <x-ui.program-select label="Program *" name="program" required />
                     <x-ui.field label="Last name *" name="last_name" required />
                     <x-ui.field label="First name *" name="first_name" required />
                     <x-ui.field label="Middle name" name="middle_name" />
@@ -305,7 +305,7 @@
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Last name *</label><input type="text" name="last_name" x-model="editRecord.last_name" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">First name *</label><input type="text" name="first_name" x-model="editRecord.first_name" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Middle name</label><input type="text" name="middle_name" x-model="editRecord.middle_name" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
-                    <div><label class="block text-xs font-medium text-gray-700 mb-1">Program *</label><input type="text" name="program" x-model="editRecord.program" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>
+                    <x-ui.program-select label="Program *" name="program" x-model="editRecord.program" required />
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Sex</label><select name="sex" x-model="editRecord.sex" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"><option value="">—</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Blood type</label><select name="blood_type" x-model="editRecord.blood_type" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"><option value="">—</option>@foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bt)<option value="{{ $bt }}">{{ $bt }}</option>@endforeach</select></div>
                     <div><label class="block text-xs font-medium text-gray-700 mb-1">Guardian name</label><input type="text" name="guardian_name" x-model="editRecord.guardian_name" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></div>

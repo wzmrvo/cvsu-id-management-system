@@ -193,7 +193,7 @@
                         @csrf
                         <x-ui.field label="First name" name="first_name" :value="$application->first_name" />
                         <x-ui.field label="Last name" name="last_name" :value="$application->last_name" />
-                        <div class="sm:col-span-2"><x-ui.field label="Program" name="program" :value="$application->program" /></div>
+                        <div class="sm:col-span-2"><x-ui.program-select label="Program" name="program" :value="$application->program" /></div>
                         <x-ui.field label="Sex" name="sex" :value="$application->sex" />
                         <x-ui.field label="Blood type" name="blood_type" :value="$application->blood_type" />
                         <x-ui.field label="Guardian name" name="guardian_name" :value="$application->guardian_name" />
